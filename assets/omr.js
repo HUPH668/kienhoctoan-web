@@ -16,6 +16,11 @@
       W: 1654, H: 2339, r: 13.5,
       corners: [[103, 100.5], [1549, 100.5], [1549, 2236.5], [103, 2236.5]], // TL TR BR BL
       marks: [[1171, 100.5], [1174.5, 733], [1549, 733], [103, 759.5]],         // dấu đen phụ (để biết chiều phiếu)
+      // mọi ô vuông đen in trên phiếu (lớn 42 px, nhỏ 21 px): mốc để đo độ méo của ảnh từng vùng
+      anchors: [[102.5, 100, 42], [1170.5, 100, 42], [1548.5, 100, 42], [1407.5, 463.5, 22], [1407.5, 690.5, 22], [1174, 732.5, 42], [1548.5, 732.5, 42],
+        [102.5, 759, 42], [485.5, 836, 21], [826, 836, 21], [1166, 836, 21], [485, 1241, 21], [826, 1241, 21], [1166, 1241, 21], [485, 1299, 21],
+        [826, 1299, 21], [1166, 1299, 21], [485, 1538, 21], [826, 1538, 21], [1166, 1538, 21], [390, 1567, 21], [608, 1567, 21], [1043, 1567, 21],
+        [1260, 1567, 21], [390, 2181, 21], [608, 2181, 21], [825, 2181, 21], [1043, 2181, 21], [1260, 2181, 21], [102.5, 2236, 42], [1548.5, 2236, 42]],
       sbd: sx.map((x) => sy.map((y) => [x, y])),
       made: mx.map((x) => sy.map((y) => [x, y])),
       p1: [...Array(40)].map((_, i) => p1x[(i / 10) | 0].map((x) => [x, p1y[i % 10]])),
@@ -60,9 +65,9 @@
 
   /* ---------- ảnh xám: dùng kênh đỏ (mực đỏ của phiếu gần như biến mất, bút chì/bút đen vẫn tối) ---------- */
   function gray(img) {
-    const { width: w, height: h, data: d } = img, g = new Uint8ClampedArray(w * h);
-    for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = d[i]; // kênh đỏ
-    return { w, h, g };
+    const { width: w, height: h, data: d } = img, g = new Uint8ClampedArray(w * h), o = new Uint8ClampedArray(w * h);
+    for (let i = 0, j = 0; j < g.length; i += 4, j++) { g[j] = d[i]; o[j] = d[i + 1] < d[i + 2] ? d[i + 1] : d[i + 2]; }
+    return { w, h, g, o }; // g: kênh đỏ (ô tô bút chì), o: kênh xanh (thấy rõ viền ô in đỏ) để căn chỉnh
   }
 
   /* ---------- tìm dấu vuông đen ---------- */
@@ -141,7 +146,9 @@
         const q = [0, 1, 2, 3].map((k) => quad[(k + rot) % 4]);
         const H = homography(L.corners, q.map((c) => [c.x, c.y]));
         if (!H) continue;
-        const paper = sampleMean(G, H, 600, 820, 10), ink = L.marks.map(([x, y]) => sampleMean(G, H, x, y, 8));
+        const paper = sampleMean(G, H, 600, 820, 10);
+        // ảnh méo (ống kính, giấy cong) làm dấu phụ lệch vài điểm ảnh: lấy chỗ tối nhất quanh vị trí dự kiến
+        const ink = L.marks.map(([x, y]) => { let best = null; for (let dy = -24; dy <= 24; dy += 12) for (let dx = -24; dx <= 24; dx += 12) { const v = sampleMean(G, H, x + dx, y + dy, 8); if (v != null && (best == null || v < best)) best = v; } return best; });
         if (paper == null || ink.some((v) => v == null)) continue;
         const sc = ink.reduce((a, v) => a + (paper - v), 0) / ink.length / Math.max(paper, 1);
         // tỉ lệ cạnh phải gần với phiếu (cao/rộng ~ 1.48)
@@ -154,9 +161,91 @@
     return best && best.sc > 0.28 ? best : null;
   }
 
+  /* ---------- căn chỉnh cục bộ: ảnh chụp điện thoại bị méo ống kính / giấy cong làm ô lệch khỏi vị trí tính từ 4 góc.
+     Mỗi khối ô tìm độ dời (dx, dy) sao cho các vòng tròn in trên phiếu (thấy rõ ở kênh xanh) khớp nhất. ---------- */
+  function outlineScore(G, H, pts, dx, dy) {
+    const { w, h, o } = G, r = L.r;
+    let s = 0, c = 0;
+    for (let n = 0; n < pts.length; n++) {
+      const x = pts[n][0] + dx, y = pts[n][1] + dy;
+      let ring = 0, out = 0, k = 0;
+      for (let a = 0; a < 12; a++) {
+        const ca = COS[a], sa = SIN[a];
+        const [u1, v1] = mapPt(H, x + ca * r, y + sa * r), [u2, v2] = mapPt(H, x + ca * r * 1.55, y + sa * r * 1.55);
+        const i1 = (v1 | 0) * w + (u1 | 0), i2 = (v2 | 0) * w + (u2 | 0);
+        if (u1 < 0 || v1 < 0 || u1 >= w || v1 >= h || u2 < 0 || v2 < 0 || u2 >= w || v2 >= h) continue;
+        ring += o[i1]; out += o[i2]; k++;
+      }
+      if (k > 6) { s += (out - ring) / k; c++; }
+    }
+    return c ? s / c : -1e9;
+  }
+  const COS = [...Array(12)].map((_, a) => Math.cos(a * Math.PI / 6)), SIN = [...Array(12)].map((_, a) => Math.sin(a * Math.PI / 6));
+  function alignGroup(G, H, pts, range, start) {
+    const st = start || [0, 0];
+    let best = st, bs = outlineScore(G, H, pts, st[0], st[1]);
+    const scan = (cx, cy, rad, step) => {
+      for (let dy = -rad; dy <= rad + 1e-6; dy += step) for (let dx = -rad; dx <= rad + 1e-6; dx += step) {
+        const v = outlineScore(G, H, pts, cx + dx, cy + dy);
+        if (v > bs) { bs = v; best = [cx + dx, cy + dy]; }
+      }
+    };
+    if (range > 10) scan(st[0], st[1], range, 5);
+    scan(best[0], best[1], Math.min(range, 5), 1.5);
+    scan(best[0], best[1], 1.5, 0.75);
+    return best;
+  }
+  // độ méo từng vùng đo ở các ô vuông đen in trên phiếu (31 mốc), nội suy cho mọi điểm
+  function anchorField(G, H, quad, comps) {
+    const Hi = homography(quad, L.corners); if (!Hi) return [];
+    const [ax, ay] = mapPt(H, 800, 1200), [bx, by] = mapPt(H, 900, 1200), sc = Math.hypot(bx - ax, by - ay) / 100;
+    const out = [];
+    for (const [x, y, sz] of L.anchors) {
+      const [u, v] = mapPt(H, x, y), want = sz * sc, lim = 75 * sc;
+      let best = null, bd = 1e9;
+      for (const c of comps) {
+        if (c.s < want * 0.55 || c.s > want * 1.6) continue;
+        const d = Math.hypot(c.x - u, c.y - v);
+        if (d < lim && d < bd) { bd = d; best = c; }
+      }
+      if (!best) continue;
+      const [tx, ty] = mapPt(Hi, best.x, best.y);
+      if (Math.hypot(tx - x, ty - y) < 75) out.push([x, y, tx - x, ty - y]);
+    }
+    return out;
+  }
+  function fieldAt(F, x, y) {
+    if (!F.length) return [0, 0];
+    const near = F.map((a) => [Math.hypot(a[0] - x, a[1] - y), a]).sort((p, q) => p[0] - q[0]).slice(0, 5);
+    let sw = 0, dx = 0, dy = 0;
+    for (const [d, a] of near) { const w = 1 / (d * d + 400); sw += w; dx += w * a[2]; dy += w * a[3]; }
+    return [dx / sw, dy / sw];
+  }
+  // các khối ô nhỏ (độ méo trong khối gần như không đổi)
+  function blocks() {
+    const flat = (a) => a.reduce((x, y) => x.concat(y), []), B = [];
+    L.sbd.forEach((col) => B.push(col)); L.made.forEach((col) => B.push(col));
+    for (let b = 0; b < 4; b++) for (let half = 0; half < 2; half++) {
+      const pts = []; for (let i = b * 10 + half * 5; i < b * 10 + half * 5 + 5; i++) pts.push(...L.p1[i]); B.push(pts);
+    }
+    L.p2.forEach((q) => B.push(flat(q)));
+    L.p3.forEach((c) => B.push([c.minus, ...c.comma].concat(flat(c.digits))));
+    return B;
+  }
+  function alignAll(G, H, F) {
+    const off = new Map();
+    for (const pts of blocks()) {
+      const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+      const d = alignGroup(G, H, pts, 7, fieldAt(F, cx, cy));
+      for (const p of pts) off.set(p, d);
+    }
+    return off;
+  }
+
   /* ---------- đọc mức tô từng ô ---------- */
-  function readSheet(G, H) {
-    const r = L.r * 0.62;
+  function readSheet(G, H, F) {
+    const OFF = alignAll(G, H, F || []), at = (pt) => { const d = OFF.get(pt) || [0, 0]; return [pt[0] + d[0], pt[1] + d[1]]; };
+    const r = L.r * 0.74; // vòng trong ô (viền in ở bán kính r): đã căn chỉnh nên lấy rộng hơn, bắt được cả ô tô không kín
     const paper = [[600, 820], [1000, 820], [1200, 1620], [1600, 1300], [1580, 1000]].map(([x, y]) => sampleMean(G, H, x, y, 10)).filter((v) => v != null);
     const P = paper.length ? paper.sort((a, b) => a - b)[paper.length >> 1] : 200;
     // nền giấy cục bộ quanh từng ô (vòng bán kính 1,45r) -> chịu được bóng đổ, ánh sáng không đều
@@ -170,7 +259,8 @@
       v.sort((a, b) => a - b);
       return v.length ? v[Math.floor(v.length * 0.7)] : P;
     };
-    const fill = (pt) => {
+    const fill = (pt0) => {
+      const pt = at(pt0);
       const m = sampleMean(G, H, pt[0], pt[1], r); if (m == null) return 0;
       const bg = Math.max(ring(pt[0], pt[1]), 40);
       return Math.max(0, (bg - m) / bg);
@@ -186,31 +276,39 @@
     all.sort((a, b) => a - b);
     const empty = all[Math.floor(all.length * 0.5)];
     const ON = Math.max(0.2, empty + 0.18), MAYBE = Math.max(0.12, empty + 0.09);
-    return { raw, ON, MAYBE, P };
+    // mức đậm "bình thường" của ô học sinh tô trên phiếu này (bút chì nhạt hay bút đậm): trung vị các ô đậm nhất mỗi câu
+    const tops = [];
+    raw.p1.forEach((q) => tops.push(Math.max(...q))); raw.sbd.forEach((c) => tops.push(Math.max(...c)));
+    raw.p2.forEach((q) => q.forEach((it) => tops.push(Math.max(...it))));
+    const on = tops.filter((v) => v >= ON).sort((a, b) => a - b);
+    const M = on.length ? on[on.length >> 1] : ON * 2;
+    const WEAK = Math.max(ON * 1.12, Math.min(M * 0.55, ON * 1.6));
+    return { raw, ON, MAYBE, WEAK, P, OFF };
   }
-  function decide(vals, ON, MAYBE) {
+  function decide(vals, ON, MAYBE, WEAK) {
     // trả về {i: chỉ số ô được tô | -1 trống | -2 tô nhiều ô, doubt: true nếu cần xem lại}
     const idx = vals.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]);
     const [v1, i1] = idx[0], v2 = idx[1] ? idx[1][0] : 0;
     if (v1 < MAYBE) return { i: -1, doubt: false };
     if (v1 < ON) return { i: v2 < MAYBE ? i1 : -1, doubt: true };
-    if (v2 >= ON && v2 > v1 * 0.72) return { i: -2, doubt: true };
-    return { i: i1, doubt: v2 >= MAYBE && v2 > v1 * 0.6 };
+    if (v2 >= ON && v2 > v1 * 0.82) return { i: -2, doubt: true };
+    // tô quá nhạt (gần ngưỡng) hoặc ô thứ hai cũng khá đậm (tẩy chưa sạch) -> chọn ô đậm nhất nhưng đánh dấu cần xem lại
+    return { i: i1, doubt: v1 < (WEAK || ON * 1.35) || (v2 >= MAYBE && v2 > v1 * 0.55) };
   }
   function interpret(R) {
-    const { raw, ON, MAYBE } = R, flags = [];
-    const digitCol = (col, tag) => { const d = decide(col, ON, MAYBE); if (d.doubt) flags.push(tag); return d.i >= 0 ? String(d.i) : d.i === -2 ? "*" : "?"; };
+    const { raw, ON, MAYBE, WEAK } = R, flags = [];
+    const digitCol = (col, tag) => { const d = decide(col, ON, MAYBE, WEAK); if (d.doubt) flags.push(tag); return d.i >= 0 ? String(d.i) : d.i === -2 ? "*" : "?"; };
     const sbd = raw.sbd.map((c, k) => digitCol(c, "sbd" + k)).join("");
     const made = raw.made.map((c, k) => digitCol(c, "made" + k)).join("");
-    const p1 = raw.p1.map((q, i) => { const d = decide(q, ON, MAYBE); if (d.doubt) flags.push("p1_" + i); return d.i >= 0 ? "ABCD"[d.i] : d.i === -2 ? "*" : ""; });
-    const p2 = raw.p2.map((q, i) => q.map((it, j) => { const d = decide(it, ON, MAYBE); if (d.doubt) flags.push(`p2_${i}_${j}`); return d.i === 0 ? "D" : d.i === 1 ? "S" : d.i === -2 ? "*" : ""; }));
+    const p1 = raw.p1.map((q, i) => { const d = decide(q, ON, MAYBE, WEAK); if (d.doubt) flags.push("p1_" + i); return d.i >= 0 ? "ABCD"[d.i] : d.i === -2 ? "*" : ""; });
+    const p2 = raw.p2.map((q, i) => q.map((it, j) => { const d = decide(it, ON, MAYBE, WEAK); if (d.doubt) flags.push(`p2_${i}_${j}`); return d.i === 0 ? "D" : d.i === 1 ? "S" : d.i === -2 ? "*" : ""; }));
     const p3 = raw.p3.map((c, i) => {
       let s = "", bad = false;
       for (let k = 0; k < 4; k++) {
         const opts = c.digits[k].slice(); const lab = "0123456789".split("");
         if (k === 0) { opts.push(c.minus); lab.push("-"); }
         if (k === 1 || k === 2) { opts.push(c.comma[k - 1]); lab.push(","); }
-        const d = decide(opts, ON, MAYBE);
+        const d = decide(opts, ON, MAYBE, WEAK);
         if (d.doubt) bad = true;
         if (d.i === -2) { s += "*"; bad = true; } else if (d.i >= 0) s += lab[d.i];
       }
@@ -226,9 +324,9 @@
     const comps = findMarkers(G);
     const loc = locate(G, comps);
     if (!loc) return { ok: false, msg: "Chưa thấy đủ 4 ô vuông đen ở 4 góc phiếu. Đưa cả tờ phiếu vào khung, đủ sáng, không bị che góc." };
-    const R = readSheet(G, loc.H);
+    const R = readSheet(G, loc.H, anchorField(G, loc.H, loc.quad.map((c) => [c.x, c.y]), comps));
     const out = interpret(R);
-    return Object.assign({ ok: true, H: loc.H, quad: loc.quad.map((c) => [c.x, c.y]), raw: R.raw, ON: R.ON, MAYBE: R.MAYBE }, out);
+    return Object.assign({ ok: true, H: loc.H, quad: loc.quad.map((c) => [c.x, c.y]), raw: R.raw, ON: R.ON, MAYBE: R.MAYBE, OFF: R.OFF }, out);
   }
   // nhanh: chỉ tìm 4 góc (dùng khi xem camera trực tiếp)
   function findQuad(img) {

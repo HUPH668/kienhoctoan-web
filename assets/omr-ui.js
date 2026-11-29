@@ -26,6 +26,24 @@
       return +m[2] < n;
     });
   }
+  // gộp 2 lần đọc (2 khung hình liên tiếp): ô nào hai lần đọc khác nhau thì đánh dấu cần xem lại
+  function mergeReads(a, b) {
+    if (!b || !b.ok) return a;
+    const fl = new Set(a.flags.concat(b.flags));
+    [...a.sbd].forEach((c, k) => { if (c !== b.sbd[k]) fl.add("sbd" + k); });
+    [...a.made].forEach((c, k) => { if (c !== b.made[k]) fl.add("made" + k); });
+    a.p1.forEach((v, i) => { if (v !== b.p1[i]) fl.add("p1_" + i); });
+    a.p2.forEach((q, i) => q.forEach((v, j) => { if (v !== b.p2[i][j]) fl.add(`p2_${i}_${j}`); }));
+    a.p3.forEach((v, i) => { if (v !== b.p3[i]) fl.add("p3_" + i); });
+    return Object.assign({}, a, { flags: [...fl] });
+  }
+  // ảnh lớn -> thu về cạnh dài tối đa maxSide (đủ nét để đọc, nhanh)
+  function scaled(src, w, h, maxSide) {
+    const s = Math.min(1, maxSide / Math.max(w, h)), c = document.createElement("canvas");
+    c.width = Math.round(w * s); c.height = Math.round(h * s);
+    const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(src, 0, 0, c.width, c.height);
+    return x.getImageData(0, 0, c.width, c.height);
+  }
   function readFile(file, maxSide) {
     return new Promise((res, rej) => {
       const url = URL.createObjectURL(file), img = new Image();
@@ -105,6 +123,9 @@
       scoreBox.append(...[h("div", { class: "omr-who" }, h("b", {}, last.student.name), h("span", {}, last.student.code + " · SBD " + (last.student.sbd || "—") + " · lớp " + (last.student.class || "—"))),
         h("div", { class: "omr-pts" }, h("span", { class: "big" }, num(d.score) + (ex.thang_10 ? "/10" : "")),
           h("span", { class: "sub" }, "Trắc nghiệm " + num(d.tn) + "/" + num(d.max_tn) + (d.max_tl != null && !ex.thang_10 ? " · Tự luận " + (st.tl === "" ? "chưa nhập" : num(st.tl)) : ""))),
+        (() => { const w = wrongOf({ detail: d, marks: st.marks });
+          return w.length ? h("div", { class: "or-wrong in" }, h("span", { class: "or-wl" }, w.length + " câu sai:"), ...w.map((x) => h("span", { class: "or-chip" + (x.p === "II" && x.part >= 2 ? " half" : ""), title: x.why }, x.t + " · " + x.why)))
+            : h("div", { class: "or-okall" }, "Đúng hết phần trắc nghiệm"); })(),
         last.prev && !item.student ? h("p", { class: "sub" }, "Em này đã có phiếu đề này (" + num(last.prev.score) + " điểm). Lưu sẽ thay bằng phiếu mới.") : null].filter(Boolean));
     }
     const img = item.img ? sheetCanvas(item.img, item.r, ex, 0.42) : null;
@@ -138,8 +159,14 @@
     const count = h("span", { class: "omr-count" }, "0 phiếu đã lưu");
     const card = h("div", { class: "omr-card hidden" });
     const autoCb = h("input", { type: "checkbox", checked: auto, onchange: () => { auto = autoCb.checked; store.set("kt_t_omr_auto", auto); } });
+    let torchOn = false, imgCap = null;
+    const torchBtn = h("button", { class: "btn ghost sm hidden", onclick: async () => {
+      const tr = stream && stream.getVideoTracks()[0]; if (!tr) return;
+      torchOn = !torchOn;
+      try { await tr.applyConstraints({ advanced: [{ torch: torchOn }] }); torchBtn.classList.toggle("on", torchOn); } catch (e) { torchOn = false; }
+    } }, "Đèn");
     const wrap = h("div", { class: "omr-cam", role: "dialog", "aria-modal": "true", "aria-label": "Quét phiếu bằng camera" },
-      h("div", { class: "omr-top" }, h("b", {}, ex.title), count, h("label", { class: "chk" }, autoCb, "Tự lưu phiếu rõ ràng"), h("button", { class: "btn sm", onclick: stop }, "Xong")),
+      h("div", { class: "omr-top" }, h("b", {}, ex.title), count, h("label", { class: "chk" }, autoCb, "Tự lưu phiếu rõ ràng"), torchBtn, h("button", { class: "btn sm", onclick: stop }, "Xong")),
       h("div", { class: "omr-view" }, video, ovl), status, card);
     document.body.append(wrap); document.body.style.overflow = "hidden";
     const small = document.createElement("canvas"), big = document.createElement("canvas");
@@ -170,10 +197,24 @@
       drawQuad(q, sc, stable >= 1 ? "rgb(46,160,90)" : "rgb(255,193,7)");
       say(stable >= 1 ? "Giữ yên…" : "Đã thấy phiếu — giữ máy thật yên");
       if (stable >= 2) {
-        busy = true; stable = 0; say("Đang đọc phiếu…");
-        big.width = vw; big.height = vh; const bx = big.getContext("2d", { willReadFrequently: true }); bx.drawImage(video, 0, 0);
-        const img = bx.getImageData(0, 0, vw, vh), r = OMR.read(img);
-        if (!r.ok) { busy = false; say(r.msg, "bad"); return; }
+        busy = true; stable = 0; say("Đang chụp và đọc phiếu…");
+        let img = null, r = null;
+        // ưu tiên ảnh chụp độ phân giải đầy đủ của máy ảnh (nét hơn khung hình video nhiều)
+        if (imgCap) {
+          try {
+            const blob = await Promise.race([imgCap.takePhoto(), new Promise((_, rej) => setTimeout(() => rej(new Error("tre")), 2500))]);
+            const bmp = await createImageBitmap(blob);
+            img = scaled(bmp, bmp.width, bmp.height, 2400); r = OMR.read(img);
+            if (!r.ok) { img = null; r = null; }
+          } catch (e) { imgCap = null; img = null; r = null; }
+        }
+        if (!r) {
+          img = scaled(video, vw, vh, 2400); r = OMR.read(img);
+          if (!r.ok) { busy = false; say(r.msg, "bad"); return; }
+          // đọc thêm 1 khung hình nữa để đối chiếu, ô nào lệch nhau thì báo xem lại
+          await new Promise((res) => setTimeout(res, 120));
+          r = mergeReads(r, OMR.read(scaled(video, vw, vh, 2400)));
+        }
         await handle(r, img);
       }
     }
@@ -202,8 +243,14 @@
       say(g.error ? "Cần xử lí phiếu này" : "Kiểm tra rồi bấm Lưu", g.error ? "bad" : "");
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say("Trình duyệt này không mở được camera. Dùng nút Tải ảnh phiếu.", "bad"); return; }
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
-      .then((s) => { stream = s; video.srcObject = s; video.play().catch(() => {}); say("Đưa cả tờ phiếu vào khung"); timer = setInterval(tick, 220); })
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } }, audio: false })
+      .then((s) => {
+        stream = s; video.srcObject = s; video.play().catch(() => {}); say("Đưa cả tờ phiếu vào khung"); timer = setInterval(tick, 200);
+        const tr = s.getVideoTracks()[0], caps = tr && tr.getCapabilities ? tr.getCapabilities() : {};
+        if (caps.torch) torchBtn.classList.remove("hidden");
+        if (caps.focusMode && caps.focusMode.includes("continuous")) tr.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {});
+        if (window.ImageCapture) { try { imgCap = new ImageCapture(tr); } catch (e) { imgCap = null; } }
+      })
       .catch(() => say("Chưa được phép dùng camera. Cho phép camera cho trang này rồi thử lại, hoặc dùng nút Tải ảnh phiếu.", "bad"));
   }
 
@@ -230,7 +277,7 @@
     for (const f of files) { const it = { file: f }; items.push(it); tb.append(row(it)); }
     for (const it of items) {
       try {
-        const img = await readFile(it.file, 2200); const r = OMR.read(img);
+        const img = await readFile(it.file, 2400); const r = OMR.read(img);
         it.r = r;
         if (!r.ok) { it.err = r.msg; row(it); continue; }
         it.img = img; it.marks = toMarks(r, ex); it.flags = usedFlags(r, ex);
@@ -254,53 +301,99 @@
   }
 
   /* ---------- bảng điểm + thống kê ---------- */
-  async function results(ctx, ex, cls, box) {
+  // các câu sai của 1 phiếu (theo số câu in trên mã đề của em đó)
+  function wrongOf(r) {
+    const d = r.detail || {}, m = r.marks || {}, out = [];
+    (d.mcq || []).forEach((v, i) => { if (!+v) { const a = (m.mcq || [])[i]; out.push({ p: "I", c: i + 1, t: "I." + (i + 1), why: a ? "em chọn " + a : "bỏ trống" }); } });
+    (d.tf || []).forEach((v, i) => { if (+v < 4) out.push({ p: "II", c: i + 1, t: "II." + (i + 1), part: +v, why: "đúng " + (+v) + "/4 ý" }); });
+    (d.short || []).forEach((v, i) => { if (!+v) { const a = (m.short || [])[i]; out.push({ p: "III", c: i + 1, t: "III." + (i + 1), why: a ? "em ghi " + a : "bỏ trống" }); } });
+    return out;
+  }
+  const band = (s, ten) => { const v = ten ? s : s; return v == null || isNaN(v) ? "" : v >= 8 ? "g" : v >= 6.5 ? "b" : v >= 5 ? "y" : "r"; };
+  function reportText(ex, r) {
+    const w = wrongOf(r), parts = {};
+    w.forEach((x) => (parts[x.p] = parts[x.p] || []).push(x.c + " (" + x.why + ")"));
+    const ws = Object.keys(parts).map((k) => "Phần " + k + ": câu " + parts[k].join(", ")).join("; ");
+    return r.name + (r.sbd ? " (SBD " + r.sbd + ")" : "") + " – " + ex.title + ", mã đề " + r.made + ": " + num(r.score) + " điểm. " +
+      (w.length ? "Câu cần xem lại: " + ws + "." : "Làm đúng tất cả các câu trắc nghiệm.");
+  }
+  async function copy(text, msg) {
+    try { await navigator.clipboard.writeText(text); KT.toast(msg || "Đã sao chép", "ok"); }
+    catch (e) { const t = h("textarea", { style: "position:fixed;left:-9999px" }, text); document.body.append(t); t.select(); try { document.execCommand("copy"); KT.toast(msg || "Đã sao chép", "ok"); } catch (e2) { KT.toast("Không sao chép được", "bad"); } t.remove(); }
+  }
+  async function results(ctx, ex, cls, box, keep) {
     const { T, fail } = ctx;
-    box.innerHTML = "";
+    const view = (keep && keep.view) || store.get("kt_t_omr_view", "hs"), sort = (keep && keep.sort) || store.get("kt_t_omr_sort", "code");
     let d; try { d = await T("t_omr_results", { p_exam: ex.id, p_class: cls }); } catch (e) { fail(e); return; }
+    box.innerHTML = "";
     if (d.error) { box.append(h("div", { class: "note bad" }, d.error)); return; }
-    const rows = d.rows, sc = rows.map((r) => +r.score).filter((x) => !isNaN(x));
+    const rows = d.rows, sc = rows.map((r) => +r.score).filter((x) => !isNaN(x)), total = rows.length + d.missing.length;
     const avg = sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : null;
-    box.append(h("div", { class: "kpis", style: "margin-top:16px" },
-      h("div", { class: "kpi" }, h("div", { class: "n" }, rows.length + "/" + (rows.length + d.missing.length)), h("div", { class: "l" }, "Phiếu đã chấm")),
-      h("div", { class: "kpi" }, h("div", { class: "n" }, avg == null ? "—" : num(avg)), h("div", { class: "l" }, "Điểm trung bình")),
-      h("div", { class: "kpi" }, h("div", { class: "n" }, sc.length ? num(Math.max(...sc)) : "—"), h("div", { class: "l" }, "Cao nhất")),
-      h("div", { class: "kpi" }, h("div", { class: "n" }, String(sc.filter((x) => x < (ex.thang_10 ? 5 : 5)).length)), h("div", { class: "l" }, "Dưới 5 điểm"))));
     const essay = d.exam.essay != null && !d.exam.thang_10;
-    if (!rows.length) { box.append(h("div", { class: "empty", style: "margin-top:14px" }, "Lớp này chưa có phiếu nào cho đề này. Bấm Quét bằng camera hoặc Tải ảnh phiếu ở trên.")); }
-    else {
-      const tb = h("tbody");
-      rows.forEach((r, i) => {
-        const tlIn = essay ? h("input", { class: "omr-tlin mono", inputmode: "decimal", value: num(r.tl), placeholder: "—", "aria-label": "Điểm tự luận " + r.name,
-          onchange: async (e) => { const v = e.target.value.trim(); try { const s = await T("t_omr_set_tl", { p_id: r.id, p_tl: v === "" ? null : +v.replace(",", ".") }); if (s.error) return KT.toast(s.error, "bad"); results(ctx, ex, cls, box); } catch (ex2) { fail(ex2); } } }) : null;
-        tb.append(h("tr", {}, h("td", {}, String(i + 1)), h("td", { class: "mono" }, r.sbd || ""), h("td", {}, h("b", {}, r.name), h("small", { class: "sub" }, " " + r.code)),
-          h("td", { class: "mono" }, r.made), h("td", { class: "mono" }, num(r.tn)), essay ? h("td", {}, tlIn) : null,
-          h("td", { class: "mono" }, h("b", {}, num(r.score)), r.need_tl ? h("small", { class: "sub" }, " (chưa có TL)") : null),
-          h("td", {}, h("div", { style: "display:flex;gap:6px" },
-            h("button", { class: "btn ghost sm", onclick: () => editSheet(ctx, ex, cls, { r: { sbd: r.sbd || "", made: r.made, flags: [] }, marks: r.marks, tl: r.tl, student: r.student, name: r.name }, () => results(ctx, ex, cls, box)) }, "Xem & sửa"),
-            h("button", { class: "btn ghost sm", onclick: () => KT.confirm("Xoá phiếu?", "Xoá điểm phiếu giấy của <b>" + esc(r.name) + "</b> cho đề này.", "Xoá", async () => { try { await T("t_omr_delete", { p_id: r.id }); results(ctx, ex, cls, box); } catch (e) { fail(e); } }) }, "Xoá")))));
-      });
-      box.append(h("div", { class: "panel", style: "margin-top:14px;overflow:auto" },
-        h("div", { class: "omr-qhead" }, h("h3", {}, "Bảng điểm"), h("button", { class: "btn ghost sm", onclick: () => ctx.download("Diem_" + ex.id + ".csv",
-          [["STT", "SBD", "Mã HS", "Họ tên", "Mã đề", "Trắc nghiệm"].concat(essay ? ["Tự luận"] : [], ["Tổng"])].concat(rows.map((r, i) => [i + 1, r.sbd, r.code, r.name, r.made, num(r.tn)].concat(essay ? [num(r.tl)] : [], [num(r.score)])))) }, "Xuất Excel")),
-        h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, ["#", "SBD", "Học sinh", "Mã đề", "Trắc nghiệm"].concat(essay ? ["Tự luận"] : [], ["Tổng", ""]).map((x) => h("th", {}, x)))), tb)));
+    const again = (o) => results(ctx, ex, cls, box, Object.assign({ view, sort }, o));
+    // phổ điểm 0–10
+    const bins = [...Array(10)].map(() => 0); sc.forEach((v) => bins[Math.min(9, Math.max(0, Math.floor(v)))]++);
+    const bmax = Math.max(1, ...bins);
+    const hist = h("div", { class: "or-hist", role: "img", "aria-label": "Phổ điểm: " + bins.map((n, i) => i + "–" + (i + 1) + ": " + n).join(", ") },
+      bins.map((n, i) => h("div", { class: "or-hcol", title: "Từ " + i + " đến dưới " + (i + 1) + " điểm: " + n + " em" },
+        h("span", { class: "or-hn" }, n ? String(n) : ""), h("i", { class: "or-hb " + band(i + 0.5), style: "height:" + Math.round(n / bmax * 100) + "%" }), h("span", { class: "or-hl" }, String(i)))));
+    box.append(h("div", { class: "or-sum" },
+      h("div", { class: "or-k" }, h("b", {}, rows.length + "/" + total), h("span", {}, "phiếu đã chấm")),
+      h("div", { class: "or-k" }, h("b", {}, avg == null ? "—" : num(Math.round(avg * 100) / 100)), h("span", {}, "điểm trung bình")),
+      h("div", { class: "or-k" }, h("b", {}, sc.length ? num(Math.max(...sc)) + " / " + num(Math.min(...sc)) : "—"), h("span", {}, "cao nhất / thấp nhất")),
+      h("div", { class: "or-k r" }, h("b", {}, String(sc.filter((x) => x < 5).length)), h("span", {}, "em dưới 5 điểm")),
+      sc.length ? h("div", { class: "or-hwrap" }, h("span", { class: "or-ht" }, "Phổ điểm"), hist) : null));
+    if (!rows.length) {
+      box.append(h("div", { class: "empty", style: "margin-top:14px" }, "Lớp này chưa có phiếu nào cho đề này. Bấm Quét bằng camera hoặc Tải ảnh phiếu ở trên."));
+      if (d.missing.length) box.append(h("p", { class: "sub", style: "margin-top:10px" }, "Lớp có " + d.missing.length + " học sinh."));
+      return;
     }
-    if (d.missing.length) box.append(h("p", { class: "sub", style: "margin-top:10px" }, h("b", {}, "Chưa có phiếu (" + d.missing.length + "): "), d.missing.map((m) => m.name + " (" + (m.sbd || "—") + ")").join(", ")));
-    // thống kê câu
-    if (rows.length) {
-      const part = (k, title) => {
-        const arr = d.stats[k] || []; if (!arr.length) return null;
-        return h("div", { class: "omr-stat" }, h("h4", {}, title), arr.map((q) => {
-          const p = q.n ? q.ok / q.n : 0;
-          return h("div", { class: "omr-bar" + (p < 0.5 ? " low" : "") }, h("span", { class: "omr-bq" }, "Câu " + q.cau), h("span", { class: "omr-bt" }, h("i", { style: "width:" + Math.round(p * 100) + "%" })),
-            h("span", { class: "omr-bv" }, Math.round(p * 100) + "%"), h("span", { class: "omr-bid" }, (q.id || []).join(", ")));
-        }));
+    const seg = h("div", { class: "seg", role: "tablist" },
+      [["hs", "Theo học sinh"], ["cau", "Theo câu hỏi"]].map(([k, l]) => h("button", { role: "tab", "aria-selected": String(view === k), class: view === k ? "on" : "", onclick: () => { store.set("kt_t_omr_view", k); again({ view: k }); } }, l)));
+    const panel = h("div", { class: "panel or-panel" });
+    box.append(panel);
+    if (view === "hs") {
+      const sorted = rows.slice().sort(sort === "lo" ? (a, b) => (+a.score) - (+b.score) : sort === "hi" ? (a, b) => (+b.score) - (+a.score) : (a, b) => String(a.code).localeCompare(String(b.code)));
+      const sortSel = h("select", { "aria-label": "Sắp xếp", onchange: (e) => { store.set("kt_t_omr_sort", e.target.value); again({ sort: e.target.value }); } },
+        [["code", "Theo mã học sinh"], ["lo", "Điểm thấp lên trước"], ["hi", "Điểm cao lên trước"]].map(([v, l]) => h("option", { value: v, selected: v === sort }, l)));
+      panel.append(h("div", { class: "or-bar" }, seg, h("div", { class: "or-tools" }, sortSel,
+        h("button", { class: "btn ghost sm", title: "Danh sách câu sai từng em, dán vào nhóm Zalo/Messenger của lớp", onclick: () => copy(sorted.map((r) => "• " + reportText(ex, r)).join("\n"), "Đã sao chép câu sai cả lớp") }, "Sao chép câu sai cả lớp"),
+        h("button", { class: "btn ghost sm", onclick: () => ctx.download("Diem_" + ex.id + ".csv",
+          [["STT", "SBD", "Mã HS", "Họ tên", "Mã đề", "Trắc nghiệm"].concat(essay ? ["Tự luận"] : [], ["Tổng", "Câu sai"])].concat(sorted.map((r, i) => [i + 1, r.sbd, r.code, r.name, r.made, num(r.tn)].concat(essay ? [num(r.tl)] : [], [num(r.score), wrongOf(r).map((x) => x.t).join(" ")])))) }, "Xuất Excel"))));
+      const list = h("div", { class: "or-list" });
+      sorted.forEach((r, i) => {
+        const w = wrongOf(r), b = band(+r.score);
+        const tlIn = essay ? h("label", { class: "or-tl" }, "Tự luận", h("input", { class: "omr-tlin mono", inputmode: "decimal", value: num(r.tl), placeholder: "—", "aria-label": "Điểm tự luận " + r.name,
+          onchange: async (e) => { const v = e.target.value.trim(); try { const s2 = await T("t_omr_set_tl", { p_id: r.id, p_tl: v === "" ? null : +v.replace(",", ".") }); if (s2.error) return KT.toast(s2.error, "bad"); again(); } catch (ex2) { fail(ex2); } } })) : null;
+        const open = () => editSheet(ctx, ex, cls, { r: { sbd: r.sbd || "", made: r.made, flags: [] }, marks: r.marks, tl: r.tl, student: r.student, name: r.name }, () => again());
+        list.append(h("div", { class: "or-row" + (w.length ? "" : " allok") },
+          h("span", { class: "or-i" }, String(i + 1)),
+          h("div", { class: "or-who" }, h("b", {}, r.name), h("span", {}, "SBD " + (r.sbd || "—") + " · mã đề " + r.made + (r.need_tl ? " · chưa có điểm tự luận" : ""))),
+          h("div", { class: "or-sc " + b }, h("b", {}, num(r.score)), h("small", {}, essay ? "TN " + num(r.tn) : "điểm")),
+          h("div", { class: "or-wrong" }, w.length
+            ? [h("span", { class: "or-wl" }, w.length + " câu sai"), ...w.map((x) => h("span", { class: "or-chip" + (x.p === "II" && x.part >= 2 ? " half" : ""), title: "Phần " + x.p + " câu " + x.c + ": " + x.why }, x.t))]
+            : h("span", { class: "or-okall" }, "Đúng hết phần trắc nghiệm")),
+          tlIn,
+          h("div", { class: "or-act" },
+            h("button", { class: "btn ghost sm", onclick: open }, "Xem phiếu"),
+            h("button", { class: "btn ghost sm", title: "Sao chép kết quả và câu sai của em này để gửi", onclick: () => copy(reportText(ex, r), "Đã sao chép kết quả của " + r.name) }, "Gửi em"),
+            h("button", { class: "btn ghost sm or-del", "aria-label": "Xoá phiếu của " + r.name, title: "Xoá phiếu", onclick: () => KT.confirm("Xoá phiếu?", "Xoá điểm phiếu giấy của <b>" + esc(r.name) + "</b> cho đề này.", "Xoá", async () => { try { await T("t_omr_delete", { p_id: r.id }); again(); } catch (e) { fail(e); } }) }, "Xoá"))));
+      });
+      panel.append(h("p", { class: "sub or-note" }, "Số câu sai là số câu in trên mã đề của từng em (I.3 = Phần I câu 3). Chip vàng: câu đúng/sai em làm đúng được 2–3 ý."), list);
+      if (d.missing.length) panel.append(h("div", { class: "or-miss" }, h("b", {}, "Chưa có phiếu (" + d.missing.length + "):"), d.missing.map((m) => h("span", { class: "or-mchip" }, m.name + (m.sbd ? " · " + m.sbd : "")))));
+    } else {
+      const tile = (k, q) => {
+        const pc = q.n ? q.ok / q.n : 0, cls2 = pc >= 0.8 ? "g" : pc >= 0.6 ? "b" : pc >= 0.4 ? "y" : "r";
+        return h("div", { class: "or-tile " + cls2, title: q.ok + "/" + q.n + " em làm đúng" + (q.id && q.id.length ? " · " + q.id.join(", ") : "") },
+          h("span", { class: "or-tc" }, "Câu " + q.cau), h("b", {}, Math.round(pc * 100) + "%"), h("span", { class: "or-tn" }, q.ok + "/" + q.n + " em"),
+          q.id && q.id.length ? h("span", { class: "or-tid" }, q.id.join(", ")) : null, h("i", { style: "width:" + Math.round(pc * 100) + "%" }));
       };
       const weak = ["mcq", "tf", "short"].flatMap((k) => (d.stats[k] || []).map((q) => Object.assign({ k }, q))).filter((q) => q.n && q.ok / q.n < 0.5).sort((a, b) => a.ok / a.n - b.ok / b.n);
-      box.append(h("div", { class: "panel", style: "margin-top:14px" }, h("h3", {}, "Tỉ lệ làm đúng theo câu (đề gốc)"),
-        h("p", { class: "sub" }, "Mọi mã đề được quy về số câu của đề gốc (mã đầu tiên). Phần II tính đúng khi đúng cả 4 ý."),
-        weak.length ? h("div", { class: "note", style: "margin:8px 0 12px" }, h("b", {}, "Cần ôn lại: "), weak.slice(0, 6).map((q) => PART[q.k] + " câu " + q.cau + (q.id && q.id.length ? " (" + q.id.join(", ") + ")" : "")).join(" · ")) : null,
-        h("div", { class: "omr-stats" }, part("mcq", PART.mcq), part("tf", PART.tf), part("short", PART.short))));
+      panel.append(h("div", { class: "or-bar" }, seg),
+        h("p", { class: "sub or-note" }, "Số câu theo đề gốc: mọi mã đề được quy về câu tương ứng của đề gốc. Phần II tính đúng khi đúng cả 4 ý."),
+        weak.length ? h("div", { class: "or-weak" }, h("b", {}, "Cần ôn lại cho cả lớp (dưới 50% làm đúng)"),
+          h("div", {}, weak.slice(0, 10).map((q) => h("span", { class: "or-chip" }, PART[q.k] + " · câu " + q.cau + " · " + Math.round(q.ok / q.n * 100) + "%" + (q.id && q.id.length ? " · " + q.id.join(", ") : ""))))) : h("div", { class: "or-weak ok" }, "Không có câu nào dưới 50% học sinh làm đúng."),
+        ...["mcq", "tf", "short"].filter((k) => (d.stats[k] || []).length).map((k) => h("div", { class: "or-part" }, h("h4", {}, PART[k]), h("div", { class: "or-tiles" }, d.stats[k].map((q) => tile(k, q))))));
     }
   }
 

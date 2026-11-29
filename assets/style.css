@@ -2564,7 +2564,7 @@ body.bd-teach .top{visibility:hidden}
 .omr-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .omr-q{display:inline-grid;place-items:center;min-width:26px;height:24px;border-radius:6px;font-size:12px;background:var(--surface-2);border:1px solid var(--line)}
 .omr-q.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
-.omr-q.no{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+.omr-q.no{background:var(--bad);color:#fff;border-color:transparent;font-weight:800;box-shadow:0 0 0 2px color-mix(in srgb,var(--bad) 30%,transparent)}
 .omr-q.half{background:var(--warn-soft);color:var(--warn);border-color:transparent}
 .omr-tg{display:inline-flex;border:1px solid var(--line-2);border-radius:7px;overflow:hidden}
 .omr-tg.doubt{outline:2px solid #e65100;outline-offset:1px}
@@ -2710,4 +2710,67 @@ body.bd-teach .top{visibility:hidden}
 @media (prefers-reduced-motion:reduce){
   .must-hero,.must-hero *,.must-hero *::before,.must-hero *::after,.must-soon{animation:none!important;transition:none!important}
   .must-card{transform:none}
+}
+
+/* ----- Chấm phiếu: kết quả lớp (gọn, câu sai nổi bật) ----- */
+.or-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(220px,1.6fr);gap:10px;margin-top:16px;align-items:stretch}
+.or-k{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;justify-content:center}
+.or-k b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15}
+.or-k span{font-size:12.5px;color:var(--ink-3)}
+.or-k.r b{color:var(--bad)}
+.or-hwrap{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 12px 6px;display:flex;flex-direction:column}
+.or-ht{font-size:12.5px;color:var(--ink-3)}
+.or-hist{flex:1;display:grid;grid-template-columns:repeat(10,1fr);gap:4px;align-items:end;min-height:70px}
+.or-hcol{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px}
+.or-hn{font-size:10.5px;color:var(--ink-2);font-variant-numeric:tabular-nums;min-height:12px}
+.or-hb{display:block;width:100%;min-height:2px;border-radius:4px 4px 0 0;background:var(--line)}
+.or-hb.g{background:var(--ok)}.or-hb.b{background:var(--brand-2,#5b6cf0)}.or-hb.y{background:var(--warn)}.or-hb.r{background:var(--bad)}
+.or-hl{font-size:10.5px;color:var(--ink-3)}
+.or-panel{margin-top:14px}
+.or-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.or-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.or-tools select{padding:6px 10px;border:1.5px solid var(--line-2);border-radius:9px;background:var(--surface);color:var(--ink)}
+.or-note{margin:2px 0 10px;font-size:12.5px}
+.or-list{display:flex;flex-direction:column}
+.or-row{display:grid;grid-template-columns:28px minmax(150px,1.1fr) 64px minmax(0,2.2fr) auto auto;gap:12px;align-items:center;padding:10px 4px;border-top:1px solid var(--line)}
+.or-row:first-child{border-top:0}
+.or-i{color:var(--ink-3);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.or-who{display:flex;flex-direction:column;min-width:0}
+.or-who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.or-who span{font-size:12px;color:var(--ink-3)}
+.or-sc{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:12px;padding:5px 0;background:var(--surface-2)}
+.or-sc b{font-size:19px;font-weight:850;line-height:1.1;font-variant-numeric:tabular-nums}
+.or-sc small{font-size:10.5px;opacity:.8}
+.or-sc.g{background:var(--ok-soft);color:var(--ok)}.or-sc.b{background:color-mix(in srgb,var(--brand-2,#5b6cf0) 14%,var(--surface));color:var(--brand)}
+.or-sc.y{background:var(--warn-soft);color:var(--warn)}.or-sc.r{background:var(--bad);color:#fff}
+.or-wrong{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:0}
+.or-wrong.in{margin-top:10px}
+.or-wl{font-size:12.5px;font-weight:700;color:var(--bad);margin-right:2px}
+.or-chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:var(--bad-soft);color:var(--bad);font-size:12.5px;font-weight:700;border:1px solid color-mix(in srgb,var(--bad) 35%,transparent);font-variant-numeric:tabular-nums}
+.or-chip.half{background:var(--warn-soft);color:var(--warn);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+.or-okall{font-size:13px;font-weight:700;color:var(--ok)}
+.or-tl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3)}
+.or-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.or-del{color:var(--bad)}
+.or-miss{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);font-size:13px}
+.or-mchip{padding:2px 9px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-size:12.5px}
+.or-weak{border-radius:12px;padding:10px 12px;background:var(--bad-soft);margin:4px 0 12px}
+.or-weak>b{display:block;color:var(--bad);margin-bottom:6px;font-size:13.5px}
+.or-weak>div{display:flex;flex-wrap:wrap;gap:6px}
+.or-weak.ok{background:var(--ok-soft);color:var(--ok);font-weight:600;font-size:13.5px}
+.or-part h4{margin:12px 0 8px;font-size:14px}
+.or-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.or-tile{position:relative;overflow:hidden;border-radius:12px;padding:8px 10px 10px;border:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;gap:1px}
+.or-tile b{font-size:20px;font-weight:850;font-variant-numeric:tabular-nums;line-height:1.1}
+.or-tc{font-size:12px;font-weight:700;color:var(--ink-2)}
+.or-tn,.or-tid{font-size:11px;color:var(--ink-3)}
+.or-tile i{position:absolute;left:0;bottom:0;height:4px}
+.or-tile.g b{color:var(--ok)}.or-tile.g i{background:var(--ok)}
+.or-tile.b b{color:var(--brand)}.or-tile.b i{background:var(--brand-2,#5b6cf0)}
+.or-tile.y b{color:var(--warn)}.or-tile.y i{background:var(--warn)}
+.or-tile.r{background:var(--bad-soft);border-color:color-mix(in srgb,var(--bad) 35%,transparent)}.or-tile.r b{color:var(--bad)}.or-tile.r i{background:var(--bad)}
+@media (max-width:900px){
+  .or-sum{grid-template-columns:repeat(2,minmax(0,1fr))}.or-hwrap{grid-column:1/-1}
+  .or-row{grid-template-columns:24px minmax(0,1fr) 58px;row-gap:8px}
+  .or-wrong,.or-tl,.or-act{grid-column:2/-1}.or-act{justify-content:flex-start}
 }
