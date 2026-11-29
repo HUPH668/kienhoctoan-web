@@ -1342,8 +1342,8 @@
     if (!home.history.length) hp.append(h("div", { class: "empty" }, "Chưa có bài nào."));
     else {
       const ul = h("ul", { class: "hist" });
-      home.history.forEach((r) => ul.append(h("li", { class: "click", onclick: () => viewAttempt(r.id), tabindex: 0, onkeydown: (e) => { if (e.key === "Enter") viewAttempt(r.id); } }, h("span", { class: "sc" }, fmt(r.score)),
-        h("div", { class: "ti" }, h("b", {}, r.title), h("span", {}, r.kind + (r.assigned ? " (bài giao)" : "") + ", nộp lúc " + KT.dt(r.submitted_at))))));
+      home.history.forEach((r) => ul.append(h("li", { class: "click", onclick: () => viewAttempt(r.id, r.kind), tabindex: 0, onkeydown: (e) => { if (e.key === "Enter") viewAttempt(r.id, r.kind); } }, h("span", { class: "sc" }, fmt(r.score)),
+        h("div", { class: "ti" }, h("b", {}, r.title), h("span", {}, (r.kind === "Phiếu tô" ? "Bài trên giấy, chấm lúc " : r.kind + (r.assigned ? " (bài giao)" : "") + ", nộp lúc ") + KT.dt(r.submitted_at))))));
       hp.append(ul);
     }
     pr.append(hp); w.append(pr);
@@ -1655,8 +1655,16 @@
     if (a.doing) return go();
     KT.confirm(a.title, "Bài gồm <b>" + a.n_q + " câu</b>, làm trong <b>" + a.minutes + " phút</b>. Đồng hồ bắt đầu chạy khi em bấm Bắt đầu và vẫn chạy nếu em thoát ra.", "Bắt đầu", go);
   }
-  async function viewAttempt(id) {
+  async function viewAttempt(id, kind) {
     try {
+      if (kind === "Phiếu tô") {
+        const p = await rpc("omr_attempt", { p_attempt: id });
+        if (p.error) throw new Error(p.error);
+        let close;
+        close = KT.modal([KT.omrResult(p), h("p", { class: "muted", style: "margin-top:12px" }, "Xem lại các câu trên đề giấy; hỏi thầy cô nếu em chưa hiểu vì sao sai."),
+          h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => close() }, "Đóng"))], { wide: true });
+        return;
+      }
       const p = await rpc("get_attempt", { p_attempt: id });
       if (p.status === "doing") startExam(p); else showResult(p);
     } catch (e) { fail(e); }

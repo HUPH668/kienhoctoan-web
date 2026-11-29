@@ -254,6 +254,32 @@
     if (f && !opts.noFocus) setTimeout(() => { try { f.focus({ preventScroll: true }); } catch (e) { } }, 30);
     return close;
   };
+  // kết quả 1 phiếu tô đã chấm (bài kiểm tra trên giấy): điểm, đúng theo phần, các câu sai
+  KT.omrResult = (p, opts = {}) => {
+    const c = p.counts || {}, w = p.wrong || [];
+    const parts = [["I", "Phần I · Nhiều phương án", +c.mcq || 0], ["II", "Phần II · Đúng/Sai", +c.tf || 0], ["III", "Phần III · Trả lời ngắn", +c.short || 0]].filter((x) => x[2] > 0);
+    const why = (x) => x.p === "II" ? "đúng " + x.ok + "/4 ý" : x.a ? (x.p === "I" ? "chọn " : "ghi ") + x.a : "bỏ trống";
+    const sc = p.score == null ? null : +p.score, band = sc == null ? "" : sc >= 8 ? "ok" : sc >= 5 ? "warn" : "bad";
+    const nWrong = w.length, n = parts.reduce((s, x) => s + x[2], 0);
+    const head = h("div", { class: "omr-res-hd" },
+      h("div", { class: "omr-res-sc " + band }, h("b", {}, KT.fmt(sc)), h("span", {}, "điểm")),
+      h("div", { class: "omr-res-ti" },
+        h("h3", {}, (opts.student ? opts.student + " — " : "") + p.title),
+        h("p", {}, p.exam_title || ""),
+        h("p", { class: "muted" }, "Bài làm trên giấy, chấm bằng phiếu tô · " + KT.dt(p.submitted_at) +
+          (p.tl != null ? " · trắc nghiệm " + KT.fmt(p.tn) + ", tự luận " + KT.fmt(p.tl) : ""))));
+    const grid = h("div", { class: "omr-res-parts" }, parts.map(([k, name, cnt]) => {
+      const ws = w.filter((x) => x.p === k), right = cnt - ws.length;
+      return h("div", { class: "omr-res-part" },
+        h("div", { class: "omr-res-ph" }, h("span", {}, name), h("b", {}, right + "/" + cnt + (k === "II" ? " câu đúng hết" : " câu đúng"))),
+        h("div", { class: "omr-res-bar" }, h("i", { style: "width:" + (cnt ? Math.round(right / cnt * 100) : 0) + "%" })),
+        ws.length ? h("div", { class: "or-wrong in" }, ws.map((x) => h("span", { class: "or-chip" + (x.p === "II" && x.ok >= 2 ? " half" : "") }, "Câu " + x.c + " · " + why(x))))
+          : h("p", { class: "omr-res-ok" }, "Không sai câu nào"));
+    }));
+    return h("div", { class: "omr-res" }, head,
+      h("p", { class: "omr-res-sum" }, nWrong ? "Cần xem lại " + nWrong + " trên " + n + " câu (số câu theo đề mã " + (p.made || "") + ")." : "Làm đúng tất cả " + n + " câu trắc nghiệm."),
+      grid);
+  };
   KT.confirm = (title, html, okLabel, onOk, cancel = "Huỷ") => {
     let close;
     close = KT.modal([h("h3", {}, title), h("p", { html }), h("div", { class: "acts" },

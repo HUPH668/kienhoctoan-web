@@ -2774,3 +2774,21 @@ body.bd-teach .top{visibility:hidden}
   .or-row{grid-template-columns:24px minmax(0,1fr) 58px;row-gap:8px}
   .or-wrong,.or-tl,.or-act{grid-column:2/-1}.or-act{justify-content:flex-start}
 }
+
+/* kết quả bài trên giấy (phiếu tô) trong lịch sử bài làm */
+.omr-res-hd{display:flex;gap:16px;align-items:center}
+.omr-res-sc{flex:none;width:84px;height:84px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--surface-2);border:3px solid var(--line-2)}
+.omr-res-sc b{font-size:28px;line-height:1;font-variant-numeric:tabular-nums}
+.omr-res-sc span{font-size:12px;opacity:.8}
+.omr-res-sc.ok{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.omr-res-sc.warn{border-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
+.omr-res-sc.bad{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.omr-res-ti h3{margin:0 0 2px}.omr-res-ti p{margin:0}
+.omr-res-sum{margin:14px 0 10px;font-weight:600}
+.omr-res-parts{display:grid;gap:10px}
+.omr-res-part{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px}
+.omr-res-ph{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.omr-res-bar{height:6px;border-radius:3px;background:var(--bad-soft);margin:8px 0 2px;overflow:hidden}
+.omr-res-bar i{display:block;height:100%;background:var(--ok);border-radius:3px}
+.omr-res-ok{margin:8px 0 0;color:var(--ok);font-weight:600;font-size:13px}
+@media (max-width:520px){.omr-res-hd{align-items:flex-start}.omr-res-sc{width:68px;height:68px}.omr-res-sc b{font-size:22px}}

@@ -1218,17 +1218,13 @@
       if (ls.length) box.append(h("div", { class: "panel wide-bars", style: "margin-top:14px" }, h("h3", {}, "Mức nắm vững theo bài học"), h("p", { class: "muted" }, "Bài yếu nhất ở trên."),
         KT.hbars(ls.map((x) => ({ label: KT.lessonName(x.key, true), m: x.m, sub: Math.round(x.w) + " câu" }))), KT.statusLegend()));
       const tb = h("tbody");
-      (d.scores || []).slice(0, 60).forEach((x) => tb.append(h("tr", { class: "click", onclick: () => viewAttempt(x.id) },
-        h("td", {}, KT.dt(x.at)), h("td", {}, h("b", {}, x.title), h("div", { class: "sub", style: "font-size:12px" }, x.assigned ? "Bài giao" : x.kind)),
+      (d.scores || []).slice(0, 60).forEach((x) => tb.append(h("tr", { class: "click", onclick: () => viewAttempt(x.id, null, x.kind) },
+        h("td", {}, KT.dt(x.at)), h("td", {}, h("b", {}, x.title), h("div", { class: "sub", style: "font-size:12px" }, x.assigned ? "Bài giao" : x.kind === "Phiếu tô" ? "Bài trên giấy" : x.kind)),
         h("td", { class: "num" }, String(x.n)), h("td", { class: "num" }, h("span", { class: "sc-pill " + (x.score >= 8 ? "ok" : x.score >= 5 ? "warn" : "bad") }, fmt(x.score))),
         h("td", {}, x.leaves || x.copy ? h("span", { class: "sub" }, [x.leaves ? "rời trang " + x.leaves : "", x.copy ? "sao chép " + x.copy : ""].filter(Boolean).join(" · ")) : h("span", { class: "muted" }, "–")))));
       box.append(h("div", { class: "panel", style: "margin-top:14px" }, h("h3", {}, "Lịch sử bài làm"), h("p", { class: "muted" }, "Bấm một dòng để xem bài làm chi tiết."),
         h("div", { class: "tbl-wrap" }, h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, ["Nộp lúc", "Bài", "Số câu", "Điểm", "Lưu ý"].map((x) => h("th", {}, x)))), tb))));
     }
-    if ((d.papers || []).length) box.append(h("div", { class: "panel", style: "margin-top:14px" }, h("h3", {}, "Bài kiểm tra trên giấy"),
-      h("div", { class: "tbl-wrap" }, h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, ["Ngày chấm", "Đề", "Mã đề", "Trắc nghiệm", "Tự luận", "Tổng"].map((x) => h("th", {}, x)))),
-        h("tbody", {}, d.papers.map((x) => h("tr", {}, h("td", {}, KT.dt(x.at)), h("td", {}, x.exam), h("td", { class: "mono" }, x.made), h("td", { class: "num" }, fmt(x.tn)),
-          h("td", { class: "num" }, x.tl == null ? "–" : fmt(x.tl)), h("td", { class: "num" }, h("b", {}, fmt(x.score) + (x.thang_10 ? "/10" : ""))))))))));
     KT.tipify(box);
   }
 
@@ -1485,8 +1481,15 @@
     stopPoll();
     poll = setInterval(() => { if (document.visibilityState === "visible") { repTick++; refresh(repTick % 3 === 0); } }, 5000);
   }
-  async function viewAttempt(id, row) {
+  async function viewAttempt(id, row, kind) {
     try {
+      if (kind === "Phiếu tô") {
+        const p = await T("t_omr_attempt", { p_attempt: id });
+        if (p.error) throw new Error(p.error);
+        let close;
+        close = KT.modal([KT.omrResult(p, { student: p.student }), h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => close() }, "Đóng"))], { wide: true });
+        return;
+      }
       const p = await T("t_attempt", { p_attempt: id });
       const ev = p.status === "done" ? KT.evalPayload(p) : null;
       const box = h("div", {});
