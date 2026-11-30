@@ -2792,3 +2792,92 @@ body.bd-teach .top{visibility:hidden}
 .omr-res-bar i{display:block;height:100%;background:var(--ok);border-radius:3px}
 .omr-res-ok{margin:8px 0 0;color:var(--ok);font-weight:600;font-size:13px}
 @media (max-width:520px){.omr-res-hd{align-items:flex-start}.omr-res-sc{width:68px;height:68px}.omr-res-sc b{font-size:22px}}
+
+/* ---------- bài tự luận: học sinh nộp ảnh, giáo viên chấm ---------- */
+.es-qs{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.es-qs>li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}
+.es-qh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px}
+.es-pt{font-size:12.5px;font-weight:700;color:var(--brand);background:var(--brand-soft);padding:1px 8px;border-radius:999px;white-space:nowrap}
+.es-de{line-height:1.6}
+.es-de img.fig{max-width:100%;height:auto}
+.es-key{margin-top:8px;border-left:3px solid var(--ok);padding:4px 0 4px 10px;background:var(--ok-soft);border-radius:0 8px 8px 0}
+.es-key summary{cursor:pointer;font-weight:700;color:var(--ok);font-size:13px}
+.es-dewrap{margin:10px 0;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surface-2)}
+.es-dewrap>summary{cursor:pointer;font-weight:700}
+.es-tips{font-size:13.5px;color:var(--ink-2);background:var(--accent-soft);border-radius:10px;padding:8px 12px;margin:10px 0}
+.es-pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:10px 0}
+.es-page{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);display:flex;flex-direction:column}
+.es-page img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:top;cursor:zoom-in;background:var(--surface-2)}
+.es-page figcaption{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:6px 8px;font-size:13px}
+.es-pact{display:flex;gap:2px}
+.es-pact .ic,.es-ztop .ic{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font-size:14px;cursor:pointer;display:inline-grid;place-items:center}
+.es-pact .ic:hover{background:var(--surface-2)}
+.es-pact .ic.del{color:var(--bad)}
+.es-add{display:flex;flex-direction:column;justify-content:center;gap:8px;border:2px dashed var(--line-2);border-radius:12px;padding:14px;min-height:150px}
+.es-prog{height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden;margin:6px 0}
+.es-prog i{display:block;height:100%;width:0;background:var(--brand);transition:width .3s}
+.es-note{min-height:1.2em;font-size:13px;color:var(--ink-3);margin:4px 0}
+.es-zoom{position:fixed;inset:0;z-index:300;background:rgba(10,8,20,.94);display:flex;flex-direction:column;color:#fff}
+.es-ztop{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;gap:10px}
+.es-ztop>span{display:flex;gap:6px}
+.es-zbody{flex:1;overflow:auto;display:grid;place-items:center;padding:10px}
+.es-zbody img{max-width:100%;max-height:calc(100vh - 120px);transition:transform .2s;transform-origin:center}
+.es-znav{display:flex;justify-content:center;gap:10px;padding:10px}
+.es-znav .btn{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.25)}
+/* thẻ học sinh */
+.es-card.st-warn{border-color:var(--warn)}
+/* kết quả */
+.es-res{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}
+.es-rlist{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.es-rlist li{border-left:4px solid var(--line-2);padding:4px 0 4px 10px}
+.es-rlist li.ok{border-color:var(--ok)}.es-rlist li.half{border-color:var(--warn)}.es-rlist li.no{border-color:var(--bad)}
+.es-rh{display:flex;justify-content:space-between;gap:8px}
+.es-sc{font-weight:800;font-variant-numeric:tabular-nums}
+.es-rlist li.ok .es-sc{color:var(--ok)}.es-rlist li.half .es-sc{color:var(--warn)}.es-rlist li.no .es-sc{color:var(--bad)}
+.es-rlist details summary{cursor:pointer;font-size:12.5px;color:var(--ink-3)}
+.es-cm{margin:4px 0 0;font-size:14px;background:var(--surface-2);border-radius:8px;padding:6px 10px}
+.es-gc{margin:10px 0 0}
+/* bảng giáo viên */
+.es-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.es-head h3{margin:0}.es-head .sub{margin:4px 0 0}
+.es-open{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.es-open label{font-size:13px;font-weight:700}
+.es-kpis{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.es-kpi{display:flex;flex-direction:column;padding:8px 14px;border-radius:12px;background:var(--surface-2);min-width:96px}
+.es-kpi b{font-size:20px;font-variant-numeric:tabular-nums}.es-kpi span{font-size:12px;color:var(--ink-3)}
+.es-kpis .btn{margin-left:auto}
+/* màn chấm */
+.modal.es-gmodal{max-width:min(1320px,96vw);width:96vw;height:92vh;max-height:92vh;display:flex;flex-direction:column;padding:16px 18px}
+.es-ghead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.es-ghead h3{margin:0}.es-ghead .sub{margin:2px 0 0}
+.es-gtot{display:flex;flex-direction:column;align-items:flex-end}
+.es-gtot span{font-size:12px;color:var(--ink-3)}.es-gtot b{font-size:24px;font-variant-numeric:tabular-nums;color:var(--brand)}
+.es-gbody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,1fr);gap:14px;padding-top:12px}
+.es-viewer{overflow:auto;display:flex;flex-direction:column;gap:12px;background:var(--surface-2);border-radius:12px;padding:10px}
+.es-viewer figure{margin:0}
+.es-viewer img{width:100%;border-radius:8px;cursor:zoom-in;background:#fff;min-height:200px;display:block}
+.es-viewer figcaption{font-size:12px;color:var(--ink-3);text-align:center;margin-top:4px}
+.es-gright{overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
+.es-aibar{display:flex;gap:8px}
+.es-gq{display:grid;gap:10px}
+.es-gitem{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.es-score{display:flex;align-items:center;gap:8px;margin:8px 0 6px;flex-wrap:wrap}
+.es-score label{font-weight:700;font-size:13px}
+.es-score input{width:84px;font-size:18px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.es-quick{display:flex;gap:4px}
+.es-quick .chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 10px;font-size:13px;cursor:pointer}
+.es-quick .chip:hover{background:var(--brand-soft);border-color:var(--brand)}
+.es-gitem textarea,.es-gright>textarea{width:100%;resize:vertical}
+.es-gcl{font-weight:700;font-size:13px}
+.es-aisug{background:var(--brand-soft);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:13.5px}
+.es-aisug p{margin:4px 0}
+.es-aitag{font-weight:800;color:var(--brand)}
+.es-airead{color:var(--ink-2)}
+@media (max-width:860px){
+  .modal.es-gmodal{height:auto;max-height:none;width:100%;border-radius:0;min-height:100vh}
+  .es-gbody{grid-template-columns:1fr}
+  .es-viewer{max-height:none}
+}
+@media (max-width:520px){.es-pages{grid-template-columns:repeat(2,1fr)}.es-kpis .btn{margin-left:0;width:100%}}
+.es-page figcaption{flex-wrap:wrap}
+@media (max-width:520px){.es-pages{grid-template-columns:repeat(2,minmax(0,1fr))}.es-add{grid-column:1/-1;min-height:0;flex-direction:row}.es-add .btn{flex:1}.es-pact .ic{width:28px;height:28px}}

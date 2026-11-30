@@ -183,6 +183,12 @@
         throw e;
       }
     },
+    // gọi Edge Function (chạy bằng phiên đăng nhập của giáo viên), ví dụ AI gợi ý điểm tự luận
+    async fn(name, body) {
+      if (!teacherSess) throw Object.assign(new Error("Chưa đăng nhập"), { auth: true });
+      if (Date.now() > teacherSess.expires_at - 60000) await KT.api.refresh();
+      return req("/functions/v1/" + name, body || {}, teacherSess.access_token);
+    },
     async login(email, password) {
       const d = await req("/auth/v1/token?grant_type=password", { email, password });
       teacherSess = { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000, email: d.user && d.user.email };
@@ -237,7 +243,7 @@
   /* ---------- modal & thông báo ---------- */
   KT.modal = (content, opts = {}) => {
     const root = document.getElementById("modalRoot");
-    const box = h("div", { class: "modal" + (opts.wide ? " wide" : ""), role: "dialog", "aria-modal": "true" }, content);
+    const box = h("div", { class: "modal" + (opts.wide ? " wide" : "") + (opts.cls ? " " + opts.cls : ""), role: "dialog", "aria-modal": "true" }, content);
     const bg = h("div", { class: "modal-bg", onclick: (e) => { if (e.target === bg && !opts.sticky) close(); } }, box);
     const onKey = (e) => { if (e.key === "Escape" && !opts.sticky) close(); };
     const prevFocus = document.activeElement;
@@ -278,7 +284,7 @@
     }));
     return h("div", { class: "omr-res" }, head,
       h("p", { class: "omr-res-sum" }, nWrong ? "Cần xem lại " + nWrong + " trên " + n + " câu (số câu theo đề mã " + (p.made || "") + ")." : "Làm đúng tất cả " + n + " câu trắc nghiệm."),
-      grid);
+      grid, p.essay && KT.essay ? KT.essay.essayBlock(p.essay) : null);
   };
   KT.confirm = (title, html, okLabel, onOk, cancel = "Huỷ") => {
     let close;

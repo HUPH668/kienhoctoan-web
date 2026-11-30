@@ -86,7 +86,7 @@
     made.onchange = () => { st.made = made.value; regrade(); };
     const pick = h("select", { id: "oPick", class: "hidden" });
     pick.onchange = () => { st.student = pick.value || null; regrade(); };
-    const tl = ex.essay != null && !ex.thang_10 ? h("input", { id: "oTl", inputmode: "decimal", value: num(st.tl), placeholder: "0 – " + num(ex.essay), oninput: () => { st.tl = tl.value; regrade(); } }) : null;
+    const tl = ex.essay != null ? h("input", { id: "oTl", inputmode: "decimal", value: num(st.tl), placeholder: "0 – " + num(ex.essay), oninput: () => { st.tl = tl.value; regrade(); } }) : null;
     const toggles = (vals, cur, onPick, doubt) => h("span", { class: "omr-tg" + (doubt ? " doubt" : "") }, vals.map(([v, lab]) =>
       h("button", { type: "button", class: cur === v ? "on" : "", onclick: (e) => { const on = e.currentTarget.classList.contains("on"); e.currentTarget.parentNode.querySelectorAll("button").forEach((b) => b.classList.remove("on")); if (!on) e.currentTarget.classList.add("on"); onPick(on ? "" : v); } }, lab)));
     const rows = h("div", { class: "omr-ans" });
@@ -122,7 +122,7 @@
       (d.tf || []).forEach((v, i) => { const b = rows.querySelector(`[data-k="tf${i}"]`); if (b) b.classList.add(v === 4 ? "ok" : v === 0 ? "no" : "half"); });
       scoreBox.append(...[h("div", { class: "omr-who" }, h("b", {}, last.student.name), h("span", {}, last.student.code + " · SBD " + (last.student.sbd || "—") + " · lớp " + (last.student.class || "—"))),
         h("div", { class: "omr-pts" }, h("span", { class: "big" }, num(d.score) + (ex.thang_10 ? "/10" : "")),
-          h("span", { class: "sub" }, "Trắc nghiệm " + num(d.tn) + "/" + num(d.max_tn) + (d.max_tl != null && !ex.thang_10 ? " · Tự luận " + (st.tl === "" ? "chưa nhập" : num(st.tl)) : ""))),
+          h("span", { class: "sub" }, "Trắc nghiệm " + num(d.tn) + "/" + num(d.max_tn) + (d.max_tl != null ? " · Tự luận " + (st.tl === "" ? "chưa nhập" : num(st.tl)) : ""))),
         (() => { const w = wrongOf({ detail: d, marks: st.marks });
           return w.length ? h("div", { class: "or-wrong in" }, h("span", { class: "or-wl" }, w.length + " câu sai:"), ...w.map((x) => h("span", { class: "or-chip" + (x.p === "II" && x.part >= 2 ? " half" : ""), title: x.why }, x.t + " · " + x.why)))
             : h("div", { class: "or-okall" }, "Đúng hết phần trắc nghiệm"); })(),
@@ -329,7 +329,7 @@
     if (d.error) { box.append(h("div", { class: "note bad" }, d.error)); return; }
     const rows = d.rows, sc = rows.map((r) => +r.score).filter((x) => !isNaN(x)), total = rows.length + d.missing.length;
     const avg = sc.length ? sc.reduce((a, b) => a + b, 0) / sc.length : null;
-    const essay = d.exam.essay != null && !d.exam.thang_10;
+    const essay = d.exam.essay != null;
     const again = (o) => results(ctx, ex, cls, box, Object.assign({ view, sort }, o));
     // phổ điểm 0–10
     const bins = [...Array(10)].map(() => 0); sc.forEach((v) => bins[Math.min(9, Math.max(0, Math.floor(v)))]++);
@@ -420,13 +420,15 @@
       ? [h("optgroup", { label: "Đề cương" }, dc.map(opt)), h("optgroup", { label: "Đề kiểm tra" }, kt.map(opt))]
       : exams.map(opt));
     const clSel = h("select", { id: "omrCl" }, classes.map((c) => h("option", { value: c.id, selected: c.id === cls }, c.name + " (" + c.n + " HS)")));
-    const info = h("p", { class: "sub omr-info" }), docs = h("div", { class: "omr-docs" }), queue = h("div"), res = h("div");
+    const info = h("p", { class: "sub omr-info" }), docs = h("div", { class: "omr-docs" }), queue = h("div"), res = h("div"), essayBox = h("div");
+    const essayShow = () => KT.essay && KT.essay.teacherPanel(essayBox, ctx, cur(), cls);
     const file = h("input", { type: "file", accept: "image/*", multiple: true, class: "hidden", onchange: () => { if (file.files.length) upload(ctx, cur(), cls, [...file.files], queue, () => results(ctx, cur(), cls, res)); file.value = ""; } });
     const cur = () => exams.find((e) => e.id === exId);
     const showInfo = () => {
       const e = cur(), c = e.counts || {}, parts = [];
       if (c.mcq) parts.push("Phần I: " + c.mcq + " câu"); if (c.tf) parts.push("Phần II: " + c.tf + " câu"); if (c.short) parts.push("Phần III: " + c.short + " câu");
-      if (e.essay != null && !e.thang_10) parts.push("Tự luận " + num(e.essay) + " điểm (nhập tay)");
+      if (e.n_essay) parts.push("Tự luận " + e.n_essay + " câu, " + num(e.essay) + " điểm (học sinh nộp ảnh, chấm trên web)");
+      else if (e.essay != null && !e.thang_10) parts.push("Tự luận " + num(e.essay) + " điểm (nhập tay)");
       info.textContent = parts.join(" · ") + " · Mã đề: " + (e.made || []).join(", ") + (e.thang_10 ? " · Quy về thang 10" : "");
       showDocs(e);
     };
@@ -458,8 +460,8 @@
       } catch (err) { fail(err); }
       btn.disabled = false; btn.textContent = old;
     };
-    exSel.onchange = () => { exId = exSel.value; store.set("kt_t_omr", exId); showInfo(); queue.innerHTML = ""; results(ctx, cur(), cls, res); };
-    clSel.onchange = () => { cls = +clSel.value; ctx.setClass && ctx.setClass(cls); queue.innerHTML = ""; results(ctx, cur(), cls, res); };
+    exSel.onchange = () => { exId = exSel.value; store.set("kt_t_omr", exId); showInfo(); queue.innerHTML = ""; results(ctx, cur(), cls, res); essayShow(); };
+    clSel.onchange = () => { cls = +clSel.value; ctx.setClass && ctx.setClass(cls); queue.innerHTML = ""; results(ctx, cur(), cls, res); essayShow(); };
     el.append(h("div", { class: "panel omr-head", style: "margin-top:16px" },
       h("h3", {}, "Chấm phiếu trắc nghiệm giấy"),
       h("p", { class: "sub" }, "Học sinh tô số báo danh (6 số, xem ở tab Lớp & học sinh) và mã đề trên phiếu. Ảnh chỉ xử lí trên máy này; máy chủ chỉ nhận các ô đã tô để chấm."),
@@ -468,7 +470,7 @@
       h("div", { class: "omr-btns" },
         h("button", { class: "btn", onclick: () => camera(ctx, cur(), cls, () => results(ctx, cur(), cls, res)) }, "Quét bằng camera"),
         h("button", { class: "btn ghost", onclick: () => file.click() }, "Tải ảnh phiếu"), file)),
-      queue, res);
-    showInfo(); results(ctx, cur(), cls, res);
+      queue, essayBox, res);
+    showInfo(); results(ctx, cur(), cls, res); essayShow();
   };
 })();

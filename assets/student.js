@@ -242,7 +242,8 @@
   }
 
   /* ---------------- khu học sinh: 5 mục (Trang chủ, Học tập, Bài kiểm tra, Sổ câu sai, Thành tích) ---------------- */
-  let view = "home", homeAt = 0, liveProm = null;
+  let view = "home", homeAt = 0, liveProm = null, essays = [];
+  const essayCtx = () => ({ rpc, fail, onChange: () => renderHome(view) });
   const NAV = [["home", "Trang chủ"], ["learn", "Học tập"], ["tests", "Bài kiểm tra"], ["book", "Sổ câu sai"], ["achieve", "Thành tích"], ["game", "Linh thú"]];
   const SV = {
     home: '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5.5h4V20"/>',
@@ -297,7 +298,8 @@
           rpc("fee_status").then((f) => (fees = (f && f.rows) || [])).catch(() => (fees = [])),
           rpc("my_credits").then((c) => (credit = c)).catch(() => (credit = null)),
           rpc("nb_list").then((l) => (nbList = l || [])).catch(() => (nbList = [])),
-          rpc("nb_ticker").then((l) => (nbTick = l || [])).catch(() => (nbTick = []))]);
+          rpc("nb_ticker").then((l) => (nbTick = l || [])).catch(() => (nbTick = [])),
+          rpc("essay_tasks").then((l) => (essays = l || [])).catch(() => (essays = []))]);
         clockSkew = new Date(home.server_now).getTime() - Date.now();
         if (home.center && (!sess.center || sess.center.id !== home.center.id || sess.center.phone !== home.center.phone || sess.center.name !== home.center.name)) { sess.center = home.center; store.set("kt_stu", sess); KT.setCenter(home.center); }
         if (grade == null || !CUR[grade]) grade = KT.guessGrade(home.student.class) || (CUR[10] ? 10 : KT.GRADES[0]);
@@ -550,6 +552,7 @@
       items.push({ k: "asg", pri: urgent ? 1 : 2, urgent, t: (a.doing ? "Làm tiếp bài: " : "Bài thầy giao: ") + a.title, s: a.n_q + " câu, " + a.minutes + " phút. Hạn nộp " + KT.dt(a.closes_at),
         go: () => openAssignment(a), cta: a.doing ? "Làm tiếp" : "Làm bài", st: a.doing ? "Đang làm" : urgent ? "Sắp hết hạn" : "Chưa làm", xp: "KN theo số câu đúng" });
     });
+    if (KT.essay) items.push(...KT.essay.todo(essays, essayCtx()));
     (home.doing || []).forEach((d) => items.push({ k: "doing", pri: 2, t: "Làm tiếp: " + d.title, s: "Hết giờ lúc " + KT.dt(d.ends_at), go: () => viewAttempt(d.id), cta: "Làm tiếp", st: "Đang làm", xp: "KN theo số câu đúng" }));
     const ms = home.mission;
     if (!ms || ms.status === "doing") items.push({ k: "mis", pri: 3, t: "Nhiệm vụ hôm nay", s: ms ? "Em đang làm dở, hết giờ lúc " + hm(ms.ends_at) + "." : "Khoảng 12 câu trong 15 phút: câu em từng sai, bài em đang yếu và 2 câu khó hơn một chút.",
@@ -565,7 +568,7 @@
     }
     return items.sort((a, b) => a.pri - b.pri);
   }
-  const MIC = { rem: "!", asg: "✎", doing: "↻", mis: "★", rev: "⟲", live: "●", fee: "₫" };
+  const MIC = { rem: "!", asg: "✎", doing: "↻", mis: "★", rev: "⟲", live: "●", fee: "₫", essay: "✍" };
   function missionGrid(items) {
     const grid = h("div", { class: "mgrid" });
     const card = (it, done) => h("article", { class: "mcard m-" + it.k + (done ? " done" : "") + (it.urgent ? " urgent" : "") },
@@ -735,6 +738,10 @@
     q.addEventListener("input", () => { tQuery = q.value; draw(); });
     w.append(h("div", { class: "toolbar" }, chips, q), grid);
     draw();
+    if (essays.length && KT.essay) {
+      w.append(secHead("Bài tự luận trên giấy", "Làm bài trên giấy rồi chụp từng trang nộp ở đây. Thầy cô chấm và ghi nhận xét từng câu."));
+      w.append(KT.essay.studentCards(essays, essayCtx()));
+    }
     const doing = home.doing || [];
     if (doing.length) {
       w.append(secHead("Bài tự luyện đang làm dở"));
