@@ -1872,10 +1872,16 @@
   }
 
   /* ---------------- NGÂN HÀNG ---------------- */
+  let essBank = null;        // số câu tự luận theo bài (chỉ thống kê, không vào đề trắc nghiệm)
   function tabBank(el) {
-    const bank = ov.bank || [];
-    const tot = { MC: 0, TF: 0, SA: 0 }; bank.forEach((b) => (tot[b.t] += b.n));
-    el.append(h("div", { class: "kpis" }, ["MC", "TF", "SA"].map((t) => h("div", { class: "kpi" }, h("div", { class: "n" }, String(tot[t])), h("div", { class: "l" }, TYPE_SHORT[t]))),
+    if (essBank === null) {
+      essBank = [];
+      T("t_bank_essay_stats").then((r) => { essBank = r || []; if (el.isConnected && essBank.length) { el.innerHTML = ""; tabBank(el); } }).catch(() => {});
+    }
+    const bank = (ov.bank || []).concat(essBank.map((e) => ({ g: e.g, l: e.l, t: "TL", n: e.n })));
+    const tot = { MC: 0, TF: 0, SA: 0, TL: 0 }; bank.forEach((b) => (tot[b.t] += b.n));
+    const TNAME = Object.assign({}, TYPE_SHORT, { TL: "Tự luận" });
+    el.append(h("div", { class: "kpis" }, ["MC", "TF", "SA", "TL"].map((t) => h("div", { class: "kpi" }, h("div", { class: "n" }, String(tot[t])), h("div", { class: "l" }, TNAME[t]))),
       h("div", { class: "kpi" }, h("div", { class: "n" }, String(ov.n_figs)), h("div", { class: "l" }, "Hình vẽ"))));
     // tải lên
     const fb = h("input", { type: "file", id: "fBank", accept: ".js,.json" }), ff = h("input", { type: "file", id: "fFigs", accept: ".js,.json" });
@@ -1893,19 +1899,20 @@
           e.target.disabled = false;
         } }, "Tải lên"))), prog, msg));
     // thống kê
-    const tbl = h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, ["Bài", "Nhiều PA", "Đúng/Sai", "TL ngắn", "Tổng"].map((x) => h("th", {}, x)))));
+    const tbl = h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, ["Bài", "Nhiều PA", "Đúng/Sai", "Trả lời ngắn", "Tự luận", "Tổng"].map((x) => h("th", {}, x)))));
     const tbody = h("tbody");
     const withQ = new Set(bank.map((b) => +b.g));
     const bgSel = h("select", { id: "bkG", "aria-label": "Khối", style: "max-width:200px" },
       h("option", { value: "" }, "Tất cả các khối"), KT.GRADES.map((g) => h("option", { value: g, selected: g === bankGrade }, "Toán " + g + (withQ.has(g) ? "" : " (chưa có câu)"))));
     bgSel.onchange = () => { bankGrade = bgSel.value ? +bgSel.value : null; el.innerHTML = ""; tabBank(el); };
     for (const g of KT.GRADES.filter((x) => bankGrade ? x === bankGrade : withQ.has(x))) {
-      tbody.append(h("tr", {}, h("td", { colspan: 5, style: "background:var(--surface-2);font-weight:750" }, "Toán " + g)));
+      tbody.append(h("tr", {}, h("td", { colspan: 6, style: "background:var(--surface-2);font-weight:750" }, "Toán " + g)));
       KT.lessonsOf(g).forEach((key) => {
-        const c = { MC: 0, TF: 0, SA: 0 }; bank.forEach((b) => { if (b.g + "-" + b.l === key) c[b.t] += b.n; });
-        const n = c.MC + c.TF + c.SA;
+        const c = { MC: 0, TF: 0, SA: 0, TL: 0 }; bank.forEach((b) => { if (b.g + "-" + b.l === key) c[b.t] += b.n; });
+        const n = c.MC + c.TF + c.SA;     // màu theo số câu trắc nghiệm (dùng để tạo đề)
         tbody.append(h("tr", {}, h("td", {}, KT.lessonName(key)), h("td", { class: "num" }, String(c.MC)), h("td", { class: "num" }, String(c.TF)), h("td", { class: "num" }, String(c.SA)),
-          h("td", { class: "num" }, h("b", { style: "color:var(--" + (n >= 150 ? "ok" : n >= 30 ? "warn" : "bad") + ")" }, String(n)))));
+          h("td", { class: "num" }, String(c.TL)),
+          h("td", { class: "num" }, h("b", { style: "color:var(--" + (n >= 150 ? "ok" : n >= 30 ? "warn" : "bad") + ")", title: n + " câu trắc nghiệm + " + c.TL + " câu tự luận" }, String(n + c.TL)))));
       });
     }
     tbl.append(tbody);
