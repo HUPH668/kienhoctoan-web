@@ -142,9 +142,26 @@
   }
   document.getElementById("goHome").addEventListener("click", () => { if (cur && cur.status === "doing") { KT.confirm("Rời bài đang làm?", "Bài làm được lưu trên máy chủ, em có thể quay lại làm tiếp (đồng hồ vẫn chạy).", "Về trang chủ", () => { flush(); renderHome(); }); } else if (sess) renderHome(); });
 
+  /* ---------------- trang chủ công khai + thi thử đề từ trang công khai ---------------- */
+  function landing(on) { document.body.classList.toggle("in", !on); }
+  const pendingThi = () => { try { return sessionStorage.getItem("kt_thi"); } catch (e) { return null; } };
+  function pendingNote() {
+    return pendingThi() ? h("div", { class: "note info" }, "Đăng nhập (hoặc đăng ký) để bắt đầu thi thử đề em vừa chọn.") : null;
+  }
+  async function runPending() {
+    const id = pendingThi(); if (!id || !sess) return;
+    try { sessionStorage.removeItem("kt_thi"); } catch (e) { }
+    try {
+      const all = await api.rpc("pub_papers", {});
+      const p = (all || []).find((x) => x.id === id);
+      if (!p) return KT.toast("Không tìm thấy đề này, có thể đề đã được gỡ.", "bad");
+      startPaper(p);
+    } catch (e) { fail(e); }
+  }
+
   /* ---------------- đăng nhập ---------------- */
   function renderLogin(msg) {
-    cur = null; setWho(); app.innerHTML = "";
+    cur = null; setWho(); app.innerHTML = ""; landing(true);
     const code = h("input", { id: "code", autocomplete: "username", placeholder: "VD: 000012", autocapitalize: "characters", inputmode: "numeric", required: true });
     const pin = h("input", { id: "pin", type: "password", inputmode: "numeric", autocomplete: "current-password", placeholder: "6 chữ số", required: true });
     const err = h("div", { class: "note bad" + (msg ? "" : " hidden") }, msg || "");
@@ -153,14 +170,16 @@
       e.preventDefault(); btn.disabled = true; err.classList.add("hidden");
       try {
         const d = await api.rpc("student_login", { p_code: code.value, p_pin: pin.value });
-        sess = d; store.set("kt_stu", d); KT.setCenter(d.center); renderHome();
+        sess = d; store.set("kt_stu", d); KT.setCenter(d.center);
+        if (d.grade && !store.get("kt_grade", null)) { grade = +d.grade; store.set("kt_grade", grade); }
+        renderHome().then(runPending);
         if (d.new_code) { store.set("kt_reg_code", d.new_code); let cl; cl = KT.modal([h("h3", {}, "Em đã có số báo danh mới"), h("p", {}, "Từ nay em đăng nhập bằng số báo danh dưới đây và mã PIN cũ. Số này cũng là số báo danh em tô trên phiếu trả lời trắc nghiệm."),
           h("p", { class: "mono", style: "font-size:30px;font-weight:800;letter-spacing:.12em;text-align:center;margin:10px 0" }, d.new_code),
           h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => cl() }, "Em đã ghi lại"))]); }
       } catch (ex) { err.textContent = ex.message; err.classList.remove("hidden"); }
       btn.disabled = false;
     } },
-      h("h1", {}, "Đăng nhập"),
+      h("h1", {}, "Đăng nhập"), pendingNote(),
       h("div", { class: "roles", role: "tablist", "aria-label": "Chọn vai trò" },
         h("button", { type: "button", class: "on", role: "tab", "aria-selected": "true" }, "Học sinh"),
         h("a", { href: "giaovien.html", role: "tab", "aria-selected": "false" }, "Giáo viên")),
@@ -170,7 +189,7 @@
     const saved = store.get("kt_reg_code", null); if (saved && !code.value) code.value = saved;
     const fame = h("div", { class: "fame-public hidden" });
     app.append(h("section", { class: "wrap center" }, h("div", { class: "auth" }, KT.brandPanel("student"), form), fame));
-    (code.value ? pin : code).focus();
+    (code.value ? pin : code).focus({ preventScroll: true });
     api.rpc("leaderboard", { p_limit: 5 }).then((lb) => {
       if (!lb.week || !lb.week.length) return;
       fame.append(h("h2", {}, "Bảng vàng tuần này"), KT.rankList(lb.week, "w"));
@@ -178,9 +197,51 @@
     }).catch(() => { });
   }
 
+  /* ---------------- đăng ký tự học online (dùng ngay) ---------------- */
+  function registerOnline(info, shell, back, modeBox) {
+    const name = h("input", { id: "oName", autocomplete: "name", placeholder: "VD: Nguyễn Văn An", required: true, maxlength: 60 });
+    const g0 = store.get("kt_grade", null);
+    const gr = h("select", { id: "oGrade", required: true }, h("option", { value: "", disabled: true, selected: !g0 }, "— Em đang học lớp mấy —"),
+      [6, 7, 8, 9, 10, 11, 12].map((x) => h("option", { value: x, selected: +g0 === x }, "Lớp " + x)));
+    const pin = h("input", { id: "oPin", type: "password", inputmode: "numeric", autocomplete: "new-password", placeholder: "6 chữ số", required: true, maxlength: 6, pattern: "[0-9]{6}" });
+    const pin2 = h("input", { id: "oPin2", type: "password", inputmode: "numeric", autocomplete: "new-password", placeholder: "Nhập lại 6 chữ số", required: true, maxlength: 6 });
+    const phone = h("input", { id: "oPhone", type: "tel", inputmode: "tel", autocomplete: "tel", placeholder: "Không bắt buộc" });
+    const err = h("div", { class: "note bad hidden" });
+    const btn = h("button", { class: "btn", type: "submit" }, "Tạo tài khoản và vào học");
+    const form = h("form", { class: "login panel", onsubmit: async (e) => {
+      e.preventDefault(); err.classList.add("hidden");
+      const bad = (m) => { err.textContent = m; err.classList.remove("hidden"); };
+      if (!gr.value) return bad("Em chọn lớp nhé.");
+      if (!/^[0-9]{6}$/.test(pin.value)) return bad("Mã PIN phải gồm đúng 6 chữ số.");
+      if (pin.value !== pin2.value) return bad("Hai lần nhập mã PIN chưa giống nhau.");
+      btn.disabled = true;
+      try {
+        const r = await api.rpc("student_register_online", { p_name: name.value, p_grade: +gr.value, p_pin: pin.value, p_phone: phone.value || null, p_center: +info.center || null });
+        store.set("kt_reg_code", r.code); grade = +gr.value; store.set("kt_grade", grade);
+        const d = await api.rpc("student_login", { p_code: r.code, p_pin: pin.value });
+        sess = d; store.set("kt_stu", d); KT.setCenter(d.center);
+        await renderHome();
+        let cl; cl = KT.modal([h("h3", {}, "Chào mừng " + r.name + "!"),
+          h("p", {}, "Số báo danh (mã đăng nhập) của em là:"),
+          h("p", { class: "mono", style: "font-size:30px;font-weight:800;letter-spacing:.12em;text-align:center;margin:10px 0" }, r.code),
+          h("p", {}, "Em ghi lại số này và mã PIN vừa đặt để đăng nhập lần sau." + (r.credits ? " Em được tặng " + r.credits + " điểm làm bài để thi thử đề và tự luyện." : "")),
+          h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => { cl(); runPending(); } }, "Em đã ghi lại, vào học"))]);
+      } catch (ex) { bad(ex.message); btn.disabled = false; }
+    } },
+      h("h1", {}, "Đăng ký tài khoản"), pendingNote(), modeBox,
+      h("p", { class: "sub" }, "Tạo tài khoản là dùng ngay: thi thử các đề, luyện tập theo bài, ôn lại câu sai." + (info.online_credits ? " Tặng " + info.online_credits + " điểm làm bài khi đăng ký." : "")),
+      h("label", { for: "oName" }, "Họ và tên"), name,
+      h("label", { for: "oGrade" }, "Lớp"), gr,
+      h("div", { class: "two" }, h("div", {}, h("label", { for: "oPin" }, "Tự đặt mã PIN"), pin), h("div", {}, h("label", { for: "oPin2" }, "Nhập lại mã PIN"), pin2)),
+      h("label", { for: "oPhone" }, "Số điện thoại của em hoặc phụ huynh"), phone,
+      err, btn, back);
+    shell(form);
+    name.focus({ preventScroll: true });
+  }
+
   /* ---------------- tự đăng ký ---------------- */
   async function renderRegister() {
-    cur = null; setWho(); app.innerHTML = ""; window.scrollTo(0, 0);
+    cur = null; setWho(); app.innerHTML = ""; window.scrollTo(0, 0); landing(true);
     const B = KT.BRAND;
     const back = h("p", { class: "reg-link" }, "Đã có tài khoản? ", h("button", { type: "button", class: "linkbtn", onclick: () => renderLogin() }, "Đăng nhập"));
     const shell = (inner) => { app.innerHTML = ""; app.append(h("section", { class: "wrap center" }, h("div", { class: "auth" }, KT.brandPanel("student"), inner))); };
@@ -192,12 +253,20 @@
       cens.map((c) => h("option", { value: c.id, selected: +c.id === +info.center }, c.name))) : null;
     const cenBox = cenSel ? h("div", {}, h("label", { for: "rCenter" }, "Trung tâm em học"), cenSel) : null;
     const cenName = (cens.find((c) => +c.id === +info.center) || {}).name;
-    if (!info.open) {
+    if (!info.open && !info.online) {
       shell(h("div", { class: "login panel" }, h("h1", {}, "Đăng ký tài khoản"), cenBox,
         h("p", { class: "sub" }, info.err || ((cenName && cens.length > 1 ? cenName + " hiện" : "Hiện thầy") + " chưa mở đăng ký tài khoản mới.")),
         B.phone ? h("p", {}, "Em liên hệ ", h("b", {}, B.teacher || "thầy"), " qua số ", h("a", { href: "tel:" + B.phone }, KT.phoneFmt(B.phone)), " để được cấp tài khoản.") : null, back));
       return;
     }
+    // tự học online: đăng ký là dùng ngay, không chờ duyệt
+    let mode = store.get("kt_reg_mode", null) || (info.online ? "online" : "center");
+    if (!info.online) mode = "center";
+    if (!info.open) mode = "online";
+    const modeBox = info.online && info.open ? h("div", { class: "roles reg-mode", role: "tablist", "aria-label": "Em học theo cách nào" },
+      h("button", { type: "button", role: "tab", class: mode === "online" ? "on" : "", "aria-selected": String(mode === "online"), onclick: () => { store.set("kt_reg_mode", "online"); renderRegister(); } }, "Tự học online"),
+      h("button", { type: "button", role: "tab", class: mode === "center" ? "on" : "", "aria-selected": String(mode === "center"), onclick: () => { store.set("kt_reg_mode", "center"); renderRegister(); } }, "Học ở trung tâm")) : null;
+    if (mode === "online") return registerOnline(info, shell, back, modeBox);
     const name = h("input", { id: "rName", autocomplete: "name", placeholder: "VD: Nguyễn Văn An", required: true, maxlength: 60 });
     const cls = h("select", { id: "rClass", required: true },
       h("option", { value: "", disabled: true, selected: true }, "— Chọn lớp em đang học ở trung tâm —"),
@@ -228,8 +297,8 @@
           h("button", { class: "btn", type: "button", onclick: () => renderLogin() }, "Về trang đăng nhập")));
       } catch (ex) { bad(ex.message); btn.disabled = false; }
     } },
-      h("h1", {}, "Đăng ký tài khoản"),
-      h("p", { class: "sub" }, "Điền thông tin bên dưới. Tài khoản dùng được sau khi thầy duyệt."),
+      h("h1", {}, "Đăng ký tài khoản"), pendingNote(), modeBox,
+      h("p", { class: "sub" }, "Dành cho học sinh đang học ở trung tâm. Tài khoản dùng được sau khi thầy duyệt."),
       cenBox,
       h("label", { for: "rName" }, "Họ và tên"), name,
       h("label", { for: "rClass" }, "Lớp"), cls,
@@ -286,6 +355,7 @@
   new MutationObserver(() => document.body.classList.toggle("has-nav", !!(sess && app.querySelector(":scope > .view")))).observe(app, { childList: true });
 
   async function renderHome(v, opt) {
+    landing(false);
     view = typeof v === "string" && (NAV.some(([k]) => k === v) || v === "notes" || v === "must") ? v : "home";
     stopTimers(); cur = null; window.scrollTo(0, 0);
     const cached = opt && opt.cache && home && Date.now() - homeAt < 60000;
@@ -508,10 +578,13 @@
   var credit = null;
   const creditLine = () => !credit ? "" : credit.credits > 0 ? " Bài này dùng <b>1 điểm làm bài</b> (em còn " + credit.credits + " điểm)." : "";
   const noCredit = () => credit && credit.credits <= 0;
-  function creditOut() {
-    KT.modal(h("div", { class: "cr-out" }, h("h3", {}, "Em đã dùng hết điểm làm bài"),
-      h("p", {}, "Mỗi bài tự luyện hoặc đề có sẵn cần 1 điểm. Em nhờ thầy cô cấp thêm điểm nhé."),
-      h("p", { class: "sub" }, "Bài thầy cô giao, Ôn câu sai, Nhiệm vụ hôm nay và Bài bổ sung vẫn làm bình thường, không cần điểm.")));
+  const shopCtx = () => ({ rpc, fail, onChange: () => afterStart() });
+  function creditOut(need) {
+    let cl;
+    cl = KT.modal([h("div", { class: "cr-out" }, h("h3", {}, need > 1 ? "Đề đặc biệt cần " + need + " điểm làm bài" : "Em đã dùng hết điểm làm bài"),
+      h("p", {}, (need > 1 ? "Em đang có " + (credit ? credit.credits : 0) + " điểm. " : "Mỗi bài tự luyện hoặc đề có sẵn cần 1 điểm. ") + "Em nạp thêm điểm, hoặc mỗi ngày nộp ít nhất 1 bài để được tặng điểm."),
+      h("p", { class: "sub" }, "Bài thầy cô giao, Ôn câu sai, Nhiệm vụ hôm nay và Bài bổ sung vẫn làm bình thường, không cần điểm.")),
+      h("div", { class: "acts" }, h("button", { class: "btn ghost", onclick: () => cl() }, "Để sau"), KT.shop ? h("button", { class: "btn acc", onclick: () => { cl(); KT.shop.topup(shopCtx()); } }, "Nạp thêm điểm") : null)]);
   }
   const afterStart = () => { rpc("my_credits").then((c) => (credit = c)).catch(() => { }); };
   function creditBar() {
@@ -520,8 +593,9 @@
     return h("div", { class: "cr-bar" + (n <= 0 ? " out" : n <= 2 ? " low" : "") },
       h("div", { class: "cr-n" }, h("b", {}, String(n)), h("span", {}, "điểm làm bài")),
       h("p", {}, n <= 0 ? "Em đã dùng hết điểm. Em nhờ thầy cô cấp thêm để làm tiếp bài tự luyện và đề có sẵn. Bài thầy cô giao vẫn làm bình thường."
-        : "Mỗi lần bắt đầu một bài tự luyện hoặc một đề có sẵn dùng 1 điểm. Làm tiếp bài đang dở và bài thầy cô giao không mất điểm."),
-      h("button", { class: "btn ghost sm", onclick: creditModal }, "Lịch sử"));
+        : "Mỗi lần bắt đầu một bài tự luyện hoặc một đề có sẵn dùng 1 điểm (đề đặc biệt: lần đầu dùng nhiều hơn). Mỗi ngày nộp ít nhất 1 bài được tặng điểm. Bài thầy cô giao không mất điểm."),
+      h("span", { class: "cr-acts" }, KT.shop ? h("button", { class: "btn sm acc", onclick: () => KT.shop.topup(shopCtx()) }, "Nạp điểm") : null,
+        h("button", { class: "btn ghost sm", onclick: creditModal }, "Lịch sử")));
   }
   function creditModal() {
     const log = (credit && credit.log) || [];
@@ -530,7 +604,8 @@
         h("span", { class: "cr-d " + (l.d > 0 ? "up" : "dn") }, (l.d > 0 ? "+" : "") + l.d),
         h("div", {}, h("b", {}, l.d > 0 ? (l.reason || "Thầy cô cấp thêm") : l.reason || "Bài tự luyện"), h("small", {}, KT.dt(l.at) + ", còn " + l.bal + " điểm")))))
         : h("p", { class: "sub" }, "Chưa có thay đổi nào."),
-      h("p", { class: "sub" }, "Mỗi bài tự luyện hoặc đề có sẵn dùng 1 điểm. Thầy cô là người cấp thêm điểm.")));
+      h("p", { class: "sub" }, "Mỗi bài tự luyện hoặc đề có sẵn dùng 1 điểm; đề đặc biệt lần đầu dùng nhiều hơn. Có thêm điểm khi học mỗi ngày, khi nạp điểm hoặc thầy cô cấp."),
+      KT.shop ? h("div", { class: "acts" }, h("button", { class: "btn acc", onclick: () => KT.shop.topup(shopCtx()) }, "Nạp thêm điểm")) : null));
   }
   function feeModal() {
     KT.modal(h("div", { class: "fee-st" }, h("h3", {}, "Học phí của em"),
@@ -1176,6 +1251,7 @@
     const parts = [c.MC ? c.MC + " trắc nghiệm" : "", c.TF ? c.TF + " đúng/sai" : "", c.SA ? c.SA + " trả lời ngắn" : ""].filter(Boolean).join(", ");
     return h("article", { class: "tcard ppcard" + (p.doing ? " st-doing" : p.tries ? " st-done" : "") },
       h("div", { class: "tc-top" }, h("span", { class: "tag" }, PAPER_KIND[p.kind] || "Đề"),
+        p.price > 1 ? h("span", { class: "pill sp-pill", title: p.paid ? "Em đã mở đề này, làm lại 1 điểm" : "Lần đầu làm dùng " + p.price + " điểm" }, p.paid ? "Đặc biệt · đã mở" : "Đặc biệt · " + p.price + " điểm") : null,
         p.doing ? h("span", { class: "pill warn" }, "Đang làm") : p.tries ? h("span", { class: "pill ok" }, "Đã làm " + p.tries + " lần") : null),
       h("h3", {}, p.title),
       h("p", { class: "pc-meta" }, h("b", {}, p.n + " câu"), " trong " + p.minutes + " phút", parts ? h("span", {}, parts) : null),
@@ -1190,10 +1266,12 @@
       catch (e) { fail(e); }
     };
     if (p.doing) return go();
-    if (noCredit()) return creditOut();
+    const cost = p.price > 1 && !p.paid ? p.price : 1;
+    if (credit && credit.credits < cost) return creditOut(cost);
     const c = p.counts || {};
     KT.confirm(p.title, "Đề gồm <b>" + p.n + " câu</b>" + (c.TF || c.SA ? " (" + [c.MC ? c.MC + " trắc nghiệm" : "", c.TF ? c.TF + " đúng/sai" : "", c.SA ? c.SA + " trả lời ngắn" : ""].filter(Boolean).join(", ") + ")" : "")
-      + ", làm trong <b>" + p.minutes + " phút</b>. Câu hỏi và phương án giữ đúng thứ tự như đề gốc. Đồng hồ vẫn chạy nếu em thoát ra giữa chừng." + creditLine(), "Bắt đầu", go);
+      + ", làm trong <b>" + p.minutes + " phút</b>. Câu hỏi và phương án giữ đúng thứ tự như đề gốc. Đồng hồ vẫn chạy nếu em thoát ra giữa chừng."
+      + (cost > 1 ? " Đây là <b>đề đặc biệt</b>: lần đầu dùng <b>" + cost + " điểm làm bài</b> (em còn " + (credit ? credit.credits : "?") + " điểm), làm lại chỉ 1 điểm." : creditLine()), "Bắt đầu", go);
   }
 
   /* ----- Sổ câu sai ----- */
@@ -2397,5 +2475,13 @@
   window.addEventListener("beforeunload", () => { if (cur && dirty.size) flush(); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
   if (!KT_CONFIG.SUPABASE_URL || /DIEN_/.test(KT_CONFIG.SUPABASE_URL)) app.append(h("div", { class: "wrap empty" }, "Chưa cấu hình máy chủ (assets/config.js)."));
-  else if (sess) renderHome(); else renderLogin();
+  else {
+    // đến từ trang công khai: /?thi=<mã đề> (thi thử đề), /?dk=1 (đăng ký), /?dn=1 (đăng nhập)
+    const qp = new URLSearchParams(location.search);
+    if (/^[0-9a-f]{12}$/.test(qp.get("thi") || "")) { try { sessionStorage.setItem("kt_thi", qp.get("thi")); } catch (e) { } }
+    if (qp.has("thi") || qp.has("dk") || qp.has("dn")) history.replaceState(null, "", location.pathname + location.hash);
+    if (sess) renderHome().then(runPending);
+    else if (qp.has("dk")) renderRegister();
+    else renderLogin();
+  }
 })();

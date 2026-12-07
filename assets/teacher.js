@@ -109,7 +109,7 @@
     const w = h("section", { class: "wrap" });
     const admin = !!(ov.me && ov.me.role === "admin"), owner = admin || !!(ov.me && ov.me.center_role === "owner");
     const badge = (t, n) => (n ? h("span", {}, t + " ", h("span", { class: "tabbadge" }, String(n))) : t);
-    const tabs = [["monitor", "Theo dõi & báo cáo"], ["stats", "Hồ sơ lớp"], ["assign", "Giao đề"], ["omr", "Chấm phiếu"], ["classes", badge("Lớp & học sinh", ov.n_pending)], ["credits", "Điểm làm bài"],
+    const tabs = [["monitor", "Theo dõi & báo cáo"], ["stats", "Hồ sơ lớp"], ["assign", "Giao đề"], ["omr", "Chấm phiếu"], ["classes", badge("Lớp & học sinh", ov.n_pending)], ["credits", "Điểm làm bài & nạp"],
       admin && ["reports", badge("Câu bị báo lỗi", ov.n_reports)], ["live", h("span", {}, h("i", { class: "lv-dot" }), "Lớp học live")], ["board", "Bảng phụ"], ["fees", "Học phí"], ["gate", "Video đầu giờ"],
       admin && ["videos", "Video ôn tập"], admin && ["bank", "Ngân hàng câu hỏi"], owner && ["teachers", badge("Giáo viên", ov.n_tpending)], admin && ["centers", "Trung tâm"]].filter(Boolean);
     if (!tabs.some(([k]) => k === tab)) tab = "monitor";
@@ -691,6 +691,7 @@
   let crClass = "", crQ = "";
   async function tabCredits(el) {
     el.innerHTML = "";
+    if (ov.me && ov.me.role === "admin" && KT.shop) el.append(KT.shop.teacher({ T, fail }));
     let rows;
     try { rows = await T("t_credits", { p_class: crClass ? +crClass : null }); } catch (e) { fail(e); return; }
     const picked = new Set();
