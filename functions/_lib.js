@@ -96,7 +96,7 @@ ${(jsonld || []).map((j) => `<script type="application/ld+json">${JSON.stringify
   <nav class="pub-nav" aria-label="Chính">
     <a href="/de">Kho đề thi</a>
     <a href="/?dn=1" class="pub-login">Đăng nhập</a>
-    <a href="/?dk=1" class="btn pub-reg">Đăng ký<span class="pub-long"> miễn phí</span></a>
+    <a href="/?dk=1" class="btn pub-reg">Đăng ký<span class="pub-long">&nbsp;miễn phí</span></a>
   </nav>
 </div></header>
 <main id="main">${body}</main>
