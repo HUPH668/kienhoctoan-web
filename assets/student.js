@@ -25,7 +25,7 @@
   }
   function logout(expired) {
     if (sess) api.rpc("student_logout", { p_token: sess.token }).catch(() => { });
-    sess = null; gateOk = false; store.del("kt_stu"); KT.setCenter(null); stopTimers(); if (window.KHCalc) window.KHCalc.close(); renderLogin(expired ? "Phiên đăng nhập đã hết, em đăng nhập lại nhé." : "");
+    sess = null; gateOk = false; store.del("kt_stu"); KT.setCenter(null); stopTimers(); if (window.KHCalc) window.KHCalc.close(); if (expired) renderLogin("Phiên đăng nhập đã hết, em đăng nhập lại nhé."); else showPortal();
   }
   let beatId = null, examEnd = 0;
   let mustTimer = null;
@@ -143,7 +143,37 @@
   document.getElementById("goHome").addEventListener("click", () => { if (cur && cur.status === "doing") { KT.confirm("Rời bài đang làm?", "Bài làm được lưu trên máy chủ, em có thể quay lại làm tiếp (đồng hồ vẫn chạy).", "Về trang chủ", () => { flush(); renderHome(); }); } else if (sess) renderHome(); });
 
   /* ---------------- trang chủ công khai + thi thử đề từ trang công khai ---------------- */
-  function landing(on) { document.body.classList.toggle("in", !on); }
+  function landing(on) {
+    document.body.classList.toggle("in", !on); document.documentElement.classList.remove("pre-in");
+    if (!on) authClose();
+  }
+  // khung đăng nhập / đăng ký nổi lên trên trang chủ công khai
+  let authOv = null, authBack = null;
+  function authClose() {
+    if (!authOv) return;
+    authOv.remove(); authOv = null; document.body.classList.remove("auth-open");
+    document.removeEventListener("keydown", authKey);
+    if (authBack && authBack.focus) authBack.focus({ preventScroll: true }); authBack = null;
+  }
+  function authKey(e) { if (e.key === "Escape") authClose(); }
+  function authOpen(node) {
+    const keep = authOv && document.activeElement;
+    if (authOv) { authOv.remove(); authOv = null; }
+    if (!keep) authBack = document.activeElement;
+    const dlg = h("div", { class: "auth-dlg", role: "dialog", "aria-modal": "true", "aria-label": "Tài khoản học sinh" },
+      h("button", { type: "button", class: "auth-x", "aria-label": "Đóng", onclick: authClose }, "×"), node);
+    authOv = h("div", { class: "auth-ov", onmousedown: (e) => { if (e.target === authOv) authClose(); } }, dlg);
+    document.body.append(authOv); document.body.classList.add("auth-open");
+    document.addEventListener("keydown", authKey);
+  }
+  function showPortal() { cur = null; setWho(); app.innerHTML = ""; landing(true); }
+  // nút Đăng nhập / Đăng ký trên trang chủ công khai mở khung ngay tại chỗ
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest("a[data-auth]");
+    if (!a || sess || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    if (a.dataset.auth === "dk") renderRegister(); else renderLogin();
+  });
   const pendingThi = () => { try { return sessionStorage.getItem("kt_thi"); } catch (e) { return null; } };
   function pendingNote() {
     return pendingThi() ? h("div", { class: "note info" }, "Đăng nhập (hoặc đăng ký) để bắt đầu thi thử đề em vừa chọn.") : null;
@@ -161,7 +191,7 @@
 
   /* ---------------- đăng nhập ---------------- */
   function renderLogin(msg) {
-    cur = null; setWho(); app.innerHTML = ""; landing(true);
+    showPortal();
     const code = h("input", { id: "code", autocomplete: "username", placeholder: "VD: 000012", autocapitalize: "characters", inputmode: "numeric", required: true });
     const pin = h("input", { id: "pin", type: "password", inputmode: "numeric", autocomplete: "current-password", placeholder: "6 chữ số", required: true });
     const err = h("div", { class: "note bad" + (msg ? "" : " hidden") }, msg || "");
@@ -187,14 +217,8 @@
       h("label", { for: "code" }, "Số báo danh"), code, h("label", { for: "pin" }, "Mã PIN"), pin, err, btn,
       h("p", { class: "reg-link" }, "Chưa có tài khoản? ", h("button", { type: "button", class: "linkbtn", onclick: () => renderRegister() }, "Đăng ký")));
     const saved = store.get("kt_reg_code", null); if (saved && !code.value) code.value = saved;
-    const fame = h("div", { class: "fame-public hidden" });
-    app.append(h("section", { class: "wrap center" }, h("div", { class: "auth" }, KT.brandPanel("student"), form), fame));
+    authOpen(form);
     (code.value ? pin : code).focus({ preventScroll: true });
-    api.rpc("leaderboard", { p_limit: 5 }).then((lb) => {
-      if (!lb.week || !lb.week.length) return;
-      fame.append(h("h2", {}, "Bảng vàng tuần này"), KT.rankList(lb.week, "w"));
-      fame.classList.remove("hidden");
-    }).catch(() => { });
   }
 
   /* ---------------- đăng ký tự học online (dùng ngay) ---------------- */
@@ -241,10 +265,10 @@
 
   /* ---------------- tự đăng ký ---------------- */
   async function renderRegister() {
-    cur = null; setWho(); app.innerHTML = ""; window.scrollTo(0, 0); landing(true);
+    showPortal();
     const B = KT.BRAND;
     const back = h("p", { class: "reg-link" }, "Đã có tài khoản? ", h("button", { type: "button", class: "linkbtn", onclick: () => renderLogin() }, "Đăng nhập"));
-    const shell = (inner) => { app.innerHTML = ""; app.append(h("section", { class: "wrap center" }, h("div", { class: "auth" }, KT.brandPanel("student"), inner))); };
+    const shell = (inner) => authOpen(inner);
     let info, cen = store.get("kt_reg_center", null);
     try { info = await api.rpc("register_info", { p_center: cen }); } catch (e) { info = { open: false, classes: [], centers: [], err: e.message }; }
     const cens = info.centers || [];
@@ -2482,6 +2506,7 @@
     if (qp.has("thi") || qp.has("dk") || qp.has("dn")) history.replaceState(null, "", location.pathname + location.hash);
     if (sess) renderHome().then(runPending);
     else if (qp.has("dk")) renderRegister();
-    else renderLogin();
+    else if (qp.has("dn") || pendingThi()) renderLogin();
+    else showPortal();
   }
 })();

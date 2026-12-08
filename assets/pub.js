@@ -1,0 +1,89 @@
+/* Trang công khai: menu điện thoại, menu "Đề thi", gợi ý tìm kiếm, bộ lọc thư viện. Không phụ thuộc thư viện ngoài. */
+(function () {
+  "use strict";
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+
+  /* ---- menu điện thoại ---- */
+  var mb = $(".hd-mb");
+  if (mb) mb.addEventListener("click", function () {
+    var on = !document.body.classList.contains("nav-open");
+    document.body.classList.toggle("nav-open", on); mb.setAttribute("aria-expanded", String(on));
+  });
+
+  /* ---- menu thả xuống "Đề thi" ---- */
+  $$(".nv").forEach(function (dd) {
+    var b = $(".nv-b", dd);
+    b.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var on = b.getAttribute("aria-expanded") !== "true";
+      $$(".nv-b").forEach(function (x) { x.setAttribute("aria-expanded", "false"); });
+      b.setAttribute("aria-expanded", String(on));
+    });
+  });
+  document.addEventListener("click", function (e) { if (!e.target.closest(".nv")) $$(".nv-b").forEach(function (x) { x.setAttribute("aria-expanded", "false"); }); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    $$(".nv-b[aria-expanded=true]").forEach(function (x) { x.setAttribute("aria-expanded", "false"); x.focus(); });
+    closeFilter();
+  });
+
+  /* ---- gợi ý tìm kiếm (gõ không dấu được) ---- */
+  $$("form[data-suggest]").forEach(function (form) {
+    var inp = $("input[type=search]", form); if (!inp) return;
+    var box = document.createElement("div");
+    box.className = "sg"; box.id = inp.id + "-sg"; box.setAttribute("role", "listbox"); box.hidden = true;
+    form.appendChild(box); inp.setAttribute("aria-controls", box.id);
+    var t = 0, seq = 0, idx = -1, items = [];
+    function show(on) { box.hidden = !on; inp.setAttribute("aria-expanded", String(on)); if (!on) idx = -1; }
+    function mark() { $$(".sg-i", box).forEach(function (el, i) { el.classList.toggle("on", i === idx); el.setAttribute("aria-selected", String(i === idx)); }); }
+    function render(d) {
+      items = d.items || [];
+      if (!items.length) { box.innerHTML = '<p class="sg-e">Chưa có gợi ý cho “' + esc(d.q) + '”. Nhấn Enter để tìm trong toàn thư viện.</p>'; show(true); return; }
+      box.innerHTML = items.map(function (x, i) {
+        return '<a class="sg-i" role="option" id="' + box.id + "-" + i + '" href="' + esc(x.u) + '"><span class="sg-g">' + x.g + '</span><span><b>' + esc(x.t) + "</b><small>" + esc(x.s) + "</small></span></a>";
+      }).join("") + (d.total > items.length ? '<button type="submit" class="sg-all">Xem tất cả ' + d.total + " kết quả</button>" : "");
+      show(true); idx = -1; mark();
+    }
+    inp.addEventListener("input", function () {
+      clearTimeout(t);
+      var q = inp.value.trim();
+      if (q.length < 2) { show(false); return; }
+      box.innerHTML = '<p class="sg-e sg-l"><span class="spin" aria-hidden="true"></span>Đang tìm…</p>'; show(true);
+      var my = ++seq;
+      t = setTimeout(function () {
+        fetch("/api/goi-y?q=" + encodeURIComponent(q)).then(function (r) { return r.json(); }).then(function (d) { if (my === seq) render(d); })
+          .catch(function () { if (my === seq) show(false); });
+      }, 200);
+    });
+    inp.addEventListener("keydown", function (e) {
+      if (box.hidden || !items.length) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        var n = items.length;
+        idx = e.key === "ArrowDown" ? (idx + 1 >= n ? -1 : idx + 1) : (idx - 1 < -1 ? n - 1 : idx - 1);
+        mark();
+        inp.setAttribute("aria-activedescendant", idx >= 0 ? box.id + "-" + idx : "");
+      } else if (e.key === "Enter" && idx >= 0) { e.preventDefault(); location.href = items[idx].u; }
+      else if (e.key === "Escape") { show(false); }
+    });
+    document.addEventListener("click", function (e) { if (!form.contains(e.target)) show(false); });
+    inp.addEventListener("focus", function () { if (box.innerHTML && inp.value.trim().length >= 2) show(true); });
+  });
+
+  /* ---- bộ lọc thư viện ---- */
+  var flt = $("#flt"), scrim = $(".scrim");
+  function openFilter() { document.body.classList.add("flt-open"); if (scrim) scrim.hidden = false; var f = $(".lib-f input,.lib-f a"); if (f) f.focus(); }
+  function closeFilter() { if (!document.body.classList.contains("flt-open")) return; document.body.classList.remove("flt-open"); if (scrim) scrim.hidden = true; var b = $("[data-open-filter]"); if (b) b.focus(); }
+  $$("[data-open-filter]").forEach(function (b) { b.addEventListener("click", openFilter); });
+  $$("[data-close]").forEach(function (b) { b.addEventListener("click", function () { if (b.type !== "submit") closeFilter(); }); });
+  if (flt) {
+    // máy tính: đổi lựa chọn là lọc ngay; điện thoại (ngăn kéo đang mở): bấm "Xem … đề" mới lọc
+    flt.addEventListener("change", function () {
+      if (document.body.classList.contains("flt-open")) return;
+      document.body.classList.add("loading"); flt.submit();
+    });
+  }
+  $$("select[data-auto-submit]").forEach(function (s) { s.addEventListener("change", function () { document.body.classList.add("loading"); s.form.submit(); }); });
+})();

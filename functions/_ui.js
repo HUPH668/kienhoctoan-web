@@ -1,0 +1,267 @@
+// Giao diện công khai "nhà sách Toán học": đầu trang, chân trang, bìa tài liệu, thẻ sách, thư viện có bộ lọc.
+// Mọi số liệu lấy từ dữ liệu thật (pub_papers); không có lượt xem / lượt tải vì hệ thống chưa ghi nhận.
+import { BRAND, GRADES, KIND, KIND_ORDER, esc, paperInfo, paperPath, fold, fmtDate, byNewest, html } from "./_lib.js";
+
+/* ---------------- biểu tượng ---------------- */
+export const LOGO = `<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#142B4A"/><path d="M7 22.5l4.2-2.6 5.6 10.6L27.6 9H34" fill="none" stroke="#D6A84F" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const MARK = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 22.5l4.2-2.6 5.6 10.6L27.6 9H34" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+export const I = {
+  search: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  user: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20.5c1.6-3.6 4.5-5.2 8-5.2s6.4 1.6 8 5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  down: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  menu: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  filter: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  arrow: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  x: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  clock: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+};
+
+/* ---------------- bìa tài liệu ----------------
+   Màu theo loại đề (giữa kì, cuối kì…), họa tiết hình học đổi theo mã đề để kệ sách không đơn điệu. */
+const MOTIF = [
+  // đường tròn và tiếp tuyến
+  `<circle cx="78" cy="70" r="34"/><circle cx="78" cy="70" r="2.5" class="f"/><path d="M30 118L128 34"/><path d="M78 70L112 52"/>`,
+  // parabol trên hệ trục
+  `<path d="M14 96H136M76 16V128"/><path d="M28 24Q76 172 124 24"/><circle cx="76" cy="96" r="2.5" class="f"/>`,
+  // tam giác và đường tròn nội tiếp
+  `<path d="M20 120L120 120L58 22Z"/><circle cx="66" cy="90" r="24"/><path d="M58 22L66 120"/>`,
+  // lưới điểm và đường thẳng
+  `<g class="f">${Array.from({ length: 30 }, (_, i) => `<circle cx="${18 + (i % 6) * 22}" cy="${22 + Math.floor(i / 6) * 22}" r="1.8"/>`).join("")}</g><path d="M14 120L128 26"/>`,
+  // hình sin
+  `<path d="M6 70C26 20 46 20 66 70S106 120 126 70 146 20 160 50"/><path d="M6 70H150"/>`,
+  // khối hộp
+  `<path d="M40 50L90 30L130 50L80 70Z"/><path d="M40 50V104L80 124V70M130 50V104L80 124"/><path d="M90 30V84L40 104M90 84L130 104" class="d"/>`,
+];
+const hashN = (s, n) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % n; };
+export const KIND_FULL = { GHK1: "Giữa học kì 1", CHK1: "Cuối học kì 1", GHK2: "Giữa học kì 2", CHK2: "Cuối học kì 2", TNTHPT: "Thi thử tốt nghiệp THPT", BAI: "Theo bài học", KHAC: "Đề kiểm tra khác" };
+export const KIND_SHORT = { GHK1: "Giữa kì 1", CHK1: "Cuối kì 1", GHK2: "Giữa kì 2", CHK2: "Cuối kì 2", TNTHPT: "Thi thử TN THPT", BAI: "Theo bài", KHAC: "Đề kiểm tra" };
+// tên ngắn để in lên bìa / thẻ: trường, hoặc tên bài (bỏ "Đề số …", "Toán 11 (Kết nối tri thức)")
+export function shortTitle(p) {
+  const i = paperInfo(p);
+  if (i.school) return i.school;
+  return i.orig.replace(/^Đề số\s*\d+\s*[-–]\s*/i, "").replace(/\s*[-–]\s*Toán\s*\d+\s*(\(.*\))?\s*$/i, "").replace(/\s*[-–]\s*Năm học\s*20\d\d.*$/i, "").trim() || i.orig;
+}
+export function cover(p, opt = {}) {
+  const i = paperInfo(p);
+  const k = KIND[p.kind] ? p.kind : "KHAC";
+  const title = shortTitle(p);
+  return `<span class="cv k-${k}${opt.cls ? " " + opt.cls : ""}" aria-hidden="true">
+<svg class="cv-m" viewBox="0 0 150 140" preserveAspectRatio="xMidYMid slice">${MOTIF[hashN(p.id, MOTIF.length)]}</svg>
+<span class="cv-top"><i>${MARK}</i>Kiến Học Toán</span>
+<span class="cv-g"><small>Toán</small>${p.g}</span>
+<span class="cv-k">${esc(KIND_SHORT[k])}</span>
+<span class="cv-t">${esc(title)}</span>
+${i.year ? `<span class="cv-y">${esc(i.year)}</span>` : ""}
+</span>`;
+}
+
+/* ---------------- thẻ sách ---------------- */
+export function bookCard(p) {
+  const i = paperInfo(p), c = p.counts || {};
+  const head = (i.seo.split(" – ")[0] || i.seo).replace(/ năm học .*/, "");
+  return `<li class="bk"><a href="${paperPath(p)}" aria-label="${esc(i.seo)}">
+<span class="bk-c">${cover(p)}<span class="bk-go">Xem đề ${I.arrow}</span></span>
+<span class="bk-b">
+<span class="bk-badges"><span class="bd k-${KIND[p.kind] ? p.kind : "KHAC"}">${esc(KIND_SHORT[p.kind] || "Đề kiểm tra")}</span>${p.price > 1 ? '<span class="bd sp">Đề đặc biệt</span>' : ""}</span>
+<b class="bk-t">${esc(shortTitle(p))}</b>
+<span class="bk-s">${esc(head)}</span>
+<span class="bk-m"><span>${p.n} câu</span><span>${p.minutes} phút</span>${p.updated_at ? `<span>${fmtDate(p.updated_at)}</span>` : ""}</span>
+</span>
+</a></li>`;
+}
+export const bookGrid = (list, cls = "") => `<ul class="bkg${cls ? " " + cls : ""}">${list.map(bookCard).join("")}</ul>`;
+export const secHead = (title, sub, link) => `<div class="sh"><div><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ""}</div>${link ? `<a class="sh-l" href="${link[0]}">${link[1]} ${I.arrow}</a>` : ""}</div>`;
+
+/* ---------------- đầu trang / chân trang ---------------- */
+export function siteHeader(active) {
+  const cur = (k) => (k === active ? ' aria-current="page"' : "");
+  const grades = GRADES.map((g) => `<a href="/de/lop-${g}"${cur(g)}><b>Toán ${g}</b><small>${g <= 9 ? "THCS" : "THPT"}</small></a>`).join("");
+  return `<header class="hd" id="top">
+<div class="hd-in w">
+  <a class="hd-logo" href="/">${LOGO}<span><b>${esc(BRAND.name)}</b><small>Nhà sách Toán học trực tuyến</small></span></a>
+  <nav class="hd-nav" id="hdNav" aria-label="Chính">
+    <a href="/"${cur("home")}>Trang chủ</a>
+    <a href="/thu-vien"${cur("lib")}>Thư viện</a>
+    <div class="nv"><button type="button" class="nv-b" aria-expanded="false" aria-controls="ddDe"${typeof active === "number" ? ' data-on="1"' : ""}>Đề thi ${I.down}</button>
+      <div class="nv-m" id="ddDe"><div class="nv-g">${grades}</div><a class="nv-x" href="/thu-vien?loai=TNTHPT">Thi thử tốt nghiệp THPT</a><a class="nv-x" href="/thu-vien">Toàn bộ thư viện</a></div></div>
+    <a href="/#giao-vien">Giáo viên</a>
+  </nav>
+  <form class="hd-s" action="/thu-vien" method="get" role="search" data-suggest><label class="sr" for="hdq">Tìm tài liệu</label>${I.search}<input id="hdq" name="q" type="search" placeholder="Tìm đề, tên trường…" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"></form>
+  <div class="hd-acc"><a class="b-gh" href="/?dn=1" data-auth="dn">${I.user}<span>Đăng nhập</span></a><a class="b-pr sm" href="/?dk=1" data-auth="dk">Đăng ký</a></div>
+  <button type="button" class="hd-mb" aria-expanded="false" aria-controls="hdNav" aria-label="Mở menu">${I.menu}</button>
+</div>
+</header>`;
+}
+export function siteFooter() {
+  return `<section class="cta"><div class="w cta-in">
+  <div><h2>Cùng xây dựng thư viện tri thức Toán học Việt Nam</h2><p>Thầy cô có đề hay muốn chia sẻ cho học sinh? Gửi cho thầy Hùng để biên soạn thành đề trực tuyến, có chấm điểm và lời giải.</p></div>
+  <div class="cta-b"><a class="b-gold" href="/thu-vien">Khám phá thư viện</a><a class="b-ol-l" href="tel:${BRAND.phone}">Chia sẻ tài liệu: ${BRAND.phone.replace(/(\d{4})(\d{3})(\d{3})/, "$1 $2 $3")}</a></div>
+</div></section>
+<footer class="ft"><div class="w ft-in">
+  <div class="ft-b"><a class="hd-logo" href="/">${LOGO}<span><b>${esc(BRAND.name)}</b><small>${esc(BRAND.teacher)}</small></span></a>
+  <p>Thư viện đề thi, đề kiểm tra Toán 6–12 có đáp án và lời giải. Xem đề miễn phí; đăng ký để thi thử trực tuyến, chấm điểm ngay và luyện lại phần còn yếu.</p></div>
+  <nav aria-label="Danh mục"><b>Danh mục</b>${GRADES.map((g) => `<a href="/de/lop-${g}">Đề thi Toán ${g}</a>`).join("")}<a href="/thu-vien?loai=TNTHPT">Thi thử tốt nghiệp THPT</a></nav>
+  <nav aria-label="Hướng dẫn"><b>Hướng dẫn</b><a href="/thu-vien">Tìm và lọc đề</a><a href="/?dk=1" data-auth="dk">Tạo tài khoản học sinh</a><a href="/?dn=1" data-auth="dn">Học sinh đăng nhập</a><a href="/giaovien.html">Giáo viên đăng nhập</a></nav>
+  <div class="ft-c"><b>Liên hệ</b><p>${esc(BRAND.teacher)}<br><a href="tel:${BRAND.phone}">${BRAND.phone.replace(/(\d{4})(\d{3})(\d{3})/, "$1 $2 $3")}</a></p><p class="ft-n">Đề thi trên trang thuộc về các trường ra đề; Kiến Học Toán biên soạn lại để học sinh luyện tập.</p></div>
+</div><div class="w ft-bt">© ${new Date().getUTCFullYear()} ${esc(BRAND.name)} · kienhoctoan.vn</div></footer>`;
+}
+
+/* ---------------- khung trang ---------------- */
+export function page({ title, desc, path, origin, body, jsonld, noindex, image, katex, active }) {
+  const url = origin + path;
+  return `<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="${esc(url)}">
+${noindex ? '<meta name="robots" content="noindex,follow">' : ""}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${esc(BRAND.name)}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${esc(url)}">
+<meta property="og:image" content="${esc(origin + (image || "/assets/og.png"))}">
+<meta property="og:locale" content="vi_VN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#142B4A">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/bevietnampro-700.woff" as="font" type="font/woff" crossorigin>
+${katex ? '<link rel="stylesheet" href="/assets/katex/katex.min.css">' : ""}
+<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="/assets/pub.css">
+${(jsonld || []).map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, "\\u003c")}</script>`).join("\n")}
+</head>
+<body class="pub">
+<a class="skip" href="#main">Bỏ qua, tới nội dung</a>
+${siteHeader(active)}
+<main id="main">${body}</main>
+${siteFooter()}
+<script src="/assets/pub.js" defer></script>
+${katex ? `<script src="/assets/katex/katex.min.js" defer></script><script src="/assets/katex/auto-render.min.js" defer></script>
+<script>addEventListener("DOMContentLoaded",function(){var t=0,i=setInterval(function(){if(window.renderMathInElement||++t>50){clearInterval(i);var el=document.getElementById("de");if(window.renderMathInElement&&el)renderMathInElement(el,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false},{left:"\\\\(",right:"\\\\)",display:false},{left:"\\\\[",right:"\\\\]",display:true}],throwOnError:false});}},60);});</script>` : ""}
+</body>
+</html>`;
+}
+export function notFound(origin) {
+  return html(page({ title: "Không tìm thấy trang – " + BRAND.name, desc: "Trang không tồn tại.", path: "/404", origin, noindex: true,
+    body: `<div class="w">${emptyState("Không tìm thấy trang này", "Đề có thể đã được đổi tên hoặc gỡ xuống. Em tìm lại trong thư viện nhé.", `<a class="b-pr" href="/thu-vien">Mở thư viện</a>`)}</div>` }), 404, 60);
+}
+export function emptyState(h, p, acts) {
+  return `<div class="es"><svg viewBox="0 0 160 110" aria-hidden="true"><path d="M14 96H146" stroke="#C9D2DE" stroke-width="3" stroke-linecap="round"/><rect x="30" y="38" width="18" height="58" rx="2" fill="#E5E9EF"/><rect x="52" y="28" width="16" height="68" rx="2" fill="#D9E4EF"/><rect x="72" y="46" width="20" height="50" rx="2" fill="#F1E6CF" transform="rotate(-12 82 96)"/><circle cx="118" cy="52" r="16" fill="none" stroke="#245B91" stroke-width="4"/><path d="M129 64l12 12" stroke="#245B91" stroke-width="5" stroke-linecap="round"/></svg><h2>${h}</h2><p>${p}</p>${acts ? `<div class="es-a">${acts}</div>` : ""}</div>`;
+}
+
+/* ---------------- thư viện: lọc, sắp xếp, phân trang (chạy trên máy chủ, dữ liệu thật) ---------------- */
+const PER = 24;
+const yearOf = (p) => { const y = paperInfo(p).year; return y ? y.replace(/\s*[-–]\s*/, "–") : ""; };
+const SORTS = [["moi", "Mới nhất"], ["cu", "Cũ nhất"], ["az", "Tên A–Z"], ["za", "Tên Z–A"]];
+const DANG = [["MC", "Trắc nghiệm nhiều phương án"], ["TF", "Đúng / sai"], ["SA", "Trả lời ngắn"]];
+export function readFilters(url, fixedG) {
+  const sp = url.searchParams, list = (k) => sp.getAll(k).flatMap((v) => v.split(",")).map((v) => v.trim()).filter(Boolean);
+  const f = {
+    q: (sp.get("q") || "").trim().slice(0, 80),
+    lop: fixedG ? [fixedG] : list("lop").map(Number).filter((g) => GRADES.includes(g)),
+    cap: ["thcs", "thpt"].includes(sp.get("cap")) ? sp.get("cap") : "",
+    loai: list("loai").map((x) => x.toUpperCase()).filter((k) => KIND[k]),
+    nam: list("nam").filter((x) => /^20\d\d–20\d\d$/.test(x.replace("-", "–"))).map((x) => x.replace("-", "–")),
+    dang: list("dang").map((x) => x.toUpperCase()).filter((x) => ["MC", "TF", "SA"].includes(x)),
+    sx: SORTS.some(([k]) => k === sp.get("sx")) ? sp.get("sx") : "moi",
+    trang: Math.max(1, parseInt(sp.get("trang") || "1", 10) || 1),
+  };
+  return f;
+}
+function words(q) {
+  let g = null;
+  const ws = fold(q).split(/\s+/).filter(Boolean).filter((w) => { const m = w.match(/^(?:lop)?(6|7|8|9|10|11|12)$/); if (m && !g) { g = +m[1]; return false; } return !["toan", "de", "lop", "thi", "mon"].includes(w); });
+  return { g, ws };
+}
+export function matchQ(p, q) {
+  if (!q) return true;
+  const { g, ws } = words(q);
+  if (g && p.g !== g) return false;
+  if (!ws.length) return true;
+  const t = fold(paperInfo(p).seo + " " + p.title + " " + (KIND[p.kind] || [""])[0]);
+  return ws.every((w) => t.includes(w));
+}
+// bỏ qua 1 nhóm lọc để đếm số đề cho các lựa chọn của nhóm đó
+function pass(p, f, skip) {
+  if (skip !== "lop" && f.lop.length && !f.lop.includes(p.g)) return false;
+  if (skip !== "cap" && f.cap && (f.cap === "thcs" ? p.g > 9 : p.g < 10)) return false;
+  if (skip !== "loai" && f.loai.length && !f.loai.includes(p.kind)) return false;
+  if (skip !== "nam" && f.nam.length && !f.nam.includes(yearOf(p))) return false;
+  if (skip !== "dang" && f.dang.length && !f.dang.every((d) => (p.counts || {})[d] > 0)) return false;
+  return true;
+}
+function sorter(sx) {
+  if (sx === "cu") return (a, b) => -byNewest(a, b);
+  if (sx === "az" || sx === "za") { const s = sx === "az" ? 1 : -1; return (a, b) => s * (paperInfo(a).school || a.title).localeCompare(paperInfo(b).school || b.title, "vi"); }
+  return byNewest;
+}
+export function qs(base, f, over = {}, fixedG) {
+  const o = Object.assign({}, f, over), sp = new URLSearchParams();
+  if (o.q) sp.set("q", o.q);
+  if (!fixedG) o.lop.forEach((g) => sp.append("lop", g));
+  if (o.cap) sp.set("cap", o.cap);
+  o.loai.forEach((k) => sp.append("loai", k));
+  o.nam.forEach((y) => sp.append("nam", y));
+  o.dang.forEach((d) => sp.append("dang", d));
+  if (o.sx && o.sx !== "moi") sp.set("sx", o.sx);
+  if (o.trang > 1) sp.set("trang", o.trang);
+  const s = sp.toString();
+  return base + (s ? "?" + s : "");
+}
+export function library(all, f, base, fixedG) {
+  const pool = all.filter((p) => matchQ(p, f.q));
+  const hits = pool.filter((p) => pass(p, f)).sort(sorter(f.sx));
+  const pages = Math.max(1, Math.ceil(hits.length / PER)), cur = Math.min(f.trang, pages);
+  const shown = hits.slice((cur - 1) * PER, cur * PER);
+  const count = (skip, fn) => pool.filter((p) => pass(p, f, skip) && fn(p)).length;
+  const box = (name, val, label, on, n) => `<label class="ck${n ? "" : " zero"}"><input type="checkbox" name="${name}" value="${esc(val)}"${on ? " checked" : ""}><span>${label}</span><em>${n}</em></label>`;
+  const years = [...new Set(pool.map(yearOf).filter(Boolean))].sort().reverse();
+  const group = (title, inner, open = true) => `<details class="fgp"${open ? " open" : ""}><summary>${title}</summary><div class="fgp-b">${inner}</div></details>`;
+  const filters = `<form class="flt" id="flt" action="${base}" method="get" data-auto>
+  ${f.q ? `<input type="hidden" name="q" value="${esc(f.q)}">` : ""}${f.sx !== "moi" ? `<input type="hidden" name="sx" value="${f.sx}">` : ""}
+  <div class="flt-h"><b>Bộ lọc</b>${anyFilter(f, fixedG) ? `<a href="${qs(base, { q: f.q, lop: [], cap: "", loai: [], nam: [], dang: [], sx: f.sx, trang: 1 }, {}, fixedG)}">Xoá lọc</a>` : ""}<button type="button" class="flt-x" data-close aria-label="Đóng bộ lọc">${I.x}</button></div>
+  ${fixedG ? group("Khối lớp", `<div class="gls">${GRADES.map((g) => `<a href="/de/lop-${g}"${g === fixedG ? ' aria-current="page"' : ""}>Toán ${g}</a>`).join("")}</div>`) :
+    group("Cấp học", [["", "Tất cả"], ["thcs", "THCS (lớp 6–9)"], ["thpt", "THPT (lớp 10–12)"]].map(([v, l]) => `<label class="ck rd"><input type="radio" name="cap" value="${v}"${f.cap === v ? " checked" : ""}><span>${l}</span><em>${count("cap", (p) => !v || (v === "thcs" ? p.g <= 9 : p.g >= 10))}</em></label>`).join("")) +
+    group("Khối lớp", GRADES.map((g) => box("lop", g, "Lớp " + g, f.lop.includes(g), count("lop", (p) => p.g === g))).join(""))}
+  ${group("Loại đề", KIND_ORDER.map((k) => [k, count("loai", (p) => p.kind === k)]).filter(([k, n]) => n || f.loai.includes(k)).map(([k, n]) => box("loai", k, esc(KIND_FULL[k]), f.loai.includes(k), n)).join(""))}
+  ${years.length ? group("Năm học", years.map((y) => box("nam", y, y, f.nam.includes(y), count("nam", (p) => yearOf(p) === y))).join("")) : ""}
+  ${group("Dạng câu hỏi", DANG.map(([d, l]) => box("dang", d, l, f.dang.includes(d), count("dang", (p) => (p.counts || {})[d] > 0))).join(""), false)}
+  <noscript><button class="b-pr" type="submit">Áp dụng</button></noscript>
+  <div class="flt-f"><button class="b-pr" type="submit" data-close>Xem ${hits.length} đề</button></div>
+</form>`;
+  const chipsOn = [
+    ...(fixedG ? [] : f.lop.map((g) => ["Lớp " + g, { lop: f.lop.filter((x) => x !== g) }])),
+    ...(f.cap ? [[f.cap.toUpperCase(), { cap: "" }]] : []),
+    ...f.loai.map((k) => [KIND[k][0], { loai: f.loai.filter((x) => x !== k) }]),
+    ...f.nam.map((y) => [y, { nam: f.nam.filter((x) => x !== y) }]),
+    ...f.dang.map((d) => [DANG.find((x) => x[0] === d)[1], { dang: f.dang.filter((x) => x !== d) }]),
+    ...(f.q ? [[`“${f.q}”`, { q: "" }]] : []),
+  ].map(([l, o]) => `<a class="chip-x" href="${qs(base, f, Object.assign({ trang: 1 }, o), fixedG)}" aria-label="Bỏ lọc ${esc(l)}">${esc(l)} ${I.x}</a>`).join("");
+  const pager = pages > 1 ? `<nav class="pgn" aria-label="Phân trang">${cur > 1 ? `<a href="${qs(base, f, { trang: cur - 1 }, fixedG)}" rel="prev">‹ Trước</a>` : `<span class="dis">‹ Trước</span>`}${pageList(cur, pages).map((n) => n === "…" ? `<span class="gap">…</span>` : n === cur ? `<span aria-current="page">${n}</span>` : `<a href="${qs(base, f, { trang: n }, fixedG)}">${n}</a>`).join("")}${cur < pages ? `<a href="${qs(base, f, { trang: cur + 1 }, fixedG)}" rel="next">Sau ›</a>` : `<span class="dis">Sau ›</span>`}</nav>` : "";
+  const bar = `<div class="lb-bar">
+  <p class="lb-n"><b>${hits.length}</b> đề${hits.length > PER ? ` · trang ${cur}/${pages}` : ""}</p>
+  <button type="button" class="b-gh flt-open" data-open-filter aria-controls="flt">${I.filter}<span>Bộ lọc</span>${activeCount(f, fixedG) ? `<i>${activeCount(f, fixedG)}</i>` : ""}</button>
+  <form class="srt" action="${base}" method="get">${hiddenAll(f, fixedG, "sx")}<label for="sx">Sắp xếp</label><select id="sx" name="sx" data-auto-submit>${SORTS.map(([k, l]) => `<option value="${k}"${f.sx === k ? " selected" : ""}>${l}</option>`).join("")}</select><noscript><button type="submit">OK</button></noscript></form>
+</div>${chipsOn ? `<div class="chips-on">${chipsOn}</div>` : ""}`;
+  const grid = shown.length ? bookGrid(shown) : emptyState("Không có đề nào khớp", f.q ? `Không tìm thấy đề cho “${esc(f.q)}” với bộ lọc hiện tại. Em thử gõ ngắn hơn, ví dụ chỉ tên trường, hoặc bỏ bớt bộ lọc.` : "Em bỏ bớt bộ lọc để xem thêm đề nhé.",
+    `<a class="b-pr" href="${qs(base, { q: "", lop: [], cap: "", loai: [], nam: [], dang: [], sx: "moi", trang: 1 }, {}, fixedG)}">Xoá tất cả bộ lọc</a><a class="b-gh" href="/thu-vien?loai=CHK1">Đề cuối kì 1</a><a class="b-gh" href="/thu-vien?loai=TNTHPT">Thi thử tốt nghiệp</a>`);
+  return { html: `<div class="lib"><aside class="lib-f" id="libF">${filters}</aside><div class="lib-m">${bar}${grid}${pager}</div></div><div class="scrim" data-close hidden></div>`, total: hits.length, shown, page: cur };
+}
+function pageList(c, n) {
+  const s = new Set([1, n, c, c - 1, c + 1, c - 2, c + 2].filter((x) => x >= 1 && x <= n));
+  const a = [...s].sort((x, y) => x - y), out = [];
+  a.forEach((x, i) => { if (i && x - a[i - 1] > 1) out.push("…"); out.push(x); });
+  return out;
+}
+const anyFilter = (f, fixedG) => (!fixedG && f.lop.length) || f.cap || f.loai.length || f.nam.length || f.dang.length;
+const activeCount = (f, fixedG) => (fixedG ? 0 : f.lop.length) + (f.cap ? 1 : 0) + f.loai.length + f.nam.length + f.dang.length;
+function hiddenAll(f, fixedG, except) {
+  const h = (n, v) => `<input type="hidden" name="${n}" value="${esc(v)}">`;
+  return [f.q && except !== "q" ? h("q", f.q) : "", ...(fixedG ? [] : f.lop.map((g) => h("lop", g))), f.cap ? h("cap", f.cap) : "",
+    ...f.loai.map((k) => h("loai", k)), ...f.nam.map((y) => h("nam", y)), ...f.dang.map((d) => h("dang", d))].join("");
+}

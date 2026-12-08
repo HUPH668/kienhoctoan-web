@@ -61,7 +61,7 @@ export function slugify(s) {
   return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase()
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 90).replace(/-+$/, "");
 }
-const KEEP_UP = new Set(["THCS", "THPT", "TH", "TP", "HCM", "TP.HCM", "PTDTNT", "GDTX", "II", "I", "III", "IV", "Q.", "ĐHSP", "ĐHQG"]);
+const KEEP_UP = new Set(["THCS", "THPT", "TH", "TP", "HCM", "TP.HCM", "PTDTNT", "PTDTBT", "GDTX", "II", "I", "III", "IV", "Q.", "ĐHSP", "ĐHQG", "GDĐT", "GD", "ĐT", "UBND", "TN", "KS"]);
 const SMALL = new Set(["và", "của", "các"]);
 function titleCase(s) {
   if (s !== s.toUpperCase()) return s;
@@ -69,78 +69,56 @@ function titleCase(s) {
     const up = w.toUpperCase(), core = up.replace(/[^\p{L}\p{N}.]/gu, "");
     if (KEEP_UP.has(core) || /^[IVX]+$/.test(core) || /^C\d+$/.test(core)) return up;
     if (i > 0 && SMALL.has(w)) return w;
-    return w.charAt(0).toUpperCase() + w.slice(1);
+    return w.replace(/\p{L}/u, (c) => c.toUpperCase());
   }).join("");
+}
+// đề rác do công cụ tự sinh (không hiện ra trang công khai)
+export const isJunk = (p) => /^LocCauHoiID/i.test(String(p.title || "").trim());
+// tên trường / đơn vị ra đề từ tiêu đề (nhiều kiểu đặt tên khác nhau)
+function unitOf(t) {
+  let m = t.match(/TR(?:Ư|U)(?:Ờ|O)NG\s+(.+)$/i); if (m) return m[1];
+  m = t.match(/^(?:ĐỀ THI\s+)?[CG]HK\s*[12]\s+(?:T\d{1,2}|TOÁN\s*\d{1,2})\s+(.+)$/i); if (m) return m[1];
+  const t2 = t.replace(/\bTN\s*THPT\b/gi, "TN_THPT").replace(/tốt nghiệp\s+THPT/gi, "tốt nghiệp_THPT");
+  m = t2.match(/((?:Sở|SỞ|Phòng|PHÒNG)\s+G(?:D|IÁO DỤC).+|(?:Cụm|CỤM)\s.+)$/); if (m) return m[1];
+  m = t2.match(/(?<![\p{L}_])((?:TH,?\s*)?(?:THCS|THPT|TH)(?![\p{L}_]).*)$/u); if (m) return m[1];
+  return "";
 }
 // tiêu đề SEO: "Đề cuối kì 1 Toán 8 năm học 2025–2026 – THCS An Nhơn"
 export function paperInfo(p) {
-  const t = String(p.title || "").replace(/\s+/g, " ").trim();
-  const year = (t.match(/(20\d\d)\s*[-–]\s*(20\d\d)/) || [])[0];
-  let school = (t.match(/TR(?:Ư|U)(?:Ờ|O)NG\s+(.+)$/i) || [])[1] || (t.match(/\b((?:TH,?\s*)?(?:THCS|THPT|TH)\b.*)$/i) || [])[1] || "";
-  school = titleCase(school.replace(/^[-–:,.\s]+|[-–:,.\s]+$/g, "").replace(/\s*\(.*$/, ""));
+  const t = String(p.title || "").replace(/\s+/g, " ").replace(/\s*--\s*/g, " - ").trim();
+  const year = (t.match(/(20\d\d)\s*[-–]+\s*(20\d\d)/) || [])[0];
+  let school = unitOf(t);
+  school = school.replace(/\s*\([^()]*20\d\d[^()]*\)/g, "").replace(/\s+20\d\d(\s*[-–]+\s*20\d\d)?\s*$/, "").replace(/TN_THPT/g, "TN THPT").replace(/tốt nghiệp_THPT/g, "tốt nghiệp THPT");
+  school = titleCase(school.replace(/^[-–:,.\s]+|[-–:,.\s]+$/g, "").trim());
   const k = KIND[p.kind] || KIND.KHAC;
   const head = `${k[0] === "Đề khác" ? "Đề kiểm tra" : (p.kind === "TNTHPT" ? k[1] : "Đề " + k[0].toLowerCase())} Toán ${p.g}`;
-  const seo = school ? `${head}${year ? " năm học " + year.replace(/\s*[-–]\s*/, "–") : ""} – ${school}` : `${head} – ${titleCase(t)}`;
-  return { seo: seo.slice(0, 120), school, year, kindName: k[0], kindLong: k[1], orig: titleCase(t) };
+  const yr = year ? year.replace(/\s*[-–]+\s*/, "–") : "";
+  const seo = school ? `${head}${yr ? " năm học " + yr : ""} – ${school}` : `${head} – ${titleCase(t)}`;
+  return { seo: seo.slice(0, 120), school, year: yr, kindName: k[0], kindLong: k[1], orig: titleCase(t) };
 }
 export const paperPath = (p) => `/de/${slugify(paperInfo(p).seo)}-${p.id}`;
 
-const LOGO = `<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#4527a0"/><path d="M7 22.5l4.2-2.6 5.6 10.6L27.6 9H34" fill="none" stroke="#ffd23f" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const fmtDate = (d) => { const x = new Date(d); return isNaN(x) ? "" : `${String(x.getUTCDate()).padStart(2, "0")}/${String(x.getUTCMonth() + 1).padStart(2, "0")}/${x.getUTCFullYear()}`; };
+export { fmtDate };
+export const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase();
 
-export function page({ title, desc, path, origin, body, jsonld, noindex, image, katex }) {
-  const url = origin + path;
-  return `<!doctype html>
-<html lang="vi">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)}</title>
-<meta name="description" content="${esc(desc)}">
-<link rel="canonical" href="${esc(url)}">
-${noindex ? '<meta name="robots" content="noindex">' : ""}
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="${esc(BRAND.name)}">
-<meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(desc)}">
-<meta property="og:url" content="${esc(url)}">
-<meta property="og:image" content="${esc(origin + (image || "/assets/og.png"))}">
-<meta property="og:locale" content="vi_VN">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#4527a0">
-<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-${katex ? '<link rel="stylesheet" href="/assets/katex/katex.min.css">' : ""}
-<link rel="stylesheet" href="/assets/style.css">
-<link rel="stylesheet" href="/assets/pub.css">
-${(jsonld || []).map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, "\\u003c")}</script>`).join("\n")}
-</head>
-<body class="pub">
-<a class="skip" href="#main">Bỏ qua, tới nội dung</a>
-<header class="pub-top"><div class="pub-wrap">
-  <a class="pub-logo" href="/">${LOGO}<span><b>${esc(BRAND.name)}</b><small>${esc(BRAND.teacher)}</small></span></a>
-  <nav class="pub-nav" aria-label="Chính">
-    <a href="/de">Kho đề thi</a>
-    <a href="/?dn=1" class="pub-login">Đăng nhập</a>
-    <a href="/?dk=1" class="btn pub-reg">Đăng ký<span class="pub-long">&nbsp;miễn phí</span></a>
-  </nav>
-</div></header>
-<main id="main">${body}</main>
-<footer class="pub-foot"><div class="pub-wrap">
-  <div><b>${esc(BRAND.name)}</b> · ${esc(BRAND.teacher)}<br>Học Toán 6–12, kho đề thi có lời giải, thi thử chấm điểm ngay.</div>
-  <div><a href="/de">Kho đề thi</a> · ${GRADES.map((g) => `<a href="/de/lop-${g}">Toán ${g}</a>`).join(" · ")}</div>
-  <div>Liên hệ: <a href="tel:${BRAND.phone}">${BRAND.phone.replace(/(\d{4})(\d{3})(\d{3})/, "$1 $2 $3")}</a></div>
-</div></footer>
-${katex ? `<script src="/assets/katex/katex.min.js" defer></script><script src="/assets/katex/auto-render.min.js" defer></script>
-<script>addEventListener("DOMContentLoaded",function(){var t=0,i=setInterval(function(){if(window.renderMathInElement||++t>50){clearInterval(i);if(window.renderMathInElement)renderMathInElement(document.getElementById("main"),{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false},{left:"\\\\(",right:"\\\\)",display:false},{left:"\\\\[",right:"\\\\]",display:true}],throwOnError:false});}},60);});</script>` : ""}
-</body>
-</html>`;
+// toàn bộ danh sách đề (nặng): nhớ 10 phút trong bộ nhớ đệm của Cloudflare
+let memAll = null, memAt = 0;
+export async function allPapers(context) {
+  if (memAll && Date.now() - memAt < 600000) return memAll;
+  const key = new Request("https://cache.kienhoctoan.vn/pub_papers_v2");
+  const cache = globalThis.caches && globalThis.caches.default;
+  if (cache) { try { const hit = await cache.match(key); if (hit) { memAll = await hit.json(); memAt = Date.now(); return memAll; } } catch (e) { } }
+  const list = (await rpc(context, "pub_papers", {})).filter((p) => !isJunk(p));
+  memAll = list; memAt = Date.now();
+  if (cache) { try { const put = cache.put(key, new Response(JSON.stringify(list), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=600" } })); if (context.waitUntil) context.waitUntil(put); else await put; } catch (e) { } }
+  return list;
 }
+export const byNewest = (a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")) || (a.id < b.id ? -1 : 1);
+export const newest = (list, n, skip) => list.filter((p) => !skip || p.id !== skip).slice().sort(byNewest).slice(0, n);
 
 export function html(s, status = 200, maxAge = 600) {
   return new Response(s, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": `public, max-age=${maxAge}` } });
-}
-export function notFound(origin) {
-  return html(page({ title: "Không tìm thấy trang – " + BRAND.name, desc: "Trang không tồn tại.", path: "/404", origin, noindex: true,
-    body: `<section class="pub-wrap pub-empty"><h1>Không tìm thấy trang này</h1><p>Đề có thể đã được đổi tên hoặc gỡ xuống.</p><p><a class="btn" href="/de">Xem kho đề thi</a></p></section>` }), 404, 60);
 }
 export const breadcrumbLd = (origin, items) => ({
   "@context": "https://schema.org", "@type": "BreadcrumbList",

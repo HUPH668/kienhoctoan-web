@@ -1,15 +1,18 @@
-// /de/lop-8  -> danh sách đề Toán 8
+// /de/lop-8  -> thư viện lọc sẵn Toán 8
 // /de/<tên-đề>-<mã 12 kí tự>  -> trang đề (xem đề miễn phí; thi thử, đáp án, lời giải cần đăng ký)
-import { siteOrigin, oldHost, rpc, page, html, notFound, esc, plain, paperInfo, paperPath, breadcrumbLd, KIND, KIND_ORDER, GRADES, BRAND } from "../_lib.js";
+// /de/tim?q=  -> chuyển sang /thu-vien?q=
+import { siteOrigin, oldHost, rpc, html, esc, plain, paperInfo, paperPath, breadcrumbLd, KIND, GRADES, BRAND, allPapers, fmtDate, isJunk } from "../_lib.js";
+import { page, notFound, library, readFilters, bookGrid, cover, secHead, KIND_SHORT, I } from "../_ui.js";
 
 export async function onRequestGet(context) {
   const moved = await oldHost(context); if (moved) return moved;
-  const { params, request } = context;
+  const { params } = context;
   const origin = siteOrigin(context);
   const slug = String(params.slug || "");
   try {
     let m = slug.match(/^lop-(\d{1,2})$/);
     if (m && GRADES.includes(+m[1])) return gradePage(context, origin, +m[1]);
+    if (slug === "tim") { const u = new URL(context.request.url); return Response.redirect(u.origin + "/thu-vien" + u.search, 301); }
     m = slug.match(/-?([0-9a-f]{12})$/);
     if (m) return paperPage(context, origin, m[1], slug);
   } catch (e) {
@@ -18,66 +21,37 @@ export async function onRequestGet(context) {
   return notFound(origin);
 }
 
+const crumb = (items) => `<nav class="crumb" aria-label="Đường dẫn">${items.map(([t, h], i) => i === items.length - 1 ? `<span aria-current="page">${esc(t)}</span>` : `<a href="${h}">${esc(t)}</a><span aria-hidden="true">/</span>`).join("")}</nav>`;
+
 async function gradePage(context, origin, g) {
-  const list = await rpc(context, "pub_papers", { p_grade: g });
-  const by = {};
-  list.forEach((p) => (by[p.kind] = by[p.kind] || []).push(p));
-  const kinds = KIND_ORDER.filter((k) => by[k]);
+  const url = new URL(context.request.url);
+  const all = await allPapers(context);
+  const f = readFilters(url, g);
+  const lib = library(all, f, "/de/lop-" + g, g);
+  const mine = all.filter((p) => p.g === g);
+  const filtered = url.search.length > 1;
   const title = `Đề thi Toán ${g} có đáp án, lời giải – giữa kì, cuối kì | ${BRAND.name}`;
-  const desc = `${list.length} đề kiểm tra Toán ${g} (${kinds.map((k) => KIND[k][0].toLowerCase()).join(", ")}) của các trường, xem đề miễn phí, thi thử trực tuyến chấm điểm ngay, có đáp án và lời giải chi tiết.`;
-  const card = (p) => {
-    const i = paperInfo(p), c = p.counts || {};
-    const parts = [c.MC ? c.MC + " trắc nghiệm" : "", c.TF ? c.TF + " đúng/sai" : "", c.SA ? c.SA + " trả lời ngắn" : ""].filter(Boolean).join(" · ");
-    return `<li class="pc" data-k="${esc(p.kind)}" data-s="${esc((i.seo + " " + i.orig).toLowerCase())}">
-      <a href="${paperPath(p)}"><span class="pc-k">${esc(i.kindName)}${p.price > 1 ? ' <em class="sp">Đặc biệt</em>' : ""}</span><b>${esc(i.school || i.orig)}</b>
-      <span class="pc-m">${i.year ? esc(i.year.replace(/\s*[-–]\s*/, "–")) + " · " : ""}${p.n} câu${parts ? " (" + parts + ")" : ""} · ${p.minutes} phút</span></a></li>`;
-  };
-  const body = `
-<section class="pub-hero sm"><div class="pub-wrap">
-  <nav class="crumb" aria-label="Đường dẫn"><a href="/">Trang chủ</a><span>›</span><a href="/de">Kho đề thi</a><span>›</span><span aria-current="page">Toán ${g}</span></nav>
-  <h1>Đề thi Toán ${g} có đáp án</h1>
-  <p class="lead">${list.length} đề kiểm tra của các trường, cập nhật liên tục. Xem đề miễn phí; đăng ký tài khoản để thi thử, chấm điểm ngay và xem lời giải chi tiết.</p>
-  <div class="grades">${GRADES.map((x) => `<a href="/de/lop-${x}"${x === g ? ' aria-current="page" class="on"' : ""}>Toán ${x}</a>`).join("")}</div>
+  const desc = `${mine.length} đề kiểm tra Toán ${g} của các trường: giữa kì, cuối kì${g === 12 ? ", thi thử tốt nghiệp THPT" : ""}. Xem đề miễn phí, thi thử trực tuyến chấm điểm ngay, có đáp án và lời giải chi tiết.`;
+  const body = `<section class="lh"><div class="w">
+  ${crumb([["Trang chủ", "/"], ["Thư viện", "/thu-vien"], ["Toán " + g]])}
+  <h1>Đề thi Toán ${g} có đáp án, lời giải</h1>
+  <p>${mine.length} đề kiểm tra Toán ${g} (${g <= 9 ? "THCS" : "THPT"}) của các trường, cập nhật thường xuyên. Bấm vào đề để xem miễn phí; đăng ký tài khoản để thi thử, chấm điểm và xem lời giải chi tiết.</p>
+  <form class="sb" action="/de/lop-${g}" method="get" role="search">${I.search}<label class="sr" for="libq">Tìm đề Toán ${g}</label><input id="libq" name="q" type="search" value="${esc(f.q)}" placeholder="Tìm đề Toán ${g} theo tên trường…" autocomplete="off"><button class="b-pr" type="submit">Tìm</button></form>
 </div></section>
-<section class="pub-wrap">
-  ${list.length ? `<div class="pc-tools">
-    <div class="chips" role="group" aria-label="Lọc theo loại đề"><button class="chip on" data-k="">Tất cả <span>${list.length}</span></button>${kinds.map((k) => `<button class="chip" data-k="${k}">${esc(KIND[k][0])} <span>${by[k].length}</span></button>`).join("")}</div>
-    <label class="pc-search"><span class="sr">Tìm trường</span><input type="search" placeholder="Tìm theo tên trường…" id="q"></label>
-  </div>
-  ${kinds.map((k) => `<h2 class="pc-h" data-k="${k}">${esc(KIND[k][1])} Toán ${g}</h2><ul class="pc-list" data-k="${k}">${by[k].map(card).join("")}</ul>`).join("")}
-  <p class="pc-none" hidden>Không có đề nào khớp.</p>` : `<div class="pub-empty"><h2>Đang cập nhật đề Toán ${g}</h2><p>Thầy đang soạn thêm đề cho khối này. Em xem các khối khác hoặc đăng ký để nhận thông báo khi có đề mới.</p></div>`}
-</section>
-${cta(null)}
-<script>
-(function(){var cur="",q=document.getElementById("q");function f(){var s=(q&&q.value||"").toLowerCase().trim(),any=0;
-document.querySelectorAll(".pc").forEach(function(li){var ok=(!cur||li.dataset.k===cur)&&(!s||li.dataset.s.indexOf(s)>=0);li.hidden=!ok;if(ok)any=1;});
-document.querySelectorAll(".pc-list,.pc-h").forEach(function(el){var k=el.dataset.k;el.hidden=!!(cur&&cur!==k)||!document.querySelector('.pc-list[data-k="'+k+'"] .pc:not([hidden])');});
-var n=document.querySelector(".pc-none");if(n)n.hidden=!!any;}
-document.querySelectorAll(".chip").forEach(function(b){b.onclick=function(){cur=b.dataset.k;document.querySelectorAll(".chip").forEach(function(x){x.classList.toggle("on",x===b);});f();};});
-if(q)q.oninput=f;})();
-</script>`;
-  const ld = [breadcrumbLd(origin, [["Trang chủ", "/"], ["Kho đề thi", "/de"], ["Toán " + g, "/de/lop-" + g]]),
-    { "@context": "https://schema.org", "@type": "ItemList", name: `Đề thi Toán ${g}`, numberOfItems: list.length,
-      itemListElement: list.slice(0, 100).map((p, i) => ({ "@type": "ListItem", position: i + 1, url: origin + paperPath(p), name: paperInfo(p).seo })) }];
-  return html(page({ title, desc, path: "/de/lop-" + g, origin, body, jsonld: ld }));
+<div class="w">${lib.html}</div>`;
+  const ld = [breadcrumbLd(origin, [["Trang chủ", "/"], ["Thư viện", "/thu-vien"], ["Toán " + g, "/de/lop-" + g]]),
+    { "@context": "https://schema.org", "@type": "ItemList", name: `Đề thi Toán ${g}`, numberOfItems: lib.total,
+      itemListElement: lib.shown.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: origin + paperPath(p), name: paperInfo(p).seo })) }];
+  return html(page({ title, desc, path: "/de/lop-" + g, origin, body, jsonld: ld, active: g, noindex: filtered && !/^\?trang=\d+$/.test(url.search) }), 200, filtered ? 300 : 600);
 }
 
 const LETTER = ["A", "B", "C", "D", "E", "F"];
 function figs(s, fg) {
   return String(s || "").replace(/<img[^>]*data-fig="([0-9a-f]+)"[^>]*>/g, (m, id) => fg[id] ? `<span class="fig">${fg[id]}</span>` : "");
 }
-function cta(p) {
-  const href = p ? `/?thi=${p.id}` : "/?dk=1";
-  return `<section class="pub-cta"><div class="pub-wrap">
-  <div><h2>${p ? "Thi thử đề này, chấm điểm ngay" : "Học và thi thử miễn phí"}</h2>
-  <p>Đăng ký tài khoản miễn phí để làm bài có đồng hồ tính giờ, chấm điểm tự động, xem đáp án, lời giải chi tiết và biết mình yếu bài nào.</p></div>
-  <div class="cta-acts"><a class="btn acc big" href="${href}">${p ? "Thi thử ngay" : "Đăng ký miễn phí"}</a><a class="pub-login" href="/?dn=1${p ? "&thi=" + p.id : ""}">Đã có tài khoản? Đăng nhập</a></div>
-</div></section>`;
-}
-
 async function paperPage(context, origin, id, slug) {
   const p = await rpc(context, "pub_paper", { p_id: id });
-  if (!p) return notFound(origin);
+  if (!p || isJunk(p)) return notFound(origin);
   const path = paperPath(p);
   if ("/de/" + slug !== path) return Response.redirect(origin + path, 301);
   const info = paperInfo(p), c = p.counts || {}, fg = p.figs || {}, pgs = p.passages || {};
@@ -106,32 +80,43 @@ async function paperPage(context, origin, id, slug) {
   const first = plain(items[0] && items[0].q).slice(0, 90);
   const title = `${info.seo} (có đáp án) | ${BRAND.name}`;
   const desc = `${info.seo}: ${c.n} câu (${parts.join(", ")}), thời gian ${p.minutes} phút. Xem đề miễn phí, thi thử trực tuyến chấm điểm ngay, có đáp án và lời giải chi tiết. ${first ? "Câu 1: " + first + "…" : ""}`.slice(0, 300);
-  const body = `
-<section class="pub-hero sm"><div class="pub-wrap">
-  <nav class="crumb" aria-label="Đường dẫn"><a href="/">Trang chủ</a><span>›</span><a href="/de">Kho đề thi</a><span>›</span><a href="/de/lop-${p.g}">Toán ${p.g}</a><span>›</span><span aria-current="page">${esc(info.school || info.kindName)}</span></nav>
-  <h1>${esc(info.seo)}</h1>
-  ${info.orig && info.orig !== info.seo ? `<p class="orig">${esc(info.orig)}</p>` : ""}
-  <ul class="meta">${p.price > 1 ? `<li class="sp">Đề đặc biệt · ${p.price} điểm</li>` : ""}<li><b>${c.n}</b> câu</li><li><b>${p.minutes}</b> phút</li>${parts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
-  <div class="hero-acts"><a class="btn acc big" href="/?thi=${p.id}">Thi thử đề này</a><a class="btn ghost-l" href="#de">Xem đề</a></div>
-  <p class="note-l">${p.price > 1 ? `Đề đặc biệt: thi thử dùng ${p.price} điểm làm bài (tài khoản mới được tặng điểm, học mỗi ngày được thêm điểm).` : "Miễn phí khi đăng ký."} Làm bài có đồng hồ, chấm điểm ngay, xem đáp án và lời giải chi tiết.</p>
-</div></section>
-<article class="pub-wrap dq-wrap" id="de">
-  ${out}
-  <div class="dq-lock" role="note">
-    <div class="dq-blur" aria-hidden="true"><p>Đáp án: 1.B 2.C 3.A 4.D 5.B 6.A 7.C 8.D 9.A 10.B 11.C 12.A</p><p>Lời giải chi tiết từng câu, các bước biến đổi và lưu ý thường gặp…</p></div>
-    <div class="dq-lock-c"><h2>Đáp án và lời giải chi tiết</h2><p>Thi thử đề này để xem kết quả, đáp án đúng và lời giải từng câu.</p>
-    <a class="btn acc" href="/?thi=${p.id}">Thi thử &amp; xem lời giải</a></div>
+  let all = [];
+  try { all = await allPapers(context); } catch (e) { }
+  const byId = new Map(all.map((x) => [x.id, x]));
+  const rel = (p.related || []).map((r) => byId.get(r.id)).filter(Boolean).slice(0, 5);
+  const kindName = KIND_SHORT[p.kind] || "Đề kiểm tra";
+  const dl = [["Khối lớp", `<a href="/de/lop-${p.g}">Toán ${p.g}</a> · ${p.g <= 9 ? "THCS" : "THPT"}`], ["Loại đề", `<a href="/de/lop-${p.g}?loai=${p.kind}">${esc(kindName)}</a>`],
+    info.year ? ["Năm học", esc(info.year.replace(/\s*[-–]\s*/, "–"))] : null, info.school ? ["Đơn vị ra đề", esc(info.school)] : null,
+    ["Số câu", `${c.n} câu (${esc(parts.join(", "))})`], ["Thời gian", `${p.minutes} phút`], ["Hình thức", "Làm trực tuyến, chấm điểm tự động"], p.updated_at ? ["Cập nhật", fmtDate(p.updated_at)] : null].filter(Boolean);
+  const body = `<section class="dh"><div class="w">
+  ${crumb([["Trang chủ", "/"], ["Thư viện", "/thu-vien"], ["Toán " + p.g, "/de/lop-" + p.g], [info.school || kindName]])}
+  <div class="dh-g">
+    <div class="dh-cv">${cover(p, { cls: "bl" })}</div>
+    <div class="dh-i">
+      <span class="bd k-${KIND[p.kind] ? p.kind : "KHAC"}">${esc(kindName)}</span>${p.price > 1 ? ` <span class="bd sp">Đề đặc biệt · ${p.price} điểm</span>` : ""}
+      <h1>${esc(info.seo)}</h1>
+      ${info.orig && info.orig !== info.seo ? `<p class="dh-o">${esc(info.orig)}</p>` : ""}
+      <dl class="dh-dl">${dl.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
+      <div class="dh-a"><a class="b-pr bl" href="/?thi=${p.id}">Thi thử đề này</a><a class="b-gh bl" href="#de">Xem trước đề</a></div>
+      <p class="dh-n">${p.price > 1 ? `Đề đặc biệt: lần thi đầu dùng ${p.price} điểm làm bài; tài khoản mới được tặng điểm, học mỗi ngày được thêm điểm. ` : "Miễn phí với tài khoản học sinh. "}Đáp án và lời giải chi tiết hiện sau khi nộp bài.</p>
+    </div>
   </div>
-</article>
-${p.related && p.related.length ? `<section class="pub-wrap"><h2 class="pc-h">Đề Toán ${p.g} khác</h2><ul class="pc-list">${p.related.map((r) => {
-    const ri = paperInfo(Object.assign({ g: p.g }, r));
-    return `<li class="pc"><a href="${paperPath(Object.assign({ g: p.g }, r))}"><span class="pc-k">${esc(ri.kindName)}</span><b>${esc(ri.school || ri.orig)}</b><span class="pc-m">${ri.year ? esc(ri.year.replace(/\s*[-–]\s*/, "–")) : "Toán " + p.g}</span></a></li>`;
-  }).join("")}</ul><p><a href="/de/lop-${p.g}">Xem tất cả đề Toán ${p.g} →</a></p></section>` : ""}
-${cta(p)}`;
-  const ld = [breadcrumbLd(origin, [["Trang chủ", "/"], ["Kho đề thi", "/de"], ["Toán " + p.g, "/de/lop-" + p.g], [info.seo, path]]),
+</div></section>
+<div class="w dt-body">
+  <article class="sheet" id="de" aria-label="Nội dung đề">
+    <header class="sheet-h"><b>${esc(info.orig || info.seo)}</b><span>Môn Toán ${p.g} · Thời gian làm bài: ${p.minutes} phút</span></header>
+    ${out}
+    <div class="lock" role="note">
+      <div class="lock-blur" aria-hidden="true"><p>Đáp án: 1.B 2.C 3.A 4.D 5.B 6.A 7.C 8.D 9.A 10.B 11.C 12.A</p><p>Lời giải chi tiết từng câu, các bước biến đổi và lưu ý thường gặp…</p></div>
+      <div class="lock-c"><h2>Đáp án và lời giải chi tiết</h2><p>Thi thử đề này để xem điểm, đáp án đúng và lời giải từng câu.</p><a class="b-pr" href="/?thi=${p.id}">Thi thử &amp; xem lời giải</a></div>
+    </div>
+  </article>
+  ${rel.length ? `<section class="sec">${secHead(`Đề Toán ${p.g} cùng loại`, "", [`/de/lop-${p.g}?loai=${p.kind}`, "Xem tất cả"])}${bookGrid(rel, "row5")}</section>` : ""}
+</div>`;
+  const ld = [breadcrumbLd(origin, [["Trang chủ", "/"], ["Thư viện", "/thu-vien"], ["Toán " + p.g, "/de/lop-" + p.g], [info.seo, path]]),
     { "@context": "https://schema.org", "@type": "LearningResource", name: info.seo, description: desc, inLanguage: "vi",
       learningResourceType: "Đề kiểm tra", educationalLevel: "Lớp " + p.g, about: "Toán " + p.g, isAccessibleForFree: true,
       timeRequired: "PT" + p.minutes + "M", url: origin + path, dateModified: p.updated_at,
       provider: { "@type": "EducationalOrganization", name: BRAND.name, url: origin + "/" } }];
-  return html(page({ title, desc, path, origin, body, jsonld: ld, katex: true }));
+  return html(page({ title, desc, path, origin, body, jsonld: ld, katex: true, active: p.g }));
 }
