@@ -1,7 +1,8 @@
 // /de -> kho đề thi theo lớp
-import { siteOrigin, rpc, page, html, esc, breadcrumbLd, KIND, KIND_ORDER, GRADES, BRAND } from "../_lib.js";
+import { siteOrigin, oldHost, rpc, page, html, esc, breadcrumbLd, KIND, KIND_ORDER, GRADES, BRAND } from "../_lib.js";
 
 export async function onRequestGet(context) {
+  const moved = await oldHost(context); if (moved) return moved;
   const origin = siteOrigin(context);
   let st = [];
   try { st = await rpc(context, "pub_paper_stats", {}); } catch (e) { st = []; }

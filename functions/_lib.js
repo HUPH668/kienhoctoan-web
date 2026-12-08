@@ -11,10 +11,34 @@ export const KIND = {
 };
 export const KIND_ORDER = ["GHK1", "CHK1", "GHK2", "CHK2", "TNTHPT", "BAI", "KHAC"];
 
-// địa chỉ chính của web (đặt biến SITE_ORIGIN = https://tenmien.vn khi có tên miền riêng để Google chỉ lập chỉ mục 1 địa chỉ)
+// địa chỉ chính của web: Google chỉ lập chỉ mục 1 địa chỉ (có thể đổi bằng biến SITE_ORIGIN)
+export const MAIN_ORIGIN = "https://kienhoctoan.vn";
+const OLD_HOSTS = ["kienhoctoan.pages.dev", "www.kienhoctoan.vn"];
+let live = false, liveAt = 0;   // tên miền chính đã chạy chưa (nhớ 10 phút)
+async function mainLive() {
+  if (live) return true;
+  if (Date.now() - liveAt < 600000) return false;
+  liveAt = Date.now();
+  try {
+    const r = await fetch(MAIN_ORIGIN + "/robots.txt", { signal: AbortSignal.timeout(2500), redirect: "manual" });
+    live = r.status === 200 && (await r.text()).includes("Sitemap:");
+  } catch (e) { live = false; }
+  return live;
+}
 export function siteOrigin(context) {
   const e = (context.env || {}).SITE_ORIGIN;
-  return e ? String(e).replace(/\/+$/, "") : new URL(context.request.url).origin;
+  const u = new URL(context.request.url);
+  if (e) return String(e).replace(/\/+$/, "");
+  if (u.hostname === "kienhoctoan.vn") live = true;
+  return live ? MAIN_ORIGIN : u.origin;   // chưa chạy thì vẫn dùng địa chỉ đang mở (thử trên máy, pages.dev)
+}
+// địa chỉ cũ (kienhoctoan.pages.dev, www.) -> chuyển hẳn (301) sang tên miền chính, chỉ khi tên miền chính đã chạy
+export async function oldHost(context) {
+  const u = new URL(context.request.url);
+  if (u.hostname === "kienhoctoan.vn") { live = true; return null; }
+  if (!OLD_HOSTS.includes(u.hostname)) return null;
+  if (!(await mainLive())) return null;
+  return Response.redirect(MAIN_ORIGIN + u.pathname + u.search, 301);
 }
 export function env(context) {
   const e = context.env || {};

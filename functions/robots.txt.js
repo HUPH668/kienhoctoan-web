@@ -1,5 +1,6 @@
-import { siteOrigin } from "./_lib.js";
-export function onRequestGet(context) {
+import { siteOrigin, oldHost } from "./_lib.js";
+export async function onRequestGet(context) {
+  const moved = await oldHost(context); if (moved) return moved;
   const origin = siteOrigin(context);
   const txt = `User-agent: *
 Allow: /

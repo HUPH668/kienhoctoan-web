@@ -1,8 +1,9 @@
 // /de/lop-8  -> danh sách đề Toán 8
 // /de/<tên-đề>-<mã 12 kí tự>  -> trang đề (xem đề miễn phí; thi thử, đáp án, lời giải cần đăng ký)
-import { siteOrigin, rpc, page, html, notFound, esc, plain, paperInfo, paperPath, breadcrumbLd, KIND, KIND_ORDER, GRADES, BRAND } from "../_lib.js";
+import { siteOrigin, oldHost, rpc, page, html, notFound, esc, plain, paperInfo, paperPath, breadcrumbLd, KIND, KIND_ORDER, GRADES, BRAND } from "../_lib.js";
 
 export async function onRequestGet(context) {
+  const moved = await oldHost(context); if (moved) return moved;
   const { params, request } = context;
   const origin = siteOrigin(context);
   const slug = String(params.slug || "");

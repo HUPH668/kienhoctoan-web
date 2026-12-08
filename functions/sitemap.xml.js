@@ -1,5 +1,6 @@
-import { siteOrigin, rpc, paperPath, GRADES } from "./_lib.js";
+import { siteOrigin, oldHost, rpc, paperPath, GRADES } from "./_lib.js";
 export async function onRequestGet(context) {
+  const moved = await oldHost(context); if (moved) return moved;
   const origin = siteOrigin(context);
   let list = [];
   try { list = await rpc(context, "pub_papers", {}); } catch (e) { list = []; }
