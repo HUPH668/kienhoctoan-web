@@ -1,6 +1,6 @@
 // Giao diện công khai "nhà sách Toán học": đầu trang, chân trang, bìa tài liệu, thẻ sách, thư viện có bộ lọc.
 // Mọi số liệu lấy từ dữ liệu thật (pub_papers); không có lượt xem / lượt tải vì hệ thống chưa ghi nhận.
-import { BRAND, GRADES, KIND, KIND_ORDER, esc, paperInfo, paperPath, fold, fmtDate, byNewest, html } from "./_lib.js";
+import { BRAND, GRADES, KIND, KIND_ORDER, esc, paperInfo, paperPath, fold, fmtDate, byNewest, html, bust } from "./_lib.js";
 
 /* ---------------- biểu tượng ---------------- */
 export const LOGO = `<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#142B4A"/><path d="M7 22.5l4.2-2.6 5.6 10.6L27.6 9H34" fill="none" stroke="#D6A84F" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -107,7 +107,8 @@ export function siteFooter() {
 }
 
 /* ---------------- khung trang ---------------- */
-export function page({ title, desc, path, origin, body, jsonld, noindex, image, katex, active }) {
+export function page(o) { return bust(page0(o)); }
+function page0({ title, desc, path, origin, body, jsonld, noindex, image, katex, active }) {
   const url = origin + path;
   return `<!doctype html>
 <html lang="vi">

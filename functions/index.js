@@ -1,6 +1,6 @@
 // "/" : trang chủ "nhà sách Toán học". Lấy index.html tĩnh (ứng dụng học sinh) rồi chèn phần công khai
 // (đầu trang, hero, danh mục, bộ sưu tập, đề mới, góc giáo viên, chân trang) — Google đọc được, khách thấy ngay.
-import { oldHost, allPapers, newest, paperInfo, paperPath, GRADES, KIND, KIND_ORDER, esc, BRAND } from "./_lib.js";
+import { oldHost, bust, allPapers, newest, paperInfo, paperPath, GRADES, KIND, KIND_ORDER, esc, BRAND } from "./_lib.js";
 import { siteHeader, siteFooter, bookGrid, cover, secHead, KIND_SHORT, I } from "./_ui.js";
 
 const COLL_DESC = {
@@ -23,6 +23,7 @@ export async function onRequestGet(context) {
   let main = "";
   try { main = home(await allPapers(context)); } catch (e) { main = home([]); }
   page = page.replace("<!--PORTAL_HEAD-->", siteHeader("home")).replace("<!--PORTAL_MAIN-->", main).replace("<!--PORTAL_FOOT-->", siteFooter());
+  page = bust(page);
   return new Response(page, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
 }
 

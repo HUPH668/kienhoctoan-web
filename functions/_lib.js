@@ -33,7 +33,12 @@ export function siteOrigin(context) {
   return live ? MAIN_ORIGIN : u.origin;   // chưa chạy thì vẫn dùng địa chỉ đang mở (thử trên máy, pages.dev)
 }
 // địa chỉ cũ (kienhoctoan.pages.dev, www.) -> chuyển hẳn (301) sang tên miền chính, chỉ khi tên miền chính đã chạy
+// mã phiên bản (commit) gắn vào đường dẫn css/js để trình duyệt luôn lấy bản mới sau mỗi lần deploy
+const BUILD = "20261208b";   // đổi mỗi lần deploy giao diện (dự phòng khi không có CF_PAGES_COMMIT_SHA)
+export let VER = BUILD;
+export const bust = (html) => html.replace(/((?:href|src)=")(\/?assets\/[^"?#]+\.(?:css|js))"/g, (m, a, f) => `${a}${f}?v=${VER}"`);
 export async function oldHost(context) {
+  VER = String((context.env || {}).CF_PAGES_COMMIT_SHA || BUILD).slice(0, 8);
   const u = new URL(context.request.url);
   if (u.hostname === "kienhoctoan.vn") { live = true; return null; }
   if (!OLD_HOSTS.includes(u.hostname)) return null;
