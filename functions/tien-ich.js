@@ -161,141 +161,158 @@ function boardView() {
 }
 
 function writeView() {
-  const quickChars = ["A", "a", "ă", "â", "B", "b", "c", "d", "đ", "e", "ê", "g", "h", "m", "n", "o", "ô", "ơ", "u", "ư", "1", "2", "3"];
+  const UPPER = ["A","Ă","Â","B","C","D","Đ","E","Ê","G","H","I","K","L","M","N","O","Ô","Ơ","P","Q","R","S","T","U","Ư","V","X","Y"];
+  const LOWER = ["a","ă","â","b","c","d","đ","e","ê","g","h","i","k","l","m","n","o","ô","ơ","p","q","r","s","t","u","ư","v","x","y"];
+  const DIGITS = ["0","1","2","3","4","5","6","7","8","9"];
   const quickPhrases = [
     ["Em yêu trường em", "Em yêu trường em"],
     ["Chăm ngoan học giỏi", "Chăm ngoan học giỏi"],
     ["Con mèo nhỏ", "con mèo nhỏ"],
-    ["Nhiều từ lớp 1", "con cá\\nquả cam\\nđi học\\nbông hoa\\nngôi sao\\nquyển vở\\nbàn học"]
+    ["Đi học đúng giờ", "Đi học đúng giờ"],
+    ["Bộ 7 từ lớp 1", "con cá\\nquả cam\\nđi học\\nbông hoa\\nngôi sao\\nquyển vở\\nbàn học"]
   ];
-  return `<section class="lh"><div class="w">
-  <nav class="crumb" aria-label="Đường dẫn"><a href="/">Trang chủ</a><span aria-hidden="true">/</span><a href="/tien-ich">Tiện ích</a><span aria-hidden="true">/</span><span aria-current="page">Tạo phiếu rèn chữ</span></nav>
-  <div class="ut-top">
-    <div>
-      <h1>Tạo phiếu rèn chữ Tiểu học</h1>
-      <p>Tự động tạo phiếu luyện viết 4 ô ly chuẩn chữ tiểu học Việt Nam (1 chữ cái hoặc cụm từ / nhiều dòng), xem trước trực tiếp và tải file PDF khổ A4 để in ngay.</p>
-    </div>
-    <div class="ut-bact"><a class="b-gh sm" href="/tien-ich">${IC_BACK}<span>Tất cả tiện ích</span></a></div>
+  const icPrint = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V4h12v5M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v6H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `<section class="lw-top"><div class="w lw-top-in">
+  <div class="lw-top-l">
+    <nav class="crumb" aria-label="Đường dẫn"><a href="/">Trang chủ</a><span aria-hidden="true">/</span><a href="/tien-ich">Tiện ích</a><span aria-hidden="true">/</span><span aria-current="page">Tạo phiếu rèn chữ</span></nav>
+    <h1>Tạo phiếu rèn chữ Tiểu học</h1>
+  </div>
+  <div class="lw-top-r">
+    <a class="b-gh sm" href="/tien-ich">${IC_BACK}<span>Tất cả tiện ích</span></a>
+    <button type="button" class="b-gh sm" data-lw-print>${icPrint}<span>In phiếu</span></button>
+    <button type="button" class="b-gold sm" data-lw-dl>${I.dl}<span>Tải file PDF</span></button>
   </div>
 </div></section>
-<section class="w ut-wrap">
+<section class="w lw-shell">
   <div class="lw-grid" id="lwApp">
     <form class="lw-panel" id="lwForm" onsubmit="return false">
-      <div class="lw-tabs" role="tablist" aria-label="Chế độ luyện chữ">
-        <button type="button" class="lw-tab on" role="tab" aria-selected="true" data-lw-mode="char">1 chữ cái / chữ số</button>
-        <button type="button" class="lw-tab" role="tab" aria-selected="false" data-lw-mode="phrase">Cụm từ / Nhiều dòng</button>
-      </div>
 
-      <div class="lw-sec" id="lwCharBox">
-        <label class="lw-lb" for="lwCharInput">Nhập chữ cái, chữ số hoặc vần cần rèn</label>
-        <input class="lw-in lw-in-big" id="lwCharInput" type="text" value="A" maxlength="8" placeholder="Ví dụ: A, a, ă, g, ch, 5…" autocomplete="off">
-        <div class="lw-chips" aria-label="Chọn nhanh chữ cái">
-          ${quickChars.map((ch) => `<button type="button" class="lw-chip" data-lw-char="${ch}">${ch}</button>`).join("")}
+      <div class="lw-card">
+        <div class="lw-step"><span class="lw-num">1</span><div><b>Chọn nội dung rèn viết</b><small>Rèn 1 chữ cái/số hoặc cả cụm từ, câu ngắn</small></div></div>
+        <div class="lw-tabs" role="tablist" aria-label="Chế độ luyện chữ">
+          <button type="button" class="lw-tab on" role="tab" aria-selected="true" data-lw-mode="char">1 chữ cái / số</button>
+          <button type="button" class="lw-tab" role="tab" aria-selected="false" data-lw-mode="phrase">Cụm từ / nhiều dòng</button>
         </div>
-        <div style="margin-top:12px">
-          <label class="lw-lb" for="lwCols">Số chữ mỗi dòng</label>
-          <select class="lw-sel" id="lwCols">
-            <option value="4">4 chữ / dòng</option>
-            <option value="5" selected>5 chữ / dòng (chuẩn mẫu)</option>
-            <option value="6">6 chữ / dòng</option>
-          </select>
-        </div>
-      </div>
 
-      <div class="lw-sec" id="lwPhraseBox" hidden>
-        <label class="lw-lb" for="lwPhraseInput">Nhập cụm từ hoặc nhiều dòng (mỗi dòng 1 cụm từ)</label>
-        <textarea class="lw-ta" id="lwPhraseInput" rows="4" placeholder="Ví dụ:&#10;Em yêu trường em">Em yêu trường em</textarea>
-        <div class="lw-chips" aria-label="Cụm từ mẫu">
-          ${quickPhrases.map(([label, val]) => `<button type="button" class="lw-chip lw-chip-t" data-lw-phrase="${val}">${label}</button>`).join("")}
-        </div>
-        <div class="lw-row2" style="margin-top:12px">
-          <div>
-            <label class="lw-lb" for="lwPhraseLayout">Cách bố trí dòng</label>
-            <select class="lw-sel" id="lwPhraseLayout">
-              <option value="fill" selected>Lặp kín phiếu (mẫu + tô)</option>
-              <option value="pair">Mỗi dòng 1 mẫu + 1 tô</option>
-              <option value="once">Mỗi cụm từ 1 dòng</option>
-            </select>
+        <div class="lw-sec" id="lwCharBox">
+          <div class="lw-input-row">
+            <input class="lw-in lw-in-big" id="lwCharInput" type="text" value="A" maxlength="8" aria-label="Nhập chữ cái, chữ số hoặc vần cần rèn" placeholder="A" autocomplete="off">
+            <div class="lw-input-hint">Gõ bất kỳ chữ cái, chữ số hoặc vần ghép (VD: <b>A</b>, <b>ă</b>, <b>ch</b>, <b>tr</b>, <b>5</b>) hoặc bấm chọn nhanh bên dưới.</div>
           </div>
-          <div>
-            <label class="lw-lb" for="lwPhraseCols">Số lần mỗi dòng</label>
-            <select class="lw-sel" id="lwPhraseCols">
-              <option value="auto" selected>Tự động theo độ dài</option>
-              <option value="1">1 lần / dòng</option>
-              <option value="2">2 lần / dòng</option>
-              <option value="3">3 lần / dòng</option>
-            </select>
+          <div class="lw-alpha-tabs" role="tablist" aria-label="Nhóm chữ mẫu">
+            <button type="button" class="lw-atab on" data-lw-group="upper">Chữ hoa (A–Y)</button>
+            <button type="button" class="lw-atab" data-lw-group="lower">Chữ thường (a–y)</button>
+            <button type="button" class="lw-atab" data-lw-group="digits">Chữ số (0–9)</button>
+          </div>
+          <div class="lw-chips" data-lw-bank="upper">${UPPER.map((ch) => `<button type="button" class="lw-chip${ch === "A" ? " on" : ""}" data-lw-char="${ch}">${ch}</button>`).join("")}</div>
+          <div class="lw-chips" data-lw-bank="lower" hidden>${LOWER.map((ch) => `<button type="button" class="lw-chip" data-lw-char="${ch}">${ch}</button>`).join("")}</div>
+          <div class="lw-chips" data-lw-bank="digits" hidden>${DIGITS.map((ch) => `<button type="button" class="lw-chip" data-lw-char="${ch}">${ch}</button>`).join("")}</div>
+        </div>
+
+        <div class="lw-sec" id="lwPhraseBox" hidden>
+          <textarea class="lw-ta" id="lwPhraseInput" rows="3" aria-label="Nhập cụm từ hoặc nhiều dòng" placeholder="Nhập cụm từ cần rèn, nhấn Enter nếu muốn viết nhiều dòng…">Em yêu trường em</textarea>
+          <div class="lw-sub-lb">Mẫu gợi ý nhanh:</div>
+          <div class="lw-chips">
+            ${quickPhrases.map(([label, val]) => `<button type="button" class="lw-chip lw-chip-t" data-lw-phrase="${val}">${label}</button>`).join("")}
+          </div>
+          <div class="lw-sub-lb" style="margin-top:12px">Cách sắp xếp dòng:</div>
+          <div class="lw-seg lw-seg-3" role="group" aria-label="Cách sắp xếp dòng">
+            <button type="button" class="lw-sg on" data-lw-set="phraseLayout" data-lw-val="fill">Lặp kín phiếu</button>
+            <button type="button" class="lw-sg" data-lw-set="phraseLayout" data-lw-val="pair">1 mẫu + 1 tô</button>
+            <button type="button" class="lw-sg" data-lw-set="phraseLayout" data-lw-val="once">Mỗi dòng 1 từ</button>
           </div>
         </div>
       </div>
 
-      <div class="lw-sec lw-div">
-        <div class="lw-row2" style="margin-top:10px">
-          <div>
-            <label class="lw-lb" for="lwTitle">Tiêu đề phiếu</label>
-            <input class="lw-in" id="lwTitle" type="text" value="Phiếu Luyện Chữ" maxlength="60" placeholder="Phiếu Luyện Chữ">
-          </div>
-          <div>
-            <label class="lw-lb" for="lwBorder">Viền trang trí</label>
-            <select class="lw-sel" id="lwBorder">
-              <option value="stars" selected>Viền ngôi sao ★</option>
-              <option value="double">Viền khung kẻ đôi</option>
-              <option value="none">Không viền</option>
-            </select>
+      <div class="lw-card">
+        <div class="lw-step"><span class="lw-num">2</span><div><b>Tuỳ chỉnh kiểu phiếu 4 ô ly</b><small>Bấm chọn trực tiếp — phiếu cập nhật tức thì</small></div></div>
+
+        <div class="lw-grp">
+          <span class="lw-lb">Kiểu chữ luyện viết</span>
+          <div class="lw-seg lw-seg-2">
+            <button type="button" class="lw-sg lw-st-btn on" data-lw-set="fontStyle" data-lw-val="stand-even"><span class="lw-st-ex lw-st-se">A</span><span><b>Chữ đứng</b><small>Nét đều</small></span></button>
+            <button type="button" class="lw-sg lw-st-btn" data-lw-set="fontStyle" data-lw-val="slant-even"><span class="lw-st-ex lw-st-le">A</span><span><b>Chữ nghiêng</b><small>Nét đều (15°)</small></span></button>
+            <button type="button" class="lw-sg lw-st-btn" data-lw-set="fontStyle" data-lw-val="stand-cal"><span class="lw-st-ex lw-st-sc">A</span><span><b>Chữ đứng</b><small>Nét thanh đậm</small></span></button>
+            <button type="button" class="lw-sg lw-st-btn" data-lw-set="fontStyle" data-lw-val="slant-cal"><span class="lw-st-ex lw-st-lc">A</span><span><b>Chữ nghiêng</b><small>Nét thanh đậm</small></span></button>
           </div>
         </div>
 
-        <div class="lw-row2" style="margin-top:10px">
-          <div>
-            <label class="lw-lb" for="lwSize">Cỡ chữ ô ly</label>
-            <select class="lw-sel" id="lwSize">
-              <option value="medium" selected>Cỡ vừa (Lớp 1)</option>
-              <option value="small">Cỡ nhỏ (Lớp 2–5)</option>
-            </select>
-          </div>
-          <div>
-            <label class="lw-lb" for="lwTrace">Kiểu nét tô mờ</label>
-            <select class="lw-sel" id="lwTrace">
-              <option value="solid" selected>Nét liền xám mờ</option>
-              <option value="dotted">Nét chấm đứt để tô</option>
-            </select>
+        <div class="lw-grp">
+          <span class="lw-lb">Cỡ chữ ô ly</span>
+          <div class="lw-seg lw-seg-2">
+            <button type="button" class="lw-sg on" data-lw-set="size" data-lw-val="medium"><b>Cỡ vừa · Lớp 1</b><small>Chữ thường 2 ly, hoa 5 ly</small></button>
+            <button type="button" class="lw-sg" data-lw-set="size" data-lw-val="small"><b>Cỡ nhỏ · Lớp 2–5</b><small>Chữ thường 1 ly, hoa 2,5 ly</small></button>
           </div>
         </div>
 
-        <div class="lw-row2" style="margin-top:10px">
-          <div>
-            <label class="lw-lb" for="lwGridColor">Màu lưới 4 ô ly</label>
-            <select class="lw-sel" id="lwGridColor">
-              <option value="gray" selected>Xám cổ điển (in rõ)</option>
-              <option value="blue">Xanh vở ô ly</option>
-            </select>
-          </div>
-          <div>
-            <label class="lw-lb" for="lwBlankRows">Dòng trống tự viết</label>
-            <select class="lw-sel" id="lwBlankRows">
-              <option value="0" selected>Không có</option>
-              <option value="1">1 dòng trống</option>
-              <option value="2">2 dòng trống</option>
-              <option value="3">3 dòng trống</option>
-            </select>
+        <div class="lw-grp">
+          <span class="lw-lb">Kiểu nét tô mờ</span>
+          <div class="lw-seg lw-seg-2">
+            <button type="button" class="lw-sg on" data-lw-set="traceStyle" data-lw-val="solid"><span class="lw-ex lw-ex-solid">A</span><span>Nét liền mờ</span></button>
+            <button type="button" class="lw-sg" data-lw-set="traceStyle" data-lw-val="dotted"><span class="lw-ex lw-ex-dot">A</span><span>Nét chấm đứt</span></button>
           </div>
         </div>
 
-        <div class="lw-checks">
-          <label class="lw-chk"><input type="checkbox" id="lwShowStudent" checked><span>Hiện dòng Họ tên &amp; Lớp đầu phiếu</span></label>
-          <label class="lw-chk"><input type="checkbox" id="lwSampleFirst" checked><span>Chữ/dòng đầu in đậm mẫu, phần sau tô mờ</span></label>
+        <div class="lw-grp" id="lwColsGrp">
+          <span class="lw-lb">Số chữ trên mỗi dòng</span>
+          <div class="lw-seg lw-seg-3">
+            <button type="button" class="lw-sg" data-lw-set="cols" data-lw-val="4">4 chữ / dòng</button>
+            <button type="button" class="lw-sg on" data-lw-set="cols" data-lw-val="5">5 chữ (chuẩn)</button>
+            <button type="button" class="lw-sg" data-lw-set="cols" data-lw-val="6">6 chữ / dòng</button>
+          </div>
         </div>
+
+        <div class="lw-grp">
+          <span class="lw-lb">Màu ô ly &amp; viền trang trí</span>
+          <div class="lw-split">
+            <div class="lw-seg lw-seg-2">
+              <button type="button" class="lw-sg on" data-lw-set="gridColor" data-lw-val="gray"><i class="lw-dot lw-dot-g"></i><span>Ô ly xám</span></button>
+              <button type="button" class="lw-sg" data-lw-set="gridColor" data-lw-val="blue"><i class="lw-dot lw-dot-b"></i><span>Ô ly xanh</span></button>
+            </div>
+            <div class="lw-seg lw-seg-3">
+              <button type="button" class="lw-sg on" data-lw-set="border" data-lw-val="stars">★ Sao</button>
+              <button type="button" class="lw-sg" data-lw-set="border" data-lw-val="double">▣ Khung</button>
+              <button type="button" class="lw-sg" data-lw-set="border" data-lw-val="none">Không</button>
+            </div>
+          </div>
+        </div>
+
+        <details class="lw-adv">
+          <summary>Tuỳ chỉnh thêm (tiêu đề, dòng trống tự viết…)</summary>
+          <div class="lw-adv-b">
+            <div class="lw-grp">
+              <label class="lw-lb" for="lwTitle">Tiêu đề đầu phiếu</label>
+              <input class="lw-in" id="lwTitle" type="text" value="Phiếu Luyện Chữ" maxlength="60" placeholder="Phiếu Luyện Chữ">
+            </div>
+            <div class="lw-grp">
+              <span class="lw-lb">Số dòng ô ly trống cuối phiếu để bé tự viết</span>
+              <div class="lw-seg lw-seg-4">
+                <button type="button" class="lw-sg on" data-lw-set="blankRows" data-lw-val="0">0 dòng</button>
+                <button type="button" class="lw-sg" data-lw-set="blankRows" data-lw-val="1">1 dòng</button>
+                <button type="button" class="lw-sg" data-lw-set="blankRows" data-lw-val="2">2 dòng</button>
+                <button type="button" class="lw-sg" data-lw-set="blankRows" data-lw-val="3">3 dòng</button>
+              </div>
+            </div>
+            <div class="lw-checks">
+              <label class="lw-chk"><input type="checkbox" id="lwShowStudent" checked><span>Hiện dòng Họ tên &amp; Lớp đầu phiếu</span></label>
+              <label class="lw-chk"><input type="checkbox" id="lwSampleFirst" checked><span>Chữ / dòng đầu in đậm mẫu, phần sau tô mờ</span></label>
+            </div>
+          </div>
+        </details>
       </div>
 
-      <div class="lw-acts">
-        <button type="button" class="b-gold bl lw-dl-btn" id="lwDownloadBtn">${I.dl}<span>Tải file PDF</span></button>
-        <button type="button" class="b-gh bl" id="lwPrintBtn">In trực tiếp</button>
+      <div class="lw-cta-card">
+        <button type="button" class="b-gold bl lw-dl-btn" data-lw-dl>${I.dl}<span>Tải file PDF khổ A4</span></button>
+        <button type="button" class="b-gh bl" data-lw-print>${icPrint}<span>In ngay</span></button>
       </div>
     </form>
 
     <div class="lw-stage">
       <div class="lw-bar">
-        <span class="lw-bar-t">Xem trước phiếu A4 (tỉ lệ thật 210 × 297 mm)</span>
+        <div class="lw-bar-meta">
+          <span class="lw-badge">A4 · 200 DPI</span>
+          <span class="lw-bar-t" id="lwSummary">7 dòng · 5 chữ/dòng · Cỡ vừa Lớp 1</span>
+        </div>
         <div class="lw-pager" id="lwPager" hidden>
           <button type="button" class="b-gh sm" id="lwPrevPage" aria-label="Trang trước">‹</button>
           <span id="lwPageInfo">Trang 1 / 1</span>

@@ -34,6 +34,7 @@
   function ensureFont() {
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
     return Promise.all([
+      document.fonts.load('200 48px "Playwrite VN"', "Phiếu Luyện Chữ Aăâđêôơư"),
       document.fonts.load('300 48px "Playwrite VN"', "Phiếu Luyện Chữ Aăâđêôơư"),
       document.fonts.load('400 48px "Playwrite VN"', "Họ tên Lớp A")
     ]).then(function () { return document.fonts.ready; }, function () { });
@@ -247,60 +248,117 @@
     ctx.restore();
   }
 
-  /* Vẽ 1 chuỗi chữ (mẫu đậm hoặc tô mờ nét liền / nét chấm đứt) lên đúng đường cơ sở */
-  function drawGlyphText(ctx, text, x, baselineY, fontSize, isSample, traceStyle, maxWidth) {
+  /* Vẽ 1 chuỗi chữ với 4 kiểu chữ (đứng/nghiêng × nét đều/nét thanh đậm)
+     và 2 kiểu tô mờ (nét liền xám mờ / nét chấm đứt) lên đúng đường cơ sở 4 ô ly */
+  var SLANT_SKEW = -0.26795; // nghiêng phải chuẩn 15° (-tan 15°)
+
+  function drawStrokeText(ctx, text, fs, isSlant, isCalli) {
+    var weight = isCalli ? "200 " : "300 ";
+    ctx.font = weight + fs.toFixed(1) + "px " + FONT_FAM;
+    ctx.textBaseline = "alphabetic";
+    ctx.textAlign = "left";
+
+    if (!isCalli) {
+      if (isSlant) ctx.transform(1, 0, SLANT_SKEW, 1, 0, 0);
+      ctx.fillText(text, 0, 0);
+      return;
+    }
+
+    // Nét thanh đậm: mô phỏng ngòi bút máy lá tre nghiêng ~36°
+    // - Nét đưa lên (xéo phải lên) trùng hướng ngòi -> giữ nét thanh mảnh (weight 200)
+    // - Nét sổ xuống / cong xuống vuông góc hướng ngòi -> mở đậm sắc nét, không rơi khỏi đường cơ sở
+    var nibLen = Math.max(2.6, fs * (isSlant ? 0.068 : 0.064));
+    var ang = (isSlant ? 34 : 36) * Math.PI / 180;
+    var ux = Math.cos(ang);
+    var uy = -Math.sin(ang);
+    var steps = Math.max(8, Math.ceil(nibLen * 2.2));
+
+    for (var i = 0; i <= steps; i++) {
+      var d = (i / steps) * nibLen;
+      ctx.save();
+      ctx.translate(ux * d, uy * d);
+      if (isSlant) ctx.transform(1, 0, SLANT_SKEW, 1, 0, 0);
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+    }
+  }
+
+  function drawGlyphText(ctx, text, x, baselineY, fontSize, isSample, traceStyle, maxWidth, fontStyle) {
     if (!text) return;
     var m = measureFontMetrics();
+    var isSlant = fontStyle === "slant-even" || fontStyle === "slant-cal";
+    var isCalli = fontStyle === "stand-cal" || fontStyle === "slant-cal";
     var fs = fontSize;
+
     ctx.save();
-    ctx.font = (isSample ? "300 " : "280 ") + fs.toFixed(1) + "px " + FONT_FAM;
+    ctx.font = (isCalli ? "200 " : "300 ") + fs.toFixed(1) + "px " + FONT_FAM;
     ctx.textBaseline = "alphabetic";
     ctx.textAlign = "left";
 
     // Nếu cụm từ dài hơn bề rộng cho phép -> thu nhẹ cỡ chữ để không tràn lưới
-    var measured = ctx.measureText(text).width;
+    var extraRight = (isSlant ? fs * 0.45 : 0) + (isCalli ? fs * 0.08 : 0);
+    var measured = ctx.measureText(text).width + extraRight;
     if (maxWidth && measured > maxWidth) {
       fs = Math.max(18, fs * (maxWidth / measured));
-      ctx.font = (isSample ? "300 " : "280 ") + fs.toFixed(1) + "px " + FONT_FAM;
-      measured = ctx.measureText(text).width;
+      ctx.font = (isCalli ? "200 " : "300 ") + fs.toFixed(1) + "px " + FONT_FAM;
+      measured = ctx.measureText(text).width + extraRight;
     }
 
     var drawY = baselineY - m.baseShift * fs;
+    var color = isSample ? "#191c26" : (traceStyle === "dotted" ? "#777e8e" : "#a0a6b3");
 
-    if (isSample) {
-      ctx.fillStyle = "#191c26";
-      ctx.fillText(text, x, drawY);
-      ctx.restore();
-      return;
-    }
-
-    if (traceStyle === "dotted") {
-      // Vẽ lên canvas phụ rồi tạo hiệu ứng nét chấm đứt mượt trên mọi dấu tiếng Việt
-      var padX = 24;
-      var padTop = Math.ceil(fs * 2.2);
-      var padBot = Math.ceil(fs * 1.1);
-      var cw = Math.ceil(measured + padX * 2);
+    if (!isSample && traceStyle === "dotted") {
+      // Vẽ lên canvas phụ (đầy đủ kiểu đứng/nghiêng & thanh đậm) rồi tạo hiệu ứng nét chấm đứt
+      var padL = Math.ceil(fs * 0.8);
+      var padR = Math.ceil(fs * 1.1);
+      var padTop = Math.ceil(fs * 2.3);
+      var padBot = Math.ceil(fs * 1.2);
+      var cw = Math.ceil(measured + padL + padR);
       var ch = padTop + padBot;
       var off = document.createElement("canvas");
-      off.width = Math.max(10, cw);
-      off.height = Math.max(10, ch);
+      off.width = Math.max(12, cw);
+      off.height = Math.max(12, ch);
       var oc = off.getContext("2d");
-      oc.font = "300 " + fs.toFixed(1) + "px " + FONT_FAM;
-      oc.textBaseline = "alphabetic";
-      oc.textAlign = "left";
-      oc.fillStyle = "#777e8e";
-      oc.fillText(text, padX, padTop);
+      oc.fillStyle = color;
+      oc.save();
+      oc.translate(padL, padTop);
+      drawStrokeText(oc, text, fs, isSlant, isCalli);
+      oc.restore();
       oc.globalCompositeOperation = "destination-in";
       oc.fillStyle = oc.createPattern(getDotMask(), "repeat");
       oc.fillRect(0, 0, off.width, off.height);
-      ctx.drawImage(off, x - padX, drawY - padTop);
+      ctx.drawImage(off, x - padL, drawY - padTop);
       ctx.restore();
       return;
     }
 
-    // Mặc định: nét liền màu xám mờ (giống hình mẫu)
-    ctx.fillStyle = "#a0a6b3";
-    ctx.fillText(text, x, drawY);
+    // Với chữ tô mờ + nét thanh đậm: vẽ vào canvas phụ trước để không bị chồng đậm phần giao giữa các nét
+    if (!isSample && isCalli) {
+      var pL = Math.ceil(fs * 0.8);
+      var pR = Math.ceil(fs * 1.1);
+      var pT = Math.ceil(fs * 2.3);
+      var pB = Math.ceil(fs * 1.2);
+      var off2 = document.createElement("canvas");
+      off2.width = Math.max(12, Math.ceil(measured + pL + pR));
+      off2.height = Math.max(12, pT + pB);
+      var oc2 = off2.getContext("2d");
+      oc2.fillStyle = "#191c26";
+      oc2.save();
+      oc2.translate(pL, pT);
+      drawStrokeText(oc2, text, fs, isSlant, true);
+      oc2.restore();
+      // Đổi toàn bộ nét sang màu xám mờ đồng nhất
+      oc2.globalCompositeOperation = "source-in";
+      oc2.fillStyle = color;
+      oc2.fillRect(0, 0, off2.width, off2.height);
+      ctx.drawImage(off2, x - pL, drawY - pT);
+      ctx.restore();
+      return;
+    }
+
+    ctx.fillStyle = color;
+    ctx.translate(x, drawY);
+    drawStrokeText(ctx, text, fs, isSlant, isCalli);
     ctx.restore();
   }
 
@@ -450,12 +508,12 @@
             var drawW = Math.min(tw, maxW);
             x = GRID_X + c * slotW + Math.max(U * 0.7, (slotW - drawW) / 2);
           }
-          drawGlyphText(ctx, row.text, x, baselineY, fs, isSample, cfg.traceStyle, maxW);
+          drawGlyphText(ctx, row.text, x, baselineY, fs, isSample, cfg.traceStyle, maxW, cfg.fontStyle);
         }
       } else if (row.type === "line") {
         var xLine = GRID_X + 2 * U;
         var maxLineW = GRID_W - 3.5 * U;
-        drawGlyphText(ctx, row.text, xLine, baselineY, fs, row.isSample, cfg.traceStyle, maxLineW);
+        drawGlyphText(ctx, row.text, xLine, baselineY, fs, row.isSample, cfg.traceStyle, maxLineW, cfg.fontStyle);
       }
     });
 
@@ -532,10 +590,11 @@
 
     var previewCv = $("#lwCanvas", root);
     var pageInfo = $("#lwPageInfo", root);
+    var summaryEl = $("#lwSummary", root);
     var prevPageBtn = $("#lwPrevPage", root);
     var nextPageBtn = $("#lwNextPage", root);
-    var dlBtn = $("#lwDownloadBtn", root);
-    var printBtn = $("#lwPrintBtn", root);
+    var dlBtns = $$("[data-lw-dl]");
+    var printBtns = $$("[data-lw-print]");
 
     var state = {
       mode: "char",
@@ -543,6 +602,7 @@
       phraseText: "Em yêu trường em",
       title: "Phiếu Luyện Chữ",
       showStudent: true,
+      fontStyle: "stand-even",
       size: "medium",
       traceStyle: "solid",
       cols: "5",
@@ -566,30 +626,65 @@
       });
       var charBox = $("#lwCharBox", root);
       var phraseBox = $("#lwPhraseBox", root);
+      var colsGrp = $("#lwColsGrp", root);
       if (charBox) charBox.hidden = state.mode !== "char";
       if (phraseBox) phraseBox.hidden = state.mode !== "phrase";
+      if (colsGrp) colsGrp.hidden = state.mode !== "char";
+    }
+
+    function syncActiveChips() {
+      var cur = (state.charText || "").trim();
+      $$("[data-lw-char]", root).forEach(function (b) {
+        b.classList.toggle("on", b.getAttribute("data-lw-char") === cur);
+      });
+    }
+
+    function syncSetButtons() {
+      $$("[data-lw-set]", root).forEach(function (b) {
+        var k = b.getAttribute("data-lw-set");
+        var v = b.getAttribute("data-lw-val");
+        var on = String(state[k]) === String(v);
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
     }
 
     function readInputs() {
       var v = function (id, def) { var el = $("#" + id, root); return el ? el.value : def; };
       var chk = function (id, def) { var el = $("#" + id, root); return el ? !!el.checked : def; };
-      state.charText = v("lwCharInput", "A");
-      state.phraseText = v("lwPhraseInput", "Em yêu trường em");
-      state.title = v("lwTitle", "Phiếu Luyện Chữ");
+      state.charText = v("lwCharInput", state.charText);
+      state.phraseText = v("lwPhraseInput", state.phraseText);
+      state.title = v("lwTitle", state.title);
       state.showStudent = chk("lwShowStudent", true);
-      state.size = v("lwSize", "medium");
-      state.traceStyle = v("lwTrace", "solid");
-      state.cols = v("lwCols", "5");
-      state.phraseCols = v("lwPhraseCols", "auto");
-      state.phraseLayout = v("lwPhraseLayout", "fill");
       state.sampleFirst = chk("lwSampleFirst", true);
-      state.blankRows = v("lwBlankRows", "0");
-      state.border = v("lwBorder", "stars");
-      state.gridColor = v("lwGridColor", "gray");
+    }
+
+    var STYLE_LABEL = {
+      "stand-even": "Chữ đứng nét đều",
+      "slant-even": "Chữ nghiêng nét đều",
+      "stand-cal": "Chữ đứng nét thanh đậm",
+      "slant-cal": "Chữ nghiêng nét thanh đậm"
+    };
+
+    function updateSummary(totalPages) {
+      if (!summaryEl) return;
+      var parts = [];
+      parts.push(totalPages > 1 ? totalPages + " trang" : "1 trang");
+      parts.push(STYLE_LABEL[state.fontStyle] || "Chữ đứng nét đều");
+      parts.push(state.size === "small" ? "Cỡ nhỏ (Lớp 2–5)" : "Cỡ vừa (Lớp 1)");
+      if (state.mode === "char") parts.push(state.cols + " chữ/dòng");
+      if (state.traceStyle === "dotted") parts.push("Nét chấm đứt");
+      summaryEl.textContent = parts.join(" · ");
+      var bigIn = $("#lwCharInput", root);
+      if (bigIn) {
+        bigIn.classList.toggle("is-slant", state.fontStyle === "slant-even" || state.fontStyle === "slant-cal");
+        bigIn.classList.toggle("is-cal", state.fontStyle === "stand-cal" || state.fontStyle === "slant-cal");
+      }
     }
 
     function drawPreview() {
       readInputs();
+      syncActiveChips();
       currentPlan = buildPagesPlan(state);
       var total = currentPlan.pages.length;
       if (state.pageIdx >= total) state.pageIdx = total - 1;
@@ -602,6 +697,7 @@
         previewCv.getContext("2d").drawImage(rendered, 0, 0);
       }
 
+      updateSummary(total);
       if (pageInfo) pageInfo.textContent = "Trang " + (state.pageIdx + 1) + " / " + total;
       if (prevPageBtn) prevPageBtn.disabled = state.pageIdx <= 0;
       if (nextPageBtn) nextPageBtn.disabled = state.pageIdx >= total - 1;
@@ -620,6 +716,29 @@
         state.mode = b.getAttribute("data-lw-mode");
         state.pageIdx = 0;
         syncVisibility();
+        drawPreview();
+      });
+    });
+
+    // Chuyển nhóm bảng chữ cái (Hoa / Thường / Số)
+    $$("[data-lw-group]", root).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var g = b.getAttribute("data-lw-group");
+        $$("[data-lw-group]", root).forEach(function (x) { x.classList.toggle("on", x === b); });
+        $$("[data-lw-bank]", root).forEach(function (bank) {
+          bank.hidden = bank.getAttribute("data-lw-bank") !== g;
+        });
+      });
+    });
+
+    // Nút chọn trực tiếp các tuỳ chọn dạng thẻ/pill
+    $$("[data-lw-set]", root).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var k = b.getAttribute("data-lw-set");
+        var v = b.getAttribute("data-lw-val");
+        state[k] = v;
+        state.pageIdx = 0;
+        syncSetButtons();
         drawPreview();
       });
     });
@@ -648,7 +767,7 @@
       });
     });
 
-    // Lắng nghe mọi thay đổi trong khung tuỳ chỉnh
+    // Lắng nghe gõ chữ & tick checkbox trong khung tuỳ chỉnh
     root.addEventListener("input", function (e) {
       if (e.target && e.target.closest("#lwForm")) scheduleDraw();
     });
@@ -659,78 +778,85 @@
     if (prevPageBtn) prevPageBtn.addEventListener("click", function () { state.pageIdx--; drawPreview(); });
     if (nextPageBtn) nextPageBtn.addEventListener("click", function () { state.pageIdx++; drawPreview(); });
 
-    // Tải file PDF A4 trực tiếp
-    if (dlBtn) {
-      dlBtn.addEventListener("click", function () {
-        var sp = $("span", dlBtn);
-        var orig = sp ? sp.textContent : "Tải file PDF";
-        dlBtn.disabled = true;
+    // Tải file PDF A4 trực tiếp (đồng bộ cả nút trên thanh đầu và dưới bảng tuỳ chỉnh)
+    function doDownload() {
+      var origLabels = dlBtns.map(function (b) { var sp = $("span", b); return sp ? sp.textContent : "Tải file PDF"; });
+      dlBtns.forEach(function (b) {
+        b.disabled = true;
+        var sp = $("span", b);
         if (sp) sp.textContent = "Đang tạo PDF…";
+      });
 
-        ensureFont().then(function () {
-          readInputs();
-          var plan = buildPagesPlan(state);
-          var jpegs = [];
-          for (var i = 0; i < plan.pages.length; i++) {
-            var cv = renderPageCanvas(plan, i, state);
-            var url = cv.toDataURL("image/jpeg", 0.93);
-            jpegs.push(base64ToBytes(url.slice("data:image/jpeg;base64,".length)));
-          }
-          var sampleText = state.mode === "char" ? state.charText : state.phraseText.split(/\r?\n/)[0];
-          var blob = buildPdfBlob(jpegs, (state.title || "Phieu Luyen Chu") + " - " + sampleText);
-          var dlUrl = URL.createObjectURL(blob);
-          var a = document.createElement("a");
-          a.href = dlUrl;
-          a.download = slugFile(sampleText);
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(function () { URL.revokeObjectURL(dlUrl); }, 30000);
+      ensureFont().then(function () {
+        readInputs();
+        var plan = buildPagesPlan(state);
+        var jpegs = [];
+        for (var i = 0; i < plan.pages.length; i++) {
+          var cv = renderPageCanvas(plan, i, state);
+          var url = cv.toDataURL("image/jpeg", 0.93);
+          jpegs.push(base64ToBytes(url.slice("data:image/jpeg;base64,".length)));
+        }
+        var sampleText = state.mode === "char" ? state.charText : state.phraseText.split(/\r?\n/)[0];
+        var blob = buildPdfBlob(jpegs, (state.title || "Phieu Luyen Chu") + " - " + sampleText);
+        var dlUrl = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = dlUrl;
+        a.download = slugFile(sampleText);
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(dlUrl); }, 30000);
 
-          if (sp) sp.textContent = "Đã tải PDF!";
-          setTimeout(function () {
-            if (sp) sp.textContent = orig;
-            dlBtn.disabled = false;
-          }, 1600);
-        }).catch(function () {
-          if (sp) sp.textContent = orig;
-          dlBtn.disabled = false;
+        dlBtns.forEach(function (b) { var sp = $("span", b); if (sp) sp.textContent = "Đã tải PDF!"; });
+        setTimeout(function () {
+          dlBtns.forEach(function (b, idx) {
+            var sp = $("span", b);
+            if (sp) sp.textContent = origLabels[idx];
+            b.disabled = false;
+          });
+        }, 1600);
+      }).catch(function () {
+        dlBtns.forEach(function (b, idx) {
+          var sp = $("span", b);
+          if (sp) sp.textContent = origLabels[idx];
+          b.disabled = false;
         });
       });
     }
 
-    // In trực tiếp (hỗ trợ nhiều trang qua hộp thoại in)
-    if (printBtn) {
-      printBtn.addEventListener("click", function () {
-        ensureFont().then(function () {
-          readInputs();
-          var plan = buildPagesPlan(state);
-          var imgs = [];
-          for (var i = 0; i < plan.pages.length; i++) {
-            var cv = renderPageCanvas(plan, i, state);
-            imgs.push('<img src="' + cv.toDataURL("image/png") + '" alt="Phiếu luyện chữ trang ' + (i + 1) + '">');
-          }
-          var fr = document.createElement("iframe");
-          fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
-          document.body.appendChild(fr);
-          var doc = fr.contentWindow.document;
-          doc.open();
-          doc.write(
-            '<!doctype html><html><head><meta charset="utf-8"><title>Phiếu Luyện Chữ</title>' +
-            '<style>@page{size:A4 portrait;margin:0}html,body{margin:0;padding:0;background:#fff}img{display:block;width:210mm;height:297mm;page-break-after:always}img:last-child{page-break-after:auto}</style>' +
-            '</head><body>' + imgs.join("") + '</body></html>'
-          );
-          doc.close();
-          setTimeout(function () {
-            fr.contentWindow.focus();
-            fr.contentWindow.print();
-            setTimeout(function () { fr.remove(); }, 2000);
-          }, 250);
-        });
+    function doPrint() {
+      ensureFont().then(function () {
+        readInputs();
+        var plan = buildPagesPlan(state);
+        var imgs = [];
+        for (var i = 0; i < plan.pages.length; i++) {
+          var cv = renderPageCanvas(plan, i, state);
+          imgs.push('<img src="' + cv.toDataURL("image/png") + '" alt="Phiếu luyện chữ trang ' + (i + 1) + '">');
+        }
+        var fr = document.createElement("iframe");
+        fr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
+        document.body.appendChild(fr);
+        var doc = fr.contentWindow.document;
+        doc.open();
+        doc.write(
+          '<!doctype html><html><head><meta charset="utf-8"><title>Phiếu Luyện Chữ</title>' +
+          '<style>@page{size:A4 portrait;margin:0}html,body{margin:0;padding:0;background:#fff}img{display:block;width:210mm;height:297mm;page-break-after:always}img:last-child{page-break-after:auto}</style>' +
+          '</head><body>' + imgs.join("") + '</body></html>'
+        );
+        doc.close();
+        setTimeout(function () {
+          fr.contentWindow.focus();
+          fr.contentWindow.print();
+          setTimeout(function () { fr.remove(); }, 2000);
+        }, 250);
       });
     }
+
+    dlBtns.forEach(function (b) { b.addEventListener("click", doDownload); });
+    printBtns.forEach(function (b) { b.addEventListener("click", doPrint); });
 
     syncVisibility();
+    syncSetButtons();
     ensureFont().then(function () {
       metrics = null; // đo lại sau khi font thật đã tải xong
       drawPreview();
