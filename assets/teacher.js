@@ -25,22 +25,22 @@
   /* ---------------- đăng nhập ---------------- */
   function renderLogin(msg) {
     stopPoll(); setWho(); app.innerHTML = ""; document.body.classList.remove("bd-teach");
-    const em = h("input", { id: "em", type: "email", autocomplete: "username", required: true });
-    const pw = h("input", { id: "pw", type: "password", autocomplete: "current-password", required: true });
+    const em = h("input", { id: "em", type: "email", autocomplete: "username", placeholder: "VD: giaovien@truong.edu.vn", required: true });
+    const pw = h("input", { id: "pw", type: "password", autocomplete: "current-password", placeholder: "Nhập mật khẩu", required: true });
     const err = h("div", { class: "note bad" + (msg ? "" : " hidden") }, msg || "");
     const btn = h("button", { class: "btn", type: "submit" }, "Đăng nhập");
-    app.append(h("section", { class: "wrap center" }, h("div", { class: "auth" }, KT.brandPanel("teacher"), h("form", { class: "login panel", onsubmit: async (e) => {
+    app.append(h("section", { class: "wrap center" }, h("div", { class: "auth" }, h("form", { class: "login panel", onsubmit: async (e) => {
       e.preventDefault(); btn.disabled = true; err.classList.add("hidden");
       try { await api.login(em.value.trim(), pw.value); await load(); }
       catch (ex) { err.textContent = /invalid/i.test(ex.message) ? "Sai email hoặc mật khẩu." : ex.message; err.classList.remove("hidden"); }
       btn.disabled = false;
     } }, h("h1", {}, "Đăng nhập"),
       h("div", { class: "roles", role: "tablist", "aria-label": "Chọn vai trò" },
-        h("a", { href: "./", role: "tab", "aria-selected": "false" }, "Học sinh"),
+        h("a", { href: "/?dn=1", role: "tab", "aria-selected": "false" }, "Học sinh"),
         h("button", { type: "button", class: "on", role: "tab", "aria-selected": "true" }, "Giáo viên")),
       h("p", { class: "sub" }, "Đăng nhập bằng email và mật khẩu tài khoản giáo viên."),
       h("label", { for: "em" }, "Email"), em, h("label", { for: "pw" }, "Mật khẩu"), pw, err, btn,
-      h("p", { class: "sub", style: "margin:14px 0 0;text-align:center" }, "Giáo viên mới? ", h("a", { href: "#", onclick: (e) => { e.preventDefault(); renderSignup(); } }, "Tạo tài khoản giáo viên"))))));
+      h("p", { class: "reg-link" }, "Giáo viên mới? ", h("button", { type: "button", class: "linkbtn", onclick: () => renderSignup() }, "Tạo tài khoản giáo viên"))))));
     em.focus();
   }
 
@@ -50,7 +50,7 @@
     const f = (id, type, ac, ph) => h("input", { id, type, autocomplete: ac, placeholder: ph || "", required: true });
     const nm = f("su_nm", "text", "name", "Ví dụ: Nguyễn Thị Lan"), tt = f("su_tt", "text", "off", "Ví dụ: Cô Lan");
     const ph = h("input", { id: "su_ph", type: "tel", autocomplete: "tel", placeholder: "Để thầy Hùng liên hệ khi duyệt" });
-    const em = f("su_em", "email", "username"), pw = f("su_pw", "password", "new-password", "Ít nhất 8 kí tự"), pw2 = f("su_pw2", "password", "new-password");
+    const em = f("su_em", "email", "username", "VD: giaovien@truong.edu.vn"), pw = f("su_pw", "password", "new-password", "Ít nhất 8 kí tự"), pw2 = f("su_pw2", "password", "new-password", "Nhập lại mật khẩu");
     const cen = h("select", { id: "su_cen" }, h("option", { value: "1" }, "KIẾN HỌC TOÁN"));
     const cenRow = h("div", { class: "hidden" }, h("label", { for: "su_cen" }, "Trung tâm thầy cô dạy"), cen);
     api.rpc("centers_list", {}).then((l) => { if (Array.isArray(l) && l.length > 1) { cen.innerHTML = ""; l.forEach((c) => cen.append(h("option", { value: c.id }, c.name))); cenRow.classList.remove("hidden"); } }).catch(() => { });
@@ -66,21 +66,21 @@
         const ok = await api.signup(em.value.trim(), pw.value, { full_name: nm.value.trim(), title: tt.value.trim(), phone: ph.value.trim(), center: cen.value });
         if (ok) return load();
         app.innerHTML = "";
-        app.append(h("section", { class: "wrap center" }, h("div", { class: "panel", style: "max-width:520px" }, h("h1", {}, "Kiểm tra hộp thư"),
+        app.append(h("section", { class: "wrap center" }, h("div", { class: "auth auth-wide" }, h("div", { class: "login panel" }, h("h1", {}, "Kiểm tra hộp thư"),
           h("p", {}, "Hệ thống vừa gửi thư xác nhận tới ", h("b", {}, em.value.trim()), ". Mở thư và bấm vào đường link xác nhận, sau đó quay lại đây đăng nhập."),
           h("p", { class: "sub" }, "Sau khi đăng nhập, tài khoản cần " + (cen.value === "1" ? "thầy Hùng" : "chủ trung tâm") + " duyệt thì mới dùng được."),
-          h("button", { class: "btn", onclick: () => renderLogin() }, "Về trang đăng nhập"))));
+          h("button", { class: "btn", onclick: () => renderLogin() }, "Về trang đăng nhập")))));
       } catch (ex) {
         bad(/already|registered|exists/i.test(ex.message) ? "Email này đã có tài khoản. Hãy đăng nhập." : /signup.*disabled|not allowed/i.test(ex.message) ? "Hệ thống chưa mở tạo tài khoản. Liên hệ thầy Hùng để được cấp tài khoản." : ex.message);
       }
       btn.disabled = false;
     } }, h("h1", {}, "Tạo tài khoản giáo viên"),
-      h("p", { class: "sub" }, "Tài khoản mới cần chủ trung tâm duyệt. Sau khi được duyệt, thầy cô cùng các thầy cô khác của trung tâm quản lí lớp và học sinh của trung tâm; trung tâm khác không xem được."),
+      h("p", { class: "sub" }, "Tài khoản mới cần chủ trung tâm duyệt. Sau khi được duyệt, thầy cô quản lí lớp và học sinh của trung tâm mình."),
       cenRow, h("label", { for: "su_nm" }, "Họ và tên"), nm, h("label", { for: "su_tt" }, "Học sinh gọi thầy cô là"), tt,
       h("label", { for: "su_ph" }, "Số điện thoại"), ph, h("label", { for: "su_em" }, "Email"), em,
-      h("label", { for: "su_pw" }, "Mật khẩu"), pw, h("label", { for: "su_pw2" }, "Nhập lại mật khẩu"), pw2, err, btn,
-      h("p", { class: "sub", style: "margin:14px 0 0;text-align:center" }, "Đã có tài khoản? ", h("a", { href: "#", onclick: (e) => { e.preventDefault(); renderLogin(); } }, "Đăng nhập")));
-    app.append(h("section", { class: "wrap center" }, h("div", { class: "auth" }, KT.brandPanel("teacher"), form)));
+      h("div", { class: "two" }, h("div", {}, h("label", { for: "su_pw" }, "Mật khẩu"), pw), h("div", {}, h("label", { for: "su_pw2" }, "Nhập lại mật khẩu"), pw2)), err, btn,
+      h("p", { class: "reg-link" }, "Đã có tài khoản? ", h("button", { type: "button", class: "linkbtn", onclick: () => renderLogin() }, "Đăng nhập")));
+    app.append(h("section", { class: "wrap center" }, h("div", { class: "auth auth-wide" }, form)));
     nm.focus();
   }
   // tài khoản chưa được duyệt / bị khoá
@@ -90,9 +90,9 @@
     const T0 = { pending: ["Tài khoản đang chờ duyệt", (cn ? "Chủ trung tâm " + cn : "Thầy Hùng") + " sẽ xem và duyệt tài khoản của thầy cô. Sau khi được duyệt, đăng nhập lại là dùng được."],
       rejected: ["Tài khoản chưa được chấp nhận", "Thầy cô liên hệ thầy Hùng (0938 829 686) nếu cần thêm thông tin."],
       locked: ["Tài khoản đang tạm khoá", "Thầy cô liên hệ thầy Hùng (0938 829 686) để mở lại."] }[me.status] || ["Chưa đăng nhập", ""];
-    app.append(h("section", { class: "wrap center" }, h("div", { class: "panel", style: "max-width:520px" }, h("h1", {}, T0[0]), h("p", {}, T0[1]),
-      h("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, h("button", { class: "btn", onclick: () => load() }, "Kiểm tra lại"),
-        h("button", { class: "btn ghost", onclick: () => { api.logout(); renderLogin(); } }, "Đăng xuất")))));
+    app.append(h("section", { class: "wrap center" }, h("div", { class: "auth auth-wide" }, h("div", { class: "login panel" }, h("h1", {}, T0[0]), h("p", { class: "sub" }, T0[1]),
+      h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:8px" }, h("button", { class: "btn", onclick: () => load() }, "Kiểm tra lại"),
+        h("button", { class: "btn ghost", onclick: () => { api.logout(); renderLogin(); } }, "Đăng xuất"))))));
   }
 
   async function load() {
