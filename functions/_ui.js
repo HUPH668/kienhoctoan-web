@@ -14,6 +14,7 @@ export const I = {
   arrow: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   x: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
   clock: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  dl: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M4.5 19h15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
 };
 
 /* ---------------- bìa tài liệu ----------------
@@ -121,7 +122,7 @@ const KATEX_MACROS = JSON.stringify({
   "\\hfill": "", "\\centerdot": "\\cdot", "\\tron": "\\circ", "\\allowdisplaybreaks": "", "\\notag": "", "\\nonumber": "",
 }).replace(/</g, "\\u003c");
 export function page(o) { return bust(page0(o)); }
-function page0({ title, desc, path, origin, body, jsonld, noindex, image, katex, calc, active }) {
+function page0({ title, desc, path, origin, body, jsonld, noindex, image, katex, calc, pdf, active }) {
   const url = origin + path;
   return `<!doctype html>
 <html lang="vi">
@@ -159,6 +160,7 @@ ${calc ? `<script src="/assets/calc.js" defer></script>
 <script>addEventListener("DOMContentLoaded",function(){var m=document.getElementById("khcMount");if(window.KHCalc&&m)window.KHCalc.mount(m);});</script>` : ""}
 ${katex ? `<script src="/assets/katex/katex.min.js" defer></script><script src="/assets/katex/auto-render.min.js" defer></script>
 <script>addEventListener("DOMContentLoaded",function(){var t=0,i=setInterval(function(){if(window.renderMathInElement||++t>50){clearInterval(i);var el=document.getElementById("de");if(window.renderMathInElement&&el)renderMathInElement(el,{delimiters:[{left:"$$",right:"$$",display:true},{left:"\\\\[",right:"\\\\]",display:true},{left:"$",right:"$",display:false},{left:"\\\\(",right:"\\\\)",display:false}],macros:${KATEX_MACROS},throwOnError:false,strict:"ignore"});}},60);});</script>` : ""}
+${pdf ? '<script src="/assets/exam-pdf.js" defer></script>' : ""}
 </body>
 </html>`;
 }

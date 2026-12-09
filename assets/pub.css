@@ -389,6 +389,12 @@ body.loading .lib-m{opacity:.55;transition:opacity .15s;pointer-events:none}
 .dh-dl dd{margin:0;font-weight:600;color:var(--ink);min-width:0}
 .dh-dl dd a{text-decoration:none;font-weight:700}
 .dh-a{display:flex;gap:10px;flex-wrap:wrap}
+.pub-dl{position:relative}
+.pub-dl.is-busy{opacity:.82;cursor:wait}
+.pub-dl.is-busy svg{animation:pubDlPulse 1s ease-in-out infinite}
+@keyframes pubDlPulse{0%,100%{transform:translateY(0)}50%{transform:translateY(2px)}}
+.sheet-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:-14px 0 18px;padding:10px 14px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px}
+.sheet-bar-note{font-size:13.5px;color:var(--ink-2);font-weight:600}
 .dh-n{margin:12px 0 0;font-size:13.5px;color:var(--ink-2);max-width:44em}
 .dt-body{padding-bottom:20px}
 .sheet{max-width:920px;margin:36px auto 0;background:#fff;border:1px solid var(--line);border-radius:4px;box-shadow:var(--s2);padding:38px 48px 30px;position:relative}
@@ -576,7 +582,9 @@ body.auth-open{overflow:hidden}
   .dh-g{grid-template-columns:1fr;gap:22px}
   .dh-cv{max-width:200px}
   .dh-dl dt{width:100px}
-  .dh-a a{flex:1}
+  .dh-a a,.dh-a button{flex:1;min-width:140px}
+  .sheet-bar{margin:-6px 0 14px;padding:9px 10px}
+  .sheet-bar .pub-dl{width:100%}
   .sheet{padding:26px 14px 18px;margin-top:22px;border-left:0;border-right:0;border-radius:0;margin-left:-18px;margin-right:-18px}
   .auth-ov{padding:0;align-items:flex-end}
   .auth-dlg{max-width:none;border-radius:16px 16px 0 0;max-height:94vh;overflow-y:auto}
@@ -619,4 +627,14 @@ body.auth-open{overflow:hidden}
 }
 @media (prefers-reduced-motion:reduce){
   .pub *,.portal *{animation:none!important;transition:none!important}
+}
+@media print{
+  @page{size:A4;margin:13mm 14mm}
+  body.pub{background:#fff!important;color:#111!important}
+  .hd,.dh,.cta,.ft,.ct-fab,.sheet-bar,.lock,.dt-body .sec,.skip{display:none!important}
+  .w,.dt-body{max-width:none!important;padding:0!important;margin:0!important}
+  .sheet{max-width:none!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+  .sheet::before{display:none!important}
+  .dq-part{break-after:avoid;page-break-after:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .dq,.dq-pg{break-inside:avoid;page-break-inside:avoid}
 }

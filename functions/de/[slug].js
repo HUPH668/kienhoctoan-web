@@ -88,6 +88,7 @@ async function paperPage(context, origin, id, slug) {
   const dl = [["Khối lớp", `<a href="/de/lop-${p.g}">Toán ${p.g}</a> · ${p.g <= 9 ? "THCS" : "THPT"}`], ["Loại đề", `<a href="/de/lop-${p.g}?loai=${p.kind}">${esc(kindName)}</a>`],
     info.year ? ["Năm học", esc(info.year.replace(/\s*[-–]\s*/, "–"))] : null, info.school ? ["Đơn vị ra đề", esc(info.school)] : null,
     ["Số câu", `${c.n} câu (${esc(parts.join(", "))})`], ["Thời gian", `${p.minutes} phút`], ["Hình thức", "Làm trực tuyến, chấm điểm tự động"], p.updated_at ? ["Cập nhật", fmtDate(p.updated_at)] : null].filter(Boolean);
+  const pdfName = (slug.replace(/-[0-9a-f]{12}$/, "") || ("de-toan-" + p.g + "-" + p.id)) + ".pdf";
   const body = `<section class="dh"><div class="w">
   ${crumb([["Trang chủ", "/"], ["Thư viện", "/thu-vien"], ["Toán " + p.g, "/de/lop-" + p.g], [info.school || kindName]])}
   <div class="dh-g">
@@ -97,13 +98,14 @@ async function paperPage(context, origin, id, slug) {
       <h1>${esc(info.seo)}</h1>
       ${info.orig && info.orig !== info.seo ? `<p class="dh-o">${esc(info.orig)}</p>` : ""}
       <dl class="dh-dl">${dl.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
-      <div class="dh-a"><a class="b-pr bl" href="/?thi=${p.id}">Thi thử đề này</a><a class="b-gh bl" href="#de">Xem trước đề</a></div>
-      <p class="dh-n">${p.price > 1 ? `Đề đặc biệt: lần thi đầu dùng ${p.price} điểm làm bài; tài khoản mới được tặng điểm, học mỗi ngày được thêm điểm. ` : "Miễn phí với tài khoản học sinh. "}Đáp án và lời giải chi tiết hiện sau khi nộp bài.</p>
+      <div class="dh-a"><a class="b-pr bl" href="/?thi=${p.id}">Thi thử đề này</a><button type="button" class="b-gold bl pub-dl" data-pdf-btn data-pdf-name="${esc(pdfName)}" data-pdf-label="Tải đề PDF">${I.dl}<span>Tải đề PDF</span></button><a class="b-gh bl" href="#de">Xem trước đề</a></div>
+      <p class="dh-n">${p.price > 1 ? `Đề đặc biệt: lần thi đầu dùng ${p.price} điểm làm bài; tài khoản mới được tặng điểm, học mỗi ngày được thêm điểm. ` : "Miễn phí với tài khoản học sinh. "}Tải đề PDF miễn phí để in hoặc tự làm; đáp án và lời giải chi tiết hiện sau khi nộp bài.</p>
     </div>
   </div>
 </div></section>
 <div class="w dt-body">
   <article class="sheet" id="de" aria-label="Nội dung đề">
+    <div class="sheet-bar"><span class="sheet-bar-note">Bản xem trước đầy đủ đề thi (không gồm đáp án)</span><button type="button" class="b-gh sm pub-dl" data-pdf-btn data-pdf-name="${esc(pdfName)}" data-pdf-label="Tải đề PDF">${I.dl}<span>Tải đề PDF</span></button></div>
     <header class="sheet-h"><b>${esc(info.orig || info.seo)}</b><span>Môn Toán ${p.g} · Thời gian làm bài: ${p.minutes} phút</span></header>
     ${out}
     <div class="lock" role="note">
@@ -118,5 +120,5 @@ async function paperPage(context, origin, id, slug) {
       learningResourceType: "Đề kiểm tra", educationalLevel: "Lớp " + p.g, about: "Toán " + p.g, isAccessibleForFree: true,
       timeRequired: "PT" + p.minutes + "M", url: origin + path, dateModified: p.updated_at,
       provider: { "@type": "EducationalOrganization", name: BRAND.name, url: origin + "/" } }];
-  return html(page({ title, desc, path, origin, body, jsonld: ld, katex: true, active: p.g }));
+  return html(page({ title, desc, path, origin, body, jsonld: ld, katex: true, pdf: true, active: p.g }));
 }
