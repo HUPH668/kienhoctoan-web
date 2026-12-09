@@ -26,6 +26,14 @@ const IC_BOARD = `<svg viewBox="0 0 48 48" aria-hidden="true">
   <path d="M18 39h12M24 36v3" stroke="#4527a0" stroke-width="2.4" stroke-linecap="round"/>
 </svg>`;
 
+const IC_WRITE = `<svg viewBox="0 0 48 48" aria-hidden="true">
+  <rect x="8" y="6" width="28" height="36" rx="4.5" fill="#ffffff" stroke="#4527a0" stroke-width="2.2"/>
+  <path d="M12 14h20M12 20h20M12 26h20M12 32h20" stroke="#d9cff9" stroke-width="1.2"/>
+  <path d="M16 10v28M22 10v28M28 10v28" stroke="#ebe6fb" stroke-width="1"/>
+  <path d="M16.5 29.5L21 16.5l4.2 13M18 25.5h5.8" fill="none" stroke="#2f1a73" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M31 24l8.5-8.5 3 3L34 27l-4.2 1.2L31 24z" fill="#ffd23f" stroke="#2f1a73" stroke-width="1.6" stroke-linejoin="round"/>
+</svg>`;
+
 const IC_MORE = `<svg viewBox="0 0 48 48" aria-hidden="true">
   <rect x="8" y="8" width="13" height="13" rx="3.5" fill="#ebe6fb" stroke="#5b3fd0" stroke-width="1.8"/>
   <rect x="27" y="8" width="13" height="13" rx="3.5" fill="#fff5cc" stroke="#f4bd00" stroke-width="1.8"/>
@@ -58,6 +66,14 @@ function hubView() {
         <span class="ut-head"><b>Bảng phụ vẽ hình</b><span class="ut-tag">Chỉ vẽ hình</span></span>
         <small>Vẽ hình học phẳng 2D, hình học không gian 3D, đồ thị hàm số và viết tay trực tiếp — chạy độc lập trên máy, không kết nối lớp học.</small>
         <span class="ut-go">Mở bảng phụ ${I.arrow}</span>
+      </span>
+    </a></li>
+    <li><a class="ut-tile" href="/tien-ich?cong-cu=luyen-chu">
+      <span class="ut-ic">${IC_WRITE}</span>
+      <span class="ut-tb">
+        <span class="ut-head"><b>Tạo phiếu rèn chữ</b><span class="ut-tag">Tiểu học · PDF</span></span>
+        <small>Tạo phiếu luyện chữ 4 ô ly chuẩn tiểu học cho 1 chữ cái, chữ số, cụm từ hoặc nhiều dòng — xem trước trực tiếp và tải file PDF in ngay.</small>
+        <span class="ut-go">Tạo phiếu ngay ${I.arrow}</span>
       </span>
     </a></li>
     <li><div class="ut-tile ut-soon">
@@ -144,6 +160,156 @@ function boardView() {
 </script>`;
 }
 
+function writeView() {
+  const quickChars = ["A", "a", "ă", "â", "B", "b", "c", "d", "đ", "e", "ê", "g", "h", "m", "n", "o", "ô", "ơ", "u", "ư", "1", "2", "3"];
+  const quickPhrases = [
+    ["Em yêu trường em", "Em yêu trường em"],
+    ["Chăm ngoan học giỏi", "Chăm ngoan học giỏi"],
+    ["Con mèo nhỏ", "con mèo nhỏ"],
+    ["Nhiều từ lớp 1", "con cá\\nquả cam\\nđi học\\nbông hoa\\nngôi sao\\nquyển vở\\nbàn học"]
+  ];
+  return `<section class="lh"><div class="w">
+  <nav class="crumb" aria-label="Đường dẫn"><a href="/">Trang chủ</a><span aria-hidden="true">/</span><a href="/tien-ich">Tiện ích</a><span aria-hidden="true">/</span><span aria-current="page">Tạo phiếu rèn chữ</span></nav>
+  <div class="ut-top">
+    <div>
+      <h1>Tạo phiếu rèn chữ Tiểu học</h1>
+      <p>Tự động tạo phiếu luyện viết 4 ô ly chuẩn chữ tiểu học Việt Nam (1 chữ cái hoặc cụm từ / nhiều dòng), xem trước trực tiếp và tải file PDF khổ A4 để in ngay.</p>
+    </div>
+    <div class="ut-bact"><a class="b-gh sm" href="/tien-ich">${IC_BACK}<span>Tất cả tiện ích</span></a></div>
+  </div>
+</div></section>
+<section class="w ut-wrap">
+  <div class="lw-grid" id="lwApp">
+    <form class="lw-panel" id="lwForm" onsubmit="return false">
+      <div class="lw-tabs" role="tablist" aria-label="Chế độ luyện chữ">
+        <button type="button" class="lw-tab on" role="tab" aria-selected="true" data-lw-mode="char">1 chữ cái / chữ số</button>
+        <button type="button" class="lw-tab" role="tab" aria-selected="false" data-lw-mode="phrase">Cụm từ / Nhiều dòng</button>
+      </div>
+
+      <div class="lw-sec" id="lwCharBox">
+        <label class="lw-lb" for="lwCharInput">Nhập chữ cái, chữ số hoặc vần cần rèn</label>
+        <input class="lw-in lw-in-big" id="lwCharInput" type="text" value="A" maxlength="8" placeholder="Ví dụ: A, a, ă, g, ch, 5…" autocomplete="off">
+        <div class="lw-chips" aria-label="Chọn nhanh chữ cái">
+          ${quickChars.map((ch) => `<button type="button" class="lw-chip" data-lw-char="${ch}">${ch}</button>`).join("")}
+        </div>
+        <div style="margin-top:12px">
+          <label class="lw-lb" for="lwCols">Số chữ mỗi dòng</label>
+          <select class="lw-sel" id="lwCols">
+            <option value="4">4 chữ / dòng</option>
+            <option value="5" selected>5 chữ / dòng (chuẩn mẫu)</option>
+            <option value="6">6 chữ / dòng</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="lw-sec" id="lwPhraseBox" hidden>
+        <label class="lw-lb" for="lwPhraseInput">Nhập cụm từ hoặc nhiều dòng (mỗi dòng 1 cụm từ)</label>
+        <textarea class="lw-ta" id="lwPhraseInput" rows="4" placeholder="Ví dụ:&#10;Em yêu trường em">Em yêu trường em</textarea>
+        <div class="lw-chips" aria-label="Cụm từ mẫu">
+          ${quickPhrases.map(([label, val]) => `<button type="button" class="lw-chip lw-chip-t" data-lw-phrase="${val}">${label}</button>`).join("")}
+        </div>
+        <div class="lw-row2" style="margin-top:12px">
+          <div>
+            <label class="lw-lb" for="lwPhraseLayout">Cách bố trí dòng</label>
+            <select class="lw-sel" id="lwPhraseLayout">
+              <option value="fill" selected>Lặp kín phiếu (mẫu + tô)</option>
+              <option value="pair">Mỗi dòng 1 mẫu + 1 tô</option>
+              <option value="once">Mỗi cụm từ 1 dòng</option>
+            </select>
+          </div>
+          <div>
+            <label class="lw-lb" for="lwPhraseCols">Số lần mỗi dòng</label>
+            <select class="lw-sel" id="lwPhraseCols">
+              <option value="auto" selected>Tự động theo độ dài</option>
+              <option value="1">1 lần / dòng</option>
+              <option value="2">2 lần / dòng</option>
+              <option value="3">3 lần / dòng</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="lw-sec lw-div">
+        <div class="lw-row2" style="margin-top:10px">
+          <div>
+            <label class="lw-lb" for="lwTitle">Tiêu đề phiếu</label>
+            <input class="lw-in" id="lwTitle" type="text" value="Phiếu Luyện Chữ" maxlength="60" placeholder="Phiếu Luyện Chữ">
+          </div>
+          <div>
+            <label class="lw-lb" for="lwBorder">Viền trang trí</label>
+            <select class="lw-sel" id="lwBorder">
+              <option value="stars" selected>Viền ngôi sao ★</option>
+              <option value="double">Viền khung kẻ đôi</option>
+              <option value="none">Không viền</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="lw-row2" style="margin-top:10px">
+          <div>
+            <label class="lw-lb" for="lwSize">Cỡ chữ ô ly</label>
+            <select class="lw-sel" id="lwSize">
+              <option value="medium" selected>Cỡ vừa (Lớp 1)</option>
+              <option value="small">Cỡ nhỏ (Lớp 2–5)</option>
+            </select>
+          </div>
+          <div>
+            <label class="lw-lb" for="lwTrace">Kiểu nét tô mờ</label>
+            <select class="lw-sel" id="lwTrace">
+              <option value="solid" selected>Nét liền xám mờ</option>
+              <option value="dotted">Nét chấm đứt để tô</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="lw-row2" style="margin-top:10px">
+          <div>
+            <label class="lw-lb" for="lwGridColor">Màu lưới 4 ô ly</label>
+            <select class="lw-sel" id="lwGridColor">
+              <option value="gray" selected>Xám cổ điển (in rõ)</option>
+              <option value="blue">Xanh vở ô ly</option>
+            </select>
+          </div>
+          <div>
+            <label class="lw-lb" for="lwBlankRows">Dòng trống tự viết</label>
+            <select class="lw-sel" id="lwBlankRows">
+              <option value="0" selected>Không có</option>
+              <option value="1">1 dòng trống</option>
+              <option value="2">2 dòng trống</option>
+              <option value="3">3 dòng trống</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="lw-checks">
+          <label class="lw-chk"><input type="checkbox" id="lwShowStudent" checked><span>Hiện dòng Họ tên &amp; Lớp đầu phiếu</span></label>
+          <label class="lw-chk"><input type="checkbox" id="lwSampleFirst" checked><span>Chữ/dòng đầu in đậm mẫu, phần sau tô mờ</span></label>
+        </div>
+      </div>
+
+      <div class="lw-acts">
+        <button type="button" class="b-gold bl lw-dl-btn" id="lwDownloadBtn">${I.dl}<span>Tải file PDF</span></button>
+        <button type="button" class="b-gh bl" id="lwPrintBtn">In trực tiếp</button>
+      </div>
+    </form>
+
+    <div class="lw-stage">
+      <div class="lw-bar">
+        <span class="lw-bar-t">Xem trước phiếu A4 (tỉ lệ thật 210 × 297 mm)</span>
+        <div class="lw-pager" id="lwPager" hidden>
+          <button type="button" class="b-gh sm" id="lwPrevPage" aria-label="Trang trước">‹</button>
+          <span id="lwPageInfo">Trang 1 / 1</span>
+          <button type="button" class="b-gh sm" id="lwNextPage" aria-label="Trang sau">›</button>
+        </div>
+      </div>
+      <div class="lw-paper-wrap">
+        <canvas id="lwCanvas" class="lw-canvas" width="1654" height="2339" aria-label="Bản xem trước phiếu luyện chữ A4"></canvas>
+      </div>
+    </div>
+  </div>
+</section>`;
+}
+
 export async function onRequestGet(context) {
   const moved = await oldHost(context); if (moved) return moved;
   const origin = siteOrigin(context);
@@ -165,9 +331,17 @@ export async function onRequestGet(context) {
       jsonld: [breadcrumbLd(origin, [["Trang chủ", "/"], ["Tiện ích", "/tien-ich"], ["Bảng phụ vẽ hình", "/tien-ich?cong-cu=bang-phu"]])],
     }), 200, 600);
   }
+  if (tool === "luyen-chu") {
+    return html(page({
+      title: `Tạo phiếu rèn chữ Tiểu học (tải PDF 4 ô ly) – Tiện ích | ${BRAND.name}`,
+      desc: `Công cụ tạo phiếu luyện chữ 4 ô ly chuẩn tiểu học miễn phí trên ${BRAND.name}: rèn 1 chữ cái, chữ số hoặc cụm từ nhiều dòng, xem trước trực tiếp và tải file PDF khổ A4 in ngay.`,
+      path: "/tien-ich?cong-cu=luyen-chu", origin, body: writeView(), active: "tools", luyenChu: true,
+      jsonld: [breadcrumbLd(origin, [["Trang chủ", "/"], ["Tiện ích", "/tien-ich"], ["Tạo phiếu rèn chữ", "/tien-ich?cong-cu=luyen-chu"]])],
+    }), 200, 600);
+  }
   return html(page({
-    title: `Tiện ích học Toán – Máy tính khoa học & Bảng phụ vẽ hình | ${BRAND.name}`,
-    desc: `Danh mục tiện ích học Toán 6–12 miễn phí của ${BRAND.name}: máy tính khoa học trực tuyến kiểu fx-580VN X và bảng phụ vẽ hình 2D, 3D độc lập.`,
+    title: `Tiện ích học tập – Máy tính khoa học, Bảng phụ & Phiếu rèn chữ | ${BRAND.name}`,
+    desc: `Danh mục tiện ích miễn phí của ${BRAND.name}: máy tính khoa học trực tuyến kiểu fx-580VN X, bảng phụ vẽ hình 2D/3D và công cụ tạo phiếu rèn chữ 4 ô ly Tiểu học xuất PDF.`,
     path: "/tien-ich", origin, body: hubView(), active: "tools", calc: false,
     jsonld: [breadcrumbLd(origin, [["Trang chủ", "/"], ["Tiện ích", "/tien-ich"]])],
   }), 200, 600);

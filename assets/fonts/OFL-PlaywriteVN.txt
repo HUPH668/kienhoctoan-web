@@ -1,0 +1,6 @@
+Playwrite VN (Playwrite Việt Nam) — TypeTogether
+https://github.com/TypeTogether/Playwrite
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+Full license text is included in OFL-BeVietnamPro.txt in this directory and at:
+https://scripts.sil.org/OFL

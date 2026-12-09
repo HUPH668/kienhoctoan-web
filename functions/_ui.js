@@ -122,7 +122,7 @@ const KATEX_MACROS = JSON.stringify({
   "\\hfill": "", "\\centerdot": "\\cdot", "\\tron": "\\circ", "\\allowdisplaybreaks": "", "\\notag": "", "\\nonumber": "",
 }).replace(/</g, "\\u003c");
 export function page(o) { return bust(page0(o)); }
-function page0({ title, desc, path, origin, body, jsonld, noindex, image, katex, calc, pdf, active }) {
+function page0({ title, desc, path, origin, body, jsonld, noindex, image, katex, calc, pdf, luyenChu, active }) {
   const url = origin + path;
   return `<!doctype html>
 <html lang="vi">
@@ -161,6 +161,7 @@ ${calc ? `<script src="/assets/calc.js" defer></script>
 ${katex ? `<script src="/assets/katex/katex.min.js" defer></script><script src="/assets/katex/auto-render.min.js" defer></script>
 <script>addEventListener("DOMContentLoaded",function(){var t=0,i=setInterval(function(){if(window.renderMathInElement||++t>50){clearInterval(i);var el=document.getElementById("de");if(window.renderMathInElement&&el)renderMathInElement(el,{delimiters:[{left:"$$",right:"$$",display:true},{left:"\\\\[",right:"\\\\]",display:true},{left:"$",right:"$",display:false},{left:"\\\\(",right:"\\\\)",display:false}],macros:${KATEX_MACROS},throwOnError:false,strict:"ignore"});}},60);});</script>` : ""}
 ${pdf ? '<script src="/assets/exam-pdf.js" defer></script>' : ""}
+${luyenChu ? '<script src="/assets/luyen-chu.js" defer></script>' : ""}
 </body>
 </html>`;
 }
