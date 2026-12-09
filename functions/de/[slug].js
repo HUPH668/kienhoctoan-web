@@ -59,7 +59,7 @@ async function paperPage(context, origin, id, slug) {
   if ("/de/" + slug !== path) return Response.redirect(origin + path, 301);
   const info = paperInfo(p), c = p.counts || {}, fg = p.figs || {}, pgs = p.passages || {};
   const items = p.items || [];
-  const PART = { MC: "Câu trắc nghiệm nhiều phương án lựa chọn", TF: "Câu trắc nghiệm đúng sai", SA: "Câu trắc nghiệm trả lời ngắn" };
+  const PART = { MC: "Câu trắc nghiệm nhiều phương án lựa chọn", TF: "Câu trắc nghiệm đúng sai", SA: "Câu trắc nghiệm trả lời ngắn", TL: "Câu tự luận" };
   let out = "", lastT = null, lastGrp = null, part = 0, k = 0;
   for (const q of items) {
     if (q.t !== lastT) {
@@ -75,11 +75,13 @@ async function paperPage(context, origin, id, slug) {
     let opts = "";
     if (q.t === "MC") opts = `<ol class="dq-o mc">${o.map((x, j) => `<li><b>${LETTER[j]}.</b> ${figs(x, fg)}</li>`).join("")}</ol>`;
     else if (q.t === "TF") opts = `<ol class="dq-o tf">${o.map((x, j) => `<li><b>${"abcdef"[j]})</b> ${figs(x, fg)}</li>`).join("")}</ol>`;
-    else opts = `<p class="dq-sa">Đáp số: <span></span></p>`;
+    else if (q.t === "SA") opts = `<p class="dq-sa">Đáp số: <span></span></p>`;
+    else opts = "";
     out += `<li class="dq"><div class="dq-h">Câu ${k}.</div><div class="dq-q">${figs(q.q, fg)}</div>${opts}</li>`;
   }
   if (lastT) out += "</ol>";
-  const parts = [c.MC ? c.MC + " câu trắc nghiệm" : "", c.TF ? c.TF + " câu đúng/sai" : "", c.SA ? c.SA + " câu trả lời ngắn" : ""].filter(Boolean);
+  const parts = [c.MC ? c.MC + " câu trắc nghiệm" : "", c.TF ? c.TF + " câu đúng/sai" : "", c.SA ? c.SA + " câu trả lời ngắn" : "", c.TL ? c.TL + " câu tự luận" : ""].filter(Boolean);
+  const pureEssay = (c.TL || 0) > 0 && !(c.MC || 0) && !(c.TF || 0) && !(c.SA || 0);
   const first = plain(items[0] && items[0].q).slice(0, 90);
   const title = `${info.seo} (có đáp án, tải PDF) | ${BRAND.name}`;
   const desc = `${info.seo}: ${c.n} câu (${parts.join(", ")}), thời gian ${p.minutes} phút. Xem đề và tải file PDF miễn phí, thi thử trực tuyến chấm điểm ngay, có đáp án và lời giải chi tiết. ${first ? "Câu 1: " + first + "…" : ""}`.slice(0, 300);
@@ -90,7 +92,7 @@ async function paperPage(context, origin, id, slug) {
   const kindName = KIND_SHORT[p.kind] || "Đề kiểm tra";
   const dl = [["Khối lớp", `<a href="/de/lop-${p.g}">Toán ${p.g}</a> · ${p.g <= 9 ? "THCS" : "THPT"}`], ["Loại đề", `<a href="${kindPath(p.g, p.kind)}">${esc(kindName)}</a>`],
     info.year ? ["Năm học", esc(info.year.replace(/\s*[-–]\s*/, "–"))] : null, info.school ? ["Đơn vị ra đề", esc(info.school)] : null,
-    ["Số câu", `${c.n} câu (${esc(parts.join(", "))})`], ["Thời gian", `${p.minutes} phút`], ["Hình thức", "Làm trực tuyến, chấm điểm tự động"], p.updated_at ? ["Cập nhật", fmtDate(p.updated_at)] : null].filter(Boolean);
+    ["Số câu", `${c.n} câu (${esc(parts.join(", "))})`], ["Thời gian", `${p.minutes} phút`], ["Hình thức", pureEssay ? "Đề tự luận · Xem đề & tải PDF miễn phí" : "Làm trực tuyến, chấm điểm tự động"], p.updated_at ? ["Cập nhật", fmtDate(p.updated_at)] : null].filter(Boolean);
   const pdfName = (slug.replace(/-[0-9a-f]{12}$/, "") || ("de-toan-" + p.g + "-" + p.id)) + ".pdf";
   const body = `<section class="dh"><div class="w">
   ${crumb([["Trang chủ", "/"], ["Thư viện", "/thu-vien"], ["Toán " + p.g, "/de/lop-" + p.g], [info.school || kindName]])}
@@ -101,8 +103,8 @@ async function paperPage(context, origin, id, slug) {
       <h1>${esc(info.seo)}</h1>
       ${info.orig && info.orig !== info.seo ? `<p class="dh-o">${esc(info.orig)}</p>` : ""}
       <dl class="dh-dl">${dl.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
-      <div class="dh-a"><a class="b-pr bl" href="/?thi=${p.id}">Thi thử đề này</a><button type="button" class="b-gold bl pub-dl" data-pdf-btn data-pdf-name="${esc(pdfName)}" data-pdf-label="Tải đề PDF">${I.dl}<span>Tải đề PDF</span></button><a class="b-gh bl" href="#de">Xem trước đề</a></div>
-      <p class="dh-n">${p.price > 1 ? `Đề đặc biệt: lần thi đầu dùng ${p.price} điểm làm bài; tài khoản mới được tặng điểm, học mỗi ngày được thêm điểm. ` : "Miễn phí với tài khoản học sinh. "}Tải đề PDF miễn phí để in hoặc tự làm; đáp án và lời giải chi tiết hiện sau khi nộp bài.</p>
+      <div class="dh-a">${pureEssay ? `<a class="b-pr bl" href="/?giai=${p.id}">Xem lời giải chi tiết</a>` : `<a class="b-pr bl" href="/?thi=${p.id}">Thi thử đề này</a>`}<button type="button" class="b-gold bl pub-dl" data-pdf-btn data-pdf-name="${esc(pdfName)}" data-pdf-label="Tải đề PDF">${I.dl}<span>Tải đề PDF</span></button><a class="b-gh bl" href="#de">Xem trước đề</a></div>
+      <p class="dh-n">${pureEssay ? "Xem đề và tải file PDF miễn phí. Đăng nhập tài khoản học sinh miễn phí để xem lời giải chi tiết từng câu tự luận." : `${p.price > 1 ? `Đề đặc biệt: lần thi đầu dùng ${p.price} điểm làm bài; tài khoản mới được tặng điểm, học mỗi ngày được thêm điểm. ` : "Miễn phí với tài khoản học sinh. "}Tải đề PDF miễn phí để in hoặc tự làm; đáp án và lời giải chi tiết hiện sau khi nộp bài.`}</p>
     </div>
   </div>
 </div></section>
@@ -113,7 +115,7 @@ async function paperPage(context, origin, id, slug) {
     ${out}
     <div class="lock" role="note">
       <div class="lock-blur" aria-hidden="true"><p>Đáp án: 1.B 2.C 3.A 4.D 5.B 6.A 7.C 8.D 9.A 10.B 11.C 12.A</p><p>Lời giải chi tiết từng câu, các bước biến đổi và lưu ý thường gặp…</p></div>
-      <div class="lock-c"><h2>Đáp án và lời giải chi tiết</h2><p>Thi thử đề này để xem điểm, đáp án đúng và lời giải từng câu.</p><a class="b-pr" href="/?thi=${p.id}">Thi thử &amp; xem lời giải</a></div>
+      <div class="lock-c"><h2>${pureEssay ? "Lời giải chi tiết từng câu tự luận" : "Đáp án và lời giải chi tiết"}</h2><p>${pureEssay ? "Đăng nhập tài khoản học sinh (miễn phí) để xem hướng dẫn giải chi tiết của đề này." : "Thi thử đề này để xem điểm, đáp án đúng và lời giải từng câu."}</p><a class="b-pr" href="${pureEssay ? `/?giai=${p.id}` : `/?thi=${p.id}`}">${pureEssay ? "Đăng nhập & xem lời giải" : "Thi thử & xem lời giải"}</a></div>
     </div>
   </article>
   ${rel.length ? `<section class="sec">${secHead(`Đề Toán ${p.g} cùng loại`, "", [kindPath(p.g, p.kind), "Xem tất cả"])}${bookGrid(rel, "row5")}</section>` : ""}

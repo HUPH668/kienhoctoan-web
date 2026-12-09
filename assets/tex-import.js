@@ -49,6 +49,12 @@
         if (depth === 0) return { val: s.slice(from, i), end: i + 1 };
       }
     }
+    // 4) Không có \choice / \choiceTF / \shortans -> Tự luận (TL)
+    var qEssay = texToHtml(clean);
+    if (qEssay) {
+      return { t: "TL", q: qEssay, o: [], k: "", s: sol, lv: lv, tag: tag, gHint: gFromTag, lHint: lFromTag, hasFig: hasFig, noKey: false, pos: idx };
+    }
+
     return null;
   }
 
@@ -222,13 +228,25 @@
       }
     }
 
+    // 4) Không có \choice / \choiceTF / \shortans -> Tự luận (TL)
+    var qEssay = texToHtml(clean);
+    if (qEssay) {
+      return { t: "TL", q: qEssay, o: [], k: "", s: sol, lv: lv, tag: tag, gHint: gFromTag, lHint: lFromTag, hasFig: hasFig, noKey: false, pos: idx };
+    }
+
     return null;
   }
 
   /* Tự nhận diện Tiêu đề, Khối lớp, Loại đề và Chủ đề hot từ tên file & nội dung */
   function detectMeta(filename, tex, questions) {
     var base = String(filename || "de-thi.tex").replace(/\.tex$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
-    var hay = fold(base + " " + tex.slice(0, 600));
+    var secHead = "";
+    var sm = String(tex || "").slice(0, 800).match(/\\section\*?\s*\{/);
+    if (sm) {
+      var sb = readBrace(tex, sm.index + sm[0].length - 1);
+      if (sb) secHead = sb.val;
+    }
+    var hay = fold(base + " " + secHead);
 
     // Nhận diện loại đề (ưu tiên các chủ đề hot trước)
     var kind = "KHAC";
@@ -280,16 +298,16 @@
     return { title: base, g: g, kind: kind, minutes: minutes, tags: tags };
   }
 
-  /* Phân tích toàn bộ 1 file .tex thành đối tượng đề + danh sách câu hỏi chuẩn Supabase */
+  /* Phân tích toàn bộ 1 file .tex thành đối tượng đề + danh sách câu hỏi chuẩn Supabase (hỗ trợ cả \begin{ex} và \begin{bt} tự luận) */
   function parseTexFile(filename, texText) {
     var tex = String(texText || "");
-    var exRe = /\\begin\{ex\}([\s\S]*?)\\end\{ex\}/g;
+    var exRe = /\\begin\{(ex|bt)\}([\s\S]*?)\\end\{\1\}/g;
     var parsed = [], skipped = 0, figCount = 0, noKeyCount = 0;
     var m, idx = 0;
 
     while ((m = exRe.exec(tex)) !== null) {
       idx++;
-      var q = parseOneEx(m[1], idx);
+      var q = parseOneEx(m[2], idx);
       if (!q) { skipped++; continue; }
       if (q.hasFig) figCount++;
       if (q.noKey) noKeyCount++;
@@ -297,6 +315,14 @@
     }
 
     var meta = detectMeta(filename, tex, parsed);
+    var secM = tex.slice(0, 800).match(/\\section\*?\s*\{/);
+    if (secM) {
+      var sb = readBrace(tex, secM.index + secM[0].length - 1);
+      if (sb && sb.val.trim()) {
+        var cleanSec = sb.val.replace(/\\[a-zA-Z]+\s*\{([^}]*)\}/g, "$1").replace(/\s*--\s*/g, " – ").replace(/\s+/g, " ").trim();
+        if (cleanSec.length >= 6 && cleanSec.length <= 200) meta.title = cleanSec;
+      }
+    }
     var paperId = hashHex12("webtex|" + fold(filename) + "|" + parsed.length);
     var items = parsed.map(function (q, i) {
       var qid = hashHex12(paperId + "|q" + i + "|" + q.q.slice(0, 80));
@@ -322,7 +348,7 @@
       };
     });
 
-    var counts = { MC: 0, TF: 0, SA: 0 };
+    var counts = { MC: 0, TF: 0, SA: 0, TL: 0 };
     items.forEach(function (it) { counts[it.t] = (counts[it.t] || 0) + 1; });
 
     return {

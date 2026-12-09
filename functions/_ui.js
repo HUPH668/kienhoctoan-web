@@ -185,7 +185,7 @@ export function emptyState(h, p, acts) {
 const PER = 24;
 const yearOf = (p) => { const y = paperInfo(p).year; return y ? y.replace(/\s*[-–]\s*/, "–") : ""; };
 const SORTS = [["moi", "Mới nhất"], ["cu", "Cũ nhất"], ["az", "Tên A–Z"], ["za", "Tên Z–A"]];
-const DANG = [["MC", "Trắc nghiệm nhiều phương án"], ["TF", "Đúng / sai"], ["SA", "Trả lời ngắn"]];
+const DANG = [["MC", "Trắc nghiệm nhiều phương án"], ["TF", "Đúng / sai"], ["SA", "Trả lời ngắn"], ["TL", "Tự luận"]];
 export function readFilters(url, fixedG) {
   const sp = url.searchParams, list = (k) => sp.getAll(k).flatMap((v) => v.split(",")).map((v) => v.trim()).filter(Boolean);
   const f = {
@@ -195,7 +195,7 @@ export function readFilters(url, fixedG) {
     loai: list("loai").map((x) => x.toUpperCase()).filter((k) => KIND[k]),
     chu_de: list("chu_de").slice(0, 8),
     nam: list("nam").filter((x) => /^20\d\d–20\d\d$/.test(x.replace("-", "–"))).map((x) => x.replace("-", "–")),
-    dang: list("dang").map((x) => x.toUpperCase()).filter((x) => ["MC", "TF", "SA"].includes(x)),
+    dang: list("dang").map((x) => x.toUpperCase()).filter((x) => ["MC", "TF", "SA", "TL"].includes(x)),
     sx: SORTS.some(([k]) => k === sp.get("sx")) ? sp.get("sx") : "moi",
     trang: Math.max(1, parseInt(sp.get("trang") || "1", 10) || 1),
   };

@@ -706,7 +706,7 @@
             onchange: () => { if (cb.checked) selected.add(p.id); else selected.delete(p.id); drawBulk(); },
           });
           const c = p.counts || {};
-          const parts = [c.MC ? c.MC + " MC" : "", c.TF ? c.TF + " ĐS" : "", c.SA ? c.SA + " TLN" : ""].filter(Boolean).join(" · ");
+          const parts = [c.MC ? c.MC + " MC" : "", c.TF ? c.TF + " ĐS" : "", c.SA ? c.SA + " TLN" : "", c.TL ? c.TL + " TL" : ""].filter(Boolean).join(" · ");
           const missing = p.n_src > 0 && p.n < p.n_src;
           const isLive = p.active && !/^LocCauHoiID/i.test(p.title || "");
           const tagsEl = (p.tags && p.tags.length)
@@ -782,7 +782,7 @@
     const fileIn = h("input", { type: "file", accept: ".tex", multiple: true, style: "display:none" });
     const dropZone = h("div", { class: "pm-drop", role: "button", tabindex: 0 },
       h("b", {}, "Kéo thả 1 hoặc nhiều file đề .tex vào đây (hoặc bấm để chọn file)"),
-      h("span", {}, "Hỗ trợ chuẩn ex_test: \\begin{ex}...\\end{ex}, \\choice, \\choiceTF, \\shortans, \\True, \\loigiai. Tự nhận diện Khối, Loại đề & Chủ đề hot (ĐGNL, Tuyển sinh 6/10, Cấu trúc Sở/Tỉnh…)"),
+      h("span", {}, "Hỗ trợ đầy đủ cả trắc nghiệm (\\begin{ex}: \\choice, \\choiceTF, \\shortans) và tự luận (\\begin{bt}...\\end{bt}, \\loigiai). Tự nhận diện tiêu đề, Khối, Loại đề & Chủ đề hot!"),
       fileIn);
     const listHost = h("div", { class: "pm-queue" });
     const actBar = h("div", { class: "pm-upbar hidden" });
@@ -800,7 +800,8 @@
       const wrap = h("div", {});
       item.items.slice(0, 60).forEach((q, idx) => {
         const keyTxt = q.t === "MC" ? "Đáp án: " + ["A", "B", "C", "D"][q.k]
-          : (q.t === "TF" ? "Đáp án: " + q.k.map((b, i) => "abcd"[i] + ":" + (b ? "Đ" : "S")).join(" ") : "Đáp số: " + q.k);
+          : (q.t === "TF" ? "Đáp án: " + q.k.map((b, i) => "abcd"[i] + ":" + (b ? "Đ" : "S")).join(" ")
+          : (q.t === "SA" ? "Đáp số: " + q.k : "Tự luận"));
         wrap.append(h("div", { class: "prev-q" },
           h("div", { class: "bk-meta" }, h("b", {}, "Câu " + (idx + 1)), h("span", { class: "lvl" }, q.t), h("span", { style: "color:var(--ok);font-weight:700" }, keyTxt), q.hasFig ? h("span", { class: "pill warn" }, "Có TikZ/ảnh") : null),
           h("div", { class: "qmini", html: q.q }),
@@ -904,7 +905,7 @@
         customT.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addItemTag(); } });
 
         const warns = [];
-        if (!item.items.length) warns.push("Không tìm thấy khối \\begin{ex}...\\end{ex} có \\choice / \\choiceTF / \\shortans.");
+        if (!item.items.length) warns.push("Không tìm thấy khối \\begin{ex}...\\end{ex} hay \\begin{bt}...\\end{bt} hợp lệ.");
         if (item.figCount) warns.push(item.figCount + " câu có hình TikZ/ảnh (muốn dựng hình SVG tự động hãy chạy bộ tool máy).");
         if (item.noKeyCount) warns.push(item.noKeyCount + " câu chưa gắn \\True hoặc đáp số.");
         if (item.skipped) warns.push(item.skipped + " khối ex không thuộc dạng MC/ĐS/TLN đã bỏ qua.");
@@ -913,7 +914,7 @@
           h("div", { class: "pm-qhead" },
             h("div", {},
               h("b", {}, (idx + 1) + ". " + item.filename),
-              h("span", { class: "pill ok", style: "margin-left:8px" }, item.items.length + " câu (" + item.counts.MC + " MC · " + item.counts.TF + " ĐS · " + item.counts.SA + " TLN)")),
+              h("span", { class: "pill ok", style: "margin-left:8px" }, item.items.length + " câu (" + [item.counts.MC ? item.counts.MC + " MC" : "", item.counts.TF ? item.counts.TF + " ĐS" : "", item.counts.SA ? item.counts.SA + " TLN" : "", item.counts.TL ? item.counts.TL + " TL" : ""].filter(Boolean).join(" · ") + ")")),
             h("div", { style: "display:flex;gap:6px" },
               h("button", { type: "button", class: "btn ghost sm", disabled: !item.items.length, onclick: () => previewParsed(item) }, "Xem trước"),
               h("button", { type: "button", class: "btn ghost sm", onclick: () => { queue.splice(idx, 1); drawQueue(); } }, "Bỏ"))),

@@ -185,16 +185,53 @@
     else renderLogin();
   });
   const pendingThi = () => { try { return sessionStorage.getItem("kt_thi"); } catch (e) { return null; } };
+  const pendingGiai = () => { try { return sessionStorage.getItem("kt_giai"); } catch (e) { return null; } };
   function pendingNote() {
+    if (pendingGiai()) return h("div", { class: "note info" }, "Đăng nhập (hoặc đăng ký miễn phí) để xem lời giải chi tiết đề tự luận em vừa chọn.");
     return pendingThi() ? h("div", { class: "note info" }, "Đăng nhập (hoặc đăng ký) để bắt đầu thi thử đề em vừa chọn.") : null;
   }
+  async function openPaperSolutions(id) {
+    if (!sess) return renderLogin();
+    try {
+      const d = await api.rpc("paper_solutions", { p_token: sess.token, p_paper_id: id });
+      if (!d || d.error) return KT.toast((d && d.error) || "Không mở được lời giải đề này.", "bad");
+      const wrap = h("div", {});
+      const box = h("div", {},
+        h("h3", {}, d.title || "Lời giải chi tiết"),
+        h("p", { class: "sub" }, "Toán " + d.g + " · " + (d.items || []).length + " câu · Thời gian: " + (d.minutes || 90) + " phút"));
+      (d.items || []).forEach((it, idx) => {
+        wrap.append(h("div", { class: "prev-q" },
+          h("div", { class: "bk-meta" }, h("b", {}, "Câu " + (idx + 1) + "."), h("span", { class: "lvl" }, it.t === "TL" ? "Tự luận" : it.t)),
+          h("div", { class: "qmini", html: it.q || "" }),
+          it.o && it.o.length ? h("ol", { class: "prev-o", type: it.t === "MC" ? "A" : "a" }, it.o.map((o) => h("li", { html: o }))) : null,
+          it.s
+            ? h("div", { style: "margin-top:8px;padding:10px 12px;border-radius:8px;background:var(--surface-2);border-left:3px solid var(--brand)" },
+                h("div", { style: "font-weight:750;color:var(--brand);margin-bottom:4px" }, "Lời giải chi tiết:"),
+                h("div", { html: it.s }))
+            : h("p", { class: "sub", style: "margin:6px 0 0" }, "Câu này chưa có lời giải chi tiết.")));
+      });
+      box.append(wrap);
+      let close;
+      close = KT.modal([box, h("div", { class: "acts" },
+        h("a", { class: "btn ghost", href: "/de/" + id }, "Về trang đề"),
+        h("button", { type: "button", class: "btn", onclick: () => close() }, "Đóng"))], { wide: true });
+      KT.typeset(wrap, d.figs || {});
+    } catch (e) { fail(e); }
+  }
   async function runPending() {
+    const gid = pendingGiai();
+    if (gid && sess) {
+      try { sessionStorage.removeItem("kt_giai"); } catch (e) { }
+      return openPaperSolutions(gid);
+    }
     const id = pendingThi(); if (!id || !sess) return;
     try { sessionStorage.removeItem("kt_thi"); } catch (e) { }
     try {
       const all = await api.rpc("pub_papers", {});
       const p = (all || []).find((x) => x.id === id);
       if (!p) return KT.toast("Không tìm thấy đề này, có thể đề đã được gỡ.", "bad");
+      const c = p.counts || {};
+      if ((c.TL || 0) > 0 && !(c.MC || 0) && !(c.TF || 0) && !(c.SA || 0)) return openPaperSolutions(id);
       startPaper(p);
     } catch (e) { fail(e); }
   }
@@ -2571,14 +2608,15 @@
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
   if (!KT_CONFIG.SUPABASE_URL || /DIEN_/.test(KT_CONFIG.SUPABASE_URL)) app.append(h("div", { class: "wrap empty" }, "Chưa cấu hình máy chủ (assets/config.js)."));
   else {
-    // đến từ trang công khai: /?thi=<mã đề> (thi thử đề), /?dk=1 (đăng ký), /?dn=1 (đăng nhập)
+    // đến từ trang công khai: /?thi=<mã đề> (thi thử đề), /?giai=<mã đề> (xem lời giải tự luận), /?dk=1 (đăng ký), /?dn=1 (đăng nhập)
     const qp = new URLSearchParams(location.search);
     if (/^[0-9a-f]{12}$/.test(qp.get("thi") || "")) { try { sessionStorage.setItem("kt_thi", qp.get("thi")); } catch (e) { } }
-    if (qp.has("thi") || qp.has("dk") || qp.has("dn")) history.replaceState(null, "", location.pathname + location.hash);
+    if (/^[0-9a-f]{12}$/.test(qp.get("giai") || "")) { try { sessionStorage.setItem("kt_giai", qp.get("giai")); } catch (e) { } }
+    if (qp.has("thi") || qp.has("giai") || qp.has("dk") || qp.has("dn")) history.replaceState(null, "", location.pathname + location.hash);
     if (sess) renderHome().then(runPending);
     else if (qp.has("dk")) renderRegister();
     else if (qp.get("dn") === "gv") renderLogin(null, "teacher");
-    else if (qp.has("dn") || pendingThi()) renderLogin();
+    else if (qp.has("dn") || pendingThi() || pendingGiai()) renderLogin();
     else showPortal();
   }
 })();
