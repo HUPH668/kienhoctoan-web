@@ -3,35 +3,35 @@ import { siteOrigin, oldHost, html, breadcrumbLd, BRAND } from "./_lib.js";
 import { page, I } from "./_ui.js";
 
 const IC_CALC = `<svg viewBox="0 0 48 48" aria-hidden="true">
-  <rect x="9" y="5" width="30" height="38" rx="6" fill="#142B4A"/>
-  <rect x="14" y="10" width="20" height="9" rx="2.5" fill="#D5DEC8"/>
-  <path d="M17 15.5h5M28 13.5v4M26 15.5h4" stroke="#142B4A" stroke-width="1.6" stroke-linecap="round"/>
-  <rect x="14" y="23" width="5" height="4" rx="1.2" fill="#EAF1F8"/>
-  <rect x="21.5" y="23" width="5" height="4" rx="1.2" fill="#EAF1F8"/>
-  <rect x="29" y="23" width="5" height="4" rx="1.2" fill="#D6A84F"/>
-  <rect x="14" y="29.5" width="5" height="4" rx="1.2" fill="#EAF1F8"/>
-  <rect x="21.5" y="29.5" width="5" height="4" rx="1.2" fill="#EAF1F8"/>
-  <rect x="29" y="29.5" width="5" height="10.5" rx="1.2" fill="#245B91"/>
-  <rect x="14" y="36" width="12.5" height="4" rx="1.2" fill="#EAF1F8"/>
+  <rect x="9" y="5" width="30" height="38" rx="6" fill="#4527a0"/>
+  <rect x="14" y="10" width="20" height="9" rx="2.5" fill="#d5dec8"/>
+  <path d="M17 15.5h5M28 13.5v4M26 15.5h4" stroke="#2f1a73" stroke-width="1.6" stroke-linecap="round"/>
+  <rect x="14" y="23" width="5" height="4" rx="1.2" fill="#ebe6fb"/>
+  <rect x="21.5" y="23" width="5" height="4" rx="1.2" fill="#ebe6fb"/>
+  <rect x="29" y="23" width="5" height="4" rx="1.2" fill="#ffd23f"/>
+  <rect x="14" y="29.5" width="5" height="4" rx="1.2" fill="#ebe6fb"/>
+  <rect x="21.5" y="29.5" width="5" height="4" rx="1.2" fill="#ebe6fb"/>
+  <rect x="29" y="29.5" width="5" height="10.5" rx="1.2" fill="#6a4be0"/>
+  <rect x="14" y="36" width="12.5" height="4" rx="1.2" fill="#ebe6fb"/>
 </svg>`;
 
 const IC_BOARD = `<svg viewBox="0 0 48 48" aria-hidden="true">
-  <rect x="5" y="8" width="38" height="28" rx="5" fill="#142B4A"/>
+  <rect x="5" y="8" width="38" height="28" rx="5" fill="#4527a0"/>
   <rect x="8.5" y="11.5" width="31" height="21" rx="2.5" fill="#FFFFFF"/>
-  <path d="M14 28L23 15.5L31.5 28Z" fill="#EAF1F8" stroke="#245B91" stroke-width="2" stroke-linejoin="round"/>
-  <circle cx="31.5" cy="19.5" r="4.5" fill="none" stroke="#D6A84F" stroke-width="2"/>
-  <circle cx="23" cy="15.5" r="2" fill="#142B4A"/>
-  <circle cx="14" cy="28" r="2" fill="#142B4A"/>
-  <circle cx="31.5" cy="28" r="2" fill="#142B4A"/>
-  <path d="M18 39h12M24 36v3" stroke="#142B4A" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M14 28L23 15.5L31.5 28Z" fill="#ebe6fb" stroke="#5b3fd0" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="31.5" cy="19.5" r="4.5" fill="none" stroke="#f4bd00" stroke-width="2.2"/>
+  <circle cx="23" cy="15.5" r="2" fill="#2f1a73"/>
+  <circle cx="14" cy="28" r="2" fill="#2f1a73"/>
+  <circle cx="31.5" cy="28" r="2" fill="#2f1a73"/>
+  <path d="M18 39h12M24 36v3" stroke="#4527a0" stroke-width="2.4" stroke-linecap="round"/>
 </svg>`;
 
 const IC_MORE = `<svg viewBox="0 0 48 48" aria-hidden="true">
-  <rect x="8" y="8" width="13" height="13" rx="3.5" fill="#EAF1F8" stroke="#245B91" stroke-width="1.8"/>
-  <rect x="27" y="8" width="13" height="13" rx="3.5" fill="#F8F0DE" stroke="#B88A33" stroke-width="1.8"/>
-  <rect x="8" y="27" width="13" height="13" rx="3.5" fill="#F8F0DE" stroke="#B88A33" stroke-width="1.8"/>
-  <rect x="27" y="27" width="13" height="13" rx="3.5" fill="none" stroke="#8A93A3" stroke-width="1.8" stroke-dasharray="3 2.5"/>
-  <path d="M33.5 30.5v6M30.5 33.5h6" stroke="#8A93A3" stroke-width="1.8" stroke-linecap="round"/>
+  <rect x="8" y="8" width="13" height="13" rx="3.5" fill="#ebe6fb" stroke="#5b3fd0" stroke-width="1.8"/>
+  <rect x="27" y="8" width="13" height="13" rx="3.5" fill="#fff5cc" stroke="#f4bd00" stroke-width="1.8"/>
+  <rect x="8" y="27" width="13" height="13" rx="3.5" fill="#fff5cc" stroke="#f4bd00" stroke-width="1.8"/>
+  <rect x="27" y="27" width="13" height="13" rx="3.5" fill="none" stroke="#8d87aa" stroke-width="1.8" stroke-dasharray="3 2.5"/>
+  <path d="M33.5 30.5v6M30.5 33.5h6" stroke="#8d87aa" stroke-width="1.8" stroke-linecap="round"/>
 </svg>`;
 
 const IC_BACK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;

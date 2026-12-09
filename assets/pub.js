@@ -12,6 +12,30 @@
     document.body.classList.toggle("nav-open", on); mb.setAttribute("aria-expanded", String(on));
   });
 
+  /* ---- thanh đầu trang đổ bóng khi cuộn + hiện dần thẻ mượt ---- */
+  var hd = $(".hd");
+  if (hd) {
+    var onScroll = function () { hd.classList.toggle("scrolled", window.scrollY > 8); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduceMotion && "IntersectionObserver" in window) {
+    var targets = $$(".bk, .ut-tile, .bn-wrap");
+    if (targets.length) {
+      var io = new IntersectionObserver(function (entries) {
+        var idx = 0;
+        entries.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          en.target.style.setProperty("--rv-d", Math.min(idx++ * 45, 240) + "ms");
+          en.target.classList.add("pub-rv-in");
+          io.unobserve(en.target);
+        });
+      }, { rootMargin: "0px 0px -24px 0px", threshold: 0.04 });
+      targets.forEach(function (el) { el.classList.add("pub-rv"); io.observe(el); });
+    }
+  }
+
   /* ---- menu thả xuống "Đề thi" ---- */
   $$(".nv").forEach(function (dd) {
     var b = $(".nv-b", dd);

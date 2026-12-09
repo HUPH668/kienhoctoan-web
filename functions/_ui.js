@@ -3,7 +3,7 @@
 import { BRAND, GRADES, KIND, KIND_ORDER, esc, paperInfo, paperPath, fold, fmtDate, byNewest, html, bust } from "./_lib.js";
 
 /* ---------------- biểu tượng ---------------- */
-export const LOGO = `<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="#142B4A"/><path d="M7 22.5l4.2-2.6 5.6 10.6L27.6 9H34" fill="none" stroke="#D6A84F" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+export const LOGO = `<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="ktg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a4be0"/><stop offset=".55" stop-color="#4527a0"/><stop offset="1" stop-color="#2f1a73"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#ktg)"/><path d="M7 22.5l4.2-2.6 5.6 10.6L27.6 9H34" fill="none" stroke="#ffd23f" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const MARK = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 22.5l4.2-2.6 5.6 10.6L27.6 9H34" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export const I = {
   search: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
@@ -133,7 +133,7 @@ ${noindex ? '<meta name="robots" content="noindex,follow">' : ""}
 <meta property="og:image" content="${esc(origin + (image || "/assets/og.png"))}">
 <meta property="og:locale" content="vi_VN">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#142B4A">
+<meta name="theme-color" content="#4527a0">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/bevietnampro-700.woff" as="font" type="font/woff" crossorigin>
@@ -160,7 +160,7 @@ export function notFound(origin) {
     body: `<div class="w">${emptyState("Không tìm thấy trang này", "Đề có thể đã được đổi tên hoặc gỡ xuống. Em tìm lại trong thư viện nhé.", `<a class="b-pr" href="/thu-vien">Mở thư viện</a>`)}</div>` }), 404, 60);
 }
 export function emptyState(h, p, acts) {
-  return `<div class="es"><svg viewBox="0 0 160 110" aria-hidden="true"><path d="M14 96H146" stroke="#C9D2DE" stroke-width="3" stroke-linecap="round"/><rect x="30" y="38" width="18" height="58" rx="2" fill="#E5E9EF"/><rect x="52" y="28" width="16" height="68" rx="2" fill="#D9E4EF"/><rect x="72" y="46" width="20" height="50" rx="2" fill="#F1E6CF" transform="rotate(-12 82 96)"/><circle cx="118" cy="52" r="16" fill="none" stroke="#245B91" stroke-width="4"/><path d="M129 64l12 12" stroke="#245B91" stroke-width="5" stroke-linecap="round"/></svg><h2>${h}</h2><p>${p}</p>${acts ? `<div class="es-a">${acts}</div>` : ""}</div>`;
+  return `<div class="es"><svg viewBox="0 0 160 110" aria-hidden="true"><path d="M14 96H146" stroke="#cfc9e3" stroke-width="3" stroke-linecap="round"/><rect x="30" y="38" width="18" height="58" rx="3" fill="#e4e0f0"/><rect x="52" y="28" width="16" height="68" rx="3" fill="#dcd3fa"/><rect x="72" y="46" width="20" height="50" rx="3" fill="#fff5cc" transform="rotate(-12 82 96)"/><circle cx="118" cy="52" r="16" fill="none" stroke="#4527a0" stroke-width="4"/><path d="M129 64l12 12" stroke="#4527a0" stroke-width="5" stroke-linecap="round"/></svg><h2>${h}</h2><p>${p}</p>${acts ? `<div class="es-a">${acts}</div>` : ""}</div>`;
 }
 
 /* ---------------- thư viện: lọc, sắp xếp, phân trang (chạy trên máy chủ, dữ liệu thật) ---------------- */
