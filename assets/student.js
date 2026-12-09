@@ -157,10 +157,18 @@
   }
   function authKey(e) { if (e.key === "Escape") authClose(); }
   function authOpen(node) {
-    const keep = authOv && document.activeElement;
-    if (authOv) { authOv.remove(); authOv = null; }
-    if (!keep) authBack = document.activeElement;
-    const dlg = h("div", { class: "auth-dlg", role: "dialog", "aria-modal": "true", "aria-label": "Tài khoản học sinh" },
+    if (authOv) {
+      const dlg = authOv.querySelector(".auth-dlg");
+      const closeBtn = dlg && dlg.querySelector(".auth-x");
+      if (dlg && closeBtn) {
+        dlg.innerHTML = "";
+        dlg.append(closeBtn, node);
+        return;
+      }
+      authOv.remove(); authOv = null;
+    }
+    authBack = document.activeElement;
+    const dlg = h("div", { class: "auth-dlg", role: "dialog", "aria-modal": "true", "aria-label": "Đăng nhập tài khoản" },
       h("button", { type: "button", class: "auth-x", "aria-label": "Đóng", onclick: authClose }, "×"), node);
     authOv = h("div", { class: "auth-ov", onmousedown: (e) => { if (e.target === authOv) authClose(); } }, dlg);
     document.body.append(authOv); document.body.classList.add("auth-open");
@@ -172,7 +180,9 @@
     const a = e.target.closest && e.target.closest("a[data-auth]");
     if (!a || sess || e.ctrlKey || e.metaKey || e.shiftKey) return;
     e.preventDefault();
-    if (a.dataset.auth === "dk") renderRegister(); else renderLogin();
+    if (a.dataset.auth === "dk") renderRegister();
+    else if (a.dataset.auth === "gv") renderLogin(null, "teacher");
+    else renderLogin();
   });
   const pendingThi = () => { try { return sessionStorage.getItem("kt_thi"); } catch (e) { return null; } };
   function pendingNote() {
@@ -189,9 +199,32 @@
     } catch (e) { fail(e); }
   }
 
-  /* ---------------- đăng nhập ---------------- */
-  function renderLogin(msg) {
+  /* ---------------- đăng nhập (Học sinh & Giáo viên trong cùng một cửa sổ) ---------------- */
+  function renderLogin(msg, role) {
     showPortal();
+    const isTeacher = role === "teacher";
+    const tabs = h("div", { class: "roles", role: "tablist", "aria-label": "Chọn vai trò" },
+      h("button", { type: "button", class: isTeacher ? "" : "on", role: "tab", "aria-selected": String(!isTeacher), onclick: () => { if (isTeacher) renderLogin(); } }, "Học sinh"),
+      h("button", { type: "button", class: isTeacher ? "on" : "", role: "tab", "aria-selected": String(isTeacher), onclick: () => { if (!isTeacher) renderLogin(null, "teacher"); } }, "Giáo viên"));
+    if (isTeacher) {
+      const em = h("input", { id: "tEm", type: "email", autocomplete: "username", placeholder: "VD: giaovien@truong.edu.vn", required: true });
+      const pw = h("input", { id: "tPw", type: "password", autocomplete: "current-password", placeholder: "Nhập mật khẩu", required: true });
+      const err = h("div", { class: "note bad" + (msg ? "" : " hidden") }, msg || "");
+      const btn = h("button", { class: "btn", type: "submit" }, "Đăng nhập");
+      const form = h("form", { class: "login panel", onsubmit: async (e) => {
+        e.preventDefault(); btn.disabled = true; err.classList.add("hidden");
+        try { await api.login(em.value.trim(), pw.value); location.href = "giaovien.html"; return; }
+        catch (ex) { err.textContent = /invalid/i.test(ex.message) ? "Sai email hoặc mật khẩu." : ex.message; err.classList.remove("hidden"); }
+        btn.disabled = false;
+      } },
+        h("h1", {}, "Đăng nhập"), tabs,
+        h("p", { class: "sub" }, "Đăng nhập bằng email và mật khẩu tài khoản giáo viên."),
+        h("label", { for: "tEm" }, "Email"), em, h("label", { for: "tPw" }, "Mật khẩu"), pw, err, btn,
+        h("p", { class: "reg-link" }, "Giáo viên mới? ", h("button", { type: "button", class: "linkbtn", onclick: () => renderTeacherSignup() }, "Tạo tài khoản giáo viên")));
+      authOpen(form);
+      em.focus({ preventScroll: true });
+      return;
+    }
     const code = h("input", { id: "code", autocomplete: "username", placeholder: "VD: 000012", autocapitalize: "characters", inputmode: "numeric", required: true });
     const pin = h("input", { id: "pin", type: "password", inputmode: "numeric", autocomplete: "current-password", placeholder: "6 chữ số", required: true });
     const err = h("div", { class: "note bad" + (msg ? "" : " hidden") }, msg || "");
@@ -209,16 +242,54 @@
       } catch (ex) { err.textContent = ex.message; err.classList.remove("hidden"); }
       btn.disabled = false;
     } },
-      h("h1", {}, "Đăng nhập"), pendingNote(),
-      h("div", { class: "roles", role: "tablist", "aria-label": "Chọn vai trò" },
-        h("button", { type: "button", class: "on", role: "tab", "aria-selected": "true" }, "Học sinh"),
-        h("a", { href: "giaovien.html", role: "tab", "aria-selected": "false" }, "Giáo viên")),
+      h("h1", {}, "Đăng nhập"), pendingNote(), tabs,
       h("p", { class: "sub" }, "Nhập số báo danh (6 chữ số) và mã PIN thầy cô phát cho em."),
       h("label", { for: "code" }, "Số báo danh"), code, h("label", { for: "pin" }, "Mã PIN"), pin, err, btn,
       h("p", { class: "reg-link" }, "Chưa có tài khoản? ", h("button", { type: "button", class: "linkbtn", onclick: () => renderRegister() }, "Đăng ký")));
     const saved = store.get("kt_reg_code", null); if (saved && !code.value) code.value = saved;
     authOpen(form);
     (code.value ? pin : code).focus({ preventScroll: true });
+  }
+
+  /* ---------------- tạo tài khoản giáo viên (trong cùng cửa sổ) ---------------- */
+  function renderTeacherSignup() {
+    showPortal();
+    const f = (id, type, ac, ph) => h("input", { id, type, autocomplete: ac, placeholder: ph || "", required: true });
+    const nm = f("tsu_nm", "text", "name", "Ví dụ: Nguyễn Thị Lan"), tt = f("tsu_tt", "text", "off", "Ví dụ: Cô Lan");
+    const ph = h("input", { id: "tsu_ph", type: "tel", autocomplete: "tel", placeholder: "Để thầy Hùng liên hệ khi duyệt" });
+    const em = f("tsu_em", "email", "username", "VD: giaovien@truong.edu.vn");
+    const pw = f("tsu_pw", "password", "new-password", "Ít nhất 8 kí tự"), pw2 = f("tsu_pw2", "password", "new-password", "Nhập lại mật khẩu");
+    const cen = h("select", { id: "tsu_cen" }, h("option", { value: "1" }, "KIẾN HỌC TOÁN"));
+    const cenRow = h("div", { class: "hidden" }, h("label", { for: "tsu_cen" }, "Trung tâm thầy cô dạy"), cen);
+    api.rpc("centers_list", {}).then((l) => { if (Array.isArray(l) && l.length > 1) { cen.innerHTML = ""; l.forEach((c) => cen.append(h("option", { value: c.id }, c.name))); cenRow.classList.remove("hidden"); } }).catch(() => { });
+    const err = h("div", { class: "note bad hidden" }), btn = h("button", { class: "btn", type: "submit" }, "Gửi đăng kí");
+    const form = h("form", { class: "login panel", onsubmit: async (e) => {
+      e.preventDefault(); err.classList.add("hidden");
+      const bad = (m) => { err.textContent = m; err.classList.remove("hidden"); };
+      if (nm.value.trim().split(/\s+/).length < 2) return bad("Nhập đầy đủ họ và tên.");
+      if (pw.value.length < 8) return bad("Mật khẩu cần ít nhất 8 kí tự.");
+      if (pw.value !== pw2.value) return bad("Hai lần nhập mật khẩu chưa giống nhau.");
+      btn.disabled = true;
+      try {
+        const ok = await api.signup(em.value.trim(), pw.value, { full_name: nm.value.trim(), title: tt.value.trim(), phone: ph.value.trim(), center: cen.value });
+        if (ok) { location.href = "giaovien.html"; return; }
+        authOpen(h("div", { class: "login panel" }, h("h1", {}, "Kiểm tra hộp thư"),
+          h("p", {}, "Hệ thống vừa gửi thư xác nhận tới ", h("b", {}, em.value.trim()), ". Mở thư và bấm vào đường link xác nhận, sau đó quay lại đây đăng nhập."),
+          h("p", { class: "sub" }, "Sau khi đăng nhập, tài khoản cần " + (cen.value === "1" ? "thầy Hùng" : "chủ trung tâm") + " duyệt thì mới dùng được."),
+          h("button", { class: "btn", type: "button", onclick: () => renderLogin(null, "teacher") }, "Về trang đăng nhập")));
+        return;
+      } catch (ex) {
+        bad(/already|registered|exists/i.test(ex.message) ? "Email này đã có tài khoản. Hãy đăng nhập." : /signup.*disabled|not allowed/i.test(ex.message) ? "Hệ thống chưa mở tạo tài khoản. Liên hệ thầy Hùng để được cấp tài khoản." : ex.message);
+      }
+      btn.disabled = false;
+    } }, h("h1", {}, "Tạo tài khoản giáo viên"),
+      h("p", { class: "sub" }, "Tài khoản mới cần chủ trung tâm duyệt. Sau khi được duyệt, thầy cô quản lí lớp và học sinh của trung tâm mình."),
+      cenRow, h("label", { for: "tsu_nm" }, "Họ và tên"), nm, h("label", { for: "tsu_tt" }, "Học sinh gọi thầy cô là"), tt,
+      h("label", { for: "tsu_ph" }, "Số điện thoại"), ph, h("label", { for: "tsu_em" }, "Email"), em,
+      h("div", { class: "two" }, h("div", {}, h("label", { for: "tsu_pw" }, "Mật khẩu"), pw), h("div", {}, h("label", { for: "tsu_pw2" }, "Nhập lại mật khẩu"), pw2)), err, btn,
+      h("p", { class: "reg-link" }, "Đã có tài khoản? ", h("button", { type: "button", class: "linkbtn", onclick: () => renderLogin(null, "teacher") }, "Đăng nhập")));
+    authOpen(form);
+    nm.focus({ preventScroll: true });
   }
 
   /* ---------------- đăng ký tự học online (dùng ngay) ---------------- */
@@ -2506,6 +2577,7 @@
     if (qp.has("thi") || qp.has("dk") || qp.has("dn")) history.replaceState(null, "", location.pathname + location.hash);
     if (sess) renderHome().then(runPending);
     else if (qp.has("dk")) renderRegister();
+    else if (qp.get("dn") === "gv") renderLogin(null, "teacher");
     else if (qp.has("dn") || pendingThi()) renderLogin();
     else showPortal();
   }

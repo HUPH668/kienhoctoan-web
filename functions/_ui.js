@@ -101,7 +101,7 @@ export function siteFooter() {
   <div class="ft-b"><a class="hd-logo" href="/">${LOGO}<span><b>${esc(BRAND.name)}</b><small>${esc(BRAND.teacher)}</small></span></a>
   <p>Thư viện đề thi, đề kiểm tra Toán 6–12 có đáp án và lời giải. Xem đề miễn phí; đăng ký để thi thử trực tuyến, chấm điểm ngay và luyện lại phần còn yếu.</p></div>
   <nav aria-label="Danh mục"><b>Danh mục</b>${GRADES.map((g) => `<a href="/de/lop-${g}">Đề thi Toán ${g}</a>`).join("")}<a href="/thu-vien?loai=TNTHPT">Thi thử tốt nghiệp THPT</a></nav>
-  <nav aria-label="Hướng dẫn"><b>Hướng dẫn</b><a href="/thu-vien">Tìm và lọc đề</a><a href="/?dk=1" data-auth="dk">Tạo tài khoản học sinh</a><a href="/?dn=1" data-auth="dn">Học sinh đăng nhập</a><a href="/giaovien.html">Giáo viên đăng nhập</a></nav>
+  <nav aria-label="Hướng dẫn"><b>Hướng dẫn</b><a href="/thu-vien">Tìm và lọc đề</a><a href="/?dk=1" data-auth="dk">Tạo tài khoản học sinh</a><a href="/?dn=1" data-auth="dn">Học sinh đăng nhập</a><a href="/?dn=gv" data-auth="gv">Giáo viên đăng nhập</a></nav>
   <div class="ft-c"><b>Liên hệ</b><p>${esc(BRAND.teacher)}<br><a href="tel:${BRAND.phone}">${BRAND.phone.replace(/(\d{4})(\d{3})(\d{3})/, "$1 $2 $3")}</a></p><p class="ft-n">Đề thi trên trang thuộc về các trường ra đề; Kiến Học Toán biên soạn lại để học sinh luyện tập.</p></div>
 </div><div class="w ft-bt">© ${new Date().getUTCFullYear()} ${esc(BRAND.name)} · kienhoctoan.vn</div></footer>`;
 }
