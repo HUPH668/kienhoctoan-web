@@ -1268,7 +1268,7 @@
   }
 
   /* ---------- khung máy tính ---------- */
-  let el = null, lcd = null, ind = null, hintEl = null, openBtns = [];
+  let el = null, lcd = null, ind = null, hintEl = null, openBtns = [], inline = false;
   function draw() {
     if (!el) return;
     const kind = app.mode;
@@ -1313,7 +1313,7 @@
     act(a);
   }
   function act(a) {
-    if (a === "OFF") return close();
+    if (a === "OFF") return inline ? act("ON") : close();
     if (a === "MENU") { app.menu = app.menu && app.menu.home ? null : { home: true }; return draw(); }
     if (a === "SETUP") { setupMenu(); return draw(); }
     if (a === "ON") { app.menu = null; S.sto = false; const M = app.mods[app.mode]; if (M && M.key) M.key("AC"); return draw(); }
@@ -1329,10 +1329,17 @@
     app.mods[app.mode].key(a);
     draw();
   }
-  function build() {
-    el = $("div", "khc"); el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Máy tính cầm tay"); el.tabIndex = -1;
-    const bar = $("div", "khc-bar", $("span", "khc-grip", "Máy tính cầm tay"));
-    const x = $("button", "khc-x", "Đóng"); x.type = "button"; x.setAttribute("aria-label", "Đóng máy tính"); x.addEventListener("click", close); bar.append(x);
+  function build(host) {
+    inline = !!host;
+    el = $("div", "khc" + (inline ? " khc-inline show" : ""));
+    el.setAttribute("role", inline ? "region" : "dialog");
+    el.setAttribute("aria-label", inline ? "Máy tính khoa học" : "Máy tính cầm tay");
+    el.tabIndex = inline ? 0 : -1;
+    let bar = null;
+    if (!inline) {
+      bar = $("div", "khc-bar", $("span", "khc-grip", "Máy tính cầm tay"));
+      const x = $("button", "khc-x", "Đóng"); x.type = "button"; x.setAttribute("aria-label", "Đóng máy tính"); x.addEventListener("click", close); bar.append(x);
+    }
     ind = $("div", "khc-ind"); lcd = $("div", "khc-lcd"); hintEl = $("div", "khc-hint");
     const screen = $("div", "khc-screen", ind, lcd, hintEl);
     const mkKey = (k, cls) => {
@@ -1366,7 +1373,8 @@
     const fn = $("div", "khc-fn", KEYS_FN.map((k) => mkKey(k)));
     const nm = $("div", "khc-num", KEYS_NUM.map((k) => mkKey(k)));
     const body = $("div", "khc-body", $("div", "khc-brand", $("b", "", "Kiến Học"), $("span", "", "máy tính khoa học")), screen, head, fn, nm);
-    el.append(bar, body);
+    if (bar) el.append(bar);
+    el.append(body);
     // bàn phím máy tính
     const KB = { "0": "d0", "1": "d1", "2": "d2", "3": "d3", "4": "d4", "5": "d5", "6": "d6", "7": "d7", "8": "d8", "9": "d9", ".": "dot", ",": "comma",
       "+": "add", "-": "sub", "*": "mul", "/": "div", "^": "powx", "(": "lp", ")": "rp", "!": "fact", "%": "pct", "x": "vx", "y": "vy",
@@ -1375,24 +1383,36 @@
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const a = KB[e.key]; if (!a) return;
       e.preventDefault(); e.stopPropagation(); S.shift = S.alpha = false;
-      if (a === "AC" && e.key === "Escape" && app.mode === "comp" && comp.ed.empty() && !app.menu) return close();
+      if (a === "AC" && e.key === "Escape" && app.mode === "comp" && comp.ed.empty() && !app.menu) return inline ? null : close();
       act(a);
     });
-    // kéo thả trên máy tính bàn
-    let drag = null;
-    bar.addEventListener("pointerdown", (e) => {
-      if (e.target.closest("button") || window.innerWidth < 640) return;
-      const r = el.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top }; bar.setPointerCapture(e.pointerId);
-    });
-    bar.addEventListener("pointermove", (e) => {
-      if (!drag) return;
-      const x = Math.max(4, Math.min(window.innerWidth - el.offsetWidth - 4, e.clientX - drag.dx)), y = Math.max(4, Math.min(window.innerHeight - 60, e.clientY - drag.dy));
-      el.style.left = x + "px"; el.style.top = y + "px"; el.style.right = "auto"; el.style.bottom = "auto"; S.pos = { x, y };
-    });
-    bar.addEventListener("pointerup", () => { if (drag) { drag = null; persist(); } });
-    document.body.append(el);
-    if (S.pos && window.innerWidth >= 640) { el.style.left = Math.min(S.pos.x, window.innerWidth - 380) + "px"; el.style.top = Math.min(S.pos.y, window.innerHeight - 200) + "px"; el.style.right = "auto"; el.style.bottom = "auto"; }
+    if (inline) {
+      host.innerHTML = "";
+      host.append(el);
+    } else {
+      // kéo thả trên máy tính bàn
+      let drag = null;
+      bar.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button") || window.innerWidth < 640) return;
+        const r = el.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top }; bar.setPointerCapture(e.pointerId);
+      });
+      bar.addEventListener("pointermove", (e) => {
+        if (!drag) return;
+        const x = Math.max(4, Math.min(window.innerWidth - el.offsetWidth - 4, e.clientX - drag.dx)), y = Math.max(4, Math.min(window.innerHeight - 60, e.clientY - drag.dy));
+        el.style.left = x + "px"; el.style.top = y + "px"; el.style.right = "auto"; el.style.bottom = "auto"; S.pos = { x, y };
+      });
+      bar.addEventListener("pointerup", () => { if (drag) { drag = null; persist(); } });
+      document.body.append(el);
+      if (S.pos && window.innerWidth >= 640) { el.style.left = Math.min(S.pos.x, window.innerWidth - 380) + "px"; el.style.top = Math.min(S.pos.y, window.innerHeight - 200) + "px"; el.style.right = "auto"; el.style.bottom = "auto"; }
+    }
     if (S.last && S.last !== "comp" && S.last !== "table") { app.mode = "comp"; } else app.mode = S.last || "comp";
+  }
+  function mount(host) {
+    if (!host) return;
+    if (el && el.parentNode) el.remove();
+    build(host);
+    el.hidden = false;
+    draw();
   }
   function open() {
     if (!el) build();
@@ -1413,5 +1433,5 @@
     openBtns = openBtns.filter((x) => x.isConnected); openBtns.push(b);
     return b;
   }
-  root.KHCalc = { open, close, toggle: () => (isOpen() ? close() : open()), button, isOpen, _act: (a) => { act(a); }, _state: S };
+  root.KHCalc = { open, close, mount, toggle: () => (isOpen() ? close() : open()), button, isOpen, _act: (a) => { act(a); }, _state: S };
 })(typeof window !== "undefined" ? window : globalThis);

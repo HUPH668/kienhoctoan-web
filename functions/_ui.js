@@ -84,7 +84,7 @@ export function siteHeader(active) {
     <a href="/thu-vien"${cur("lib")}>Thư viện</a>
     <div class="nv"><button type="button" class="nv-b" aria-expanded="false" aria-controls="ddDe"${typeof active === "number" ? ' data-on="1"' : ""}>Đề thi ${I.down}</button>
       <div class="nv-m" id="ddDe"><div class="nv-g">${grades}</div><a class="nv-x" href="/thu-vien?loai=TNTHPT">Thi thử tốt nghiệp THPT</a><a class="nv-x" href="/thu-vien">Toàn bộ thư viện</a></div></div>
-    <a href="/giaovien.html">Giáo viên</a>
+    <a href="/tien-ich"${cur("tools")}>Tiện ích</a>
   </nav>
   <form class="hd-s" action="/thu-vien" method="get" role="search" data-suggest><label class="sr" for="hdq">Tìm tài liệu</label>${I.search}<input id="hdq" name="q" type="search" placeholder="Tìm đề, tên trường…" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"></form>
   <div class="hd-acc"><a class="b-gh" href="/?dn=1" data-auth="dn">${I.user}<span>Đăng nhập</span></a><a class="b-pr sm" href="/?dk=1" data-auth="dk">Đăng ký</a></div>
@@ -114,7 +114,7 @@ const KATEX_MACROS = JSON.stringify({
   "\\hfill": "", "\\centerdot": "\\cdot", "\\tron": "\\circ", "\\allowdisplaybreaks": "", "\\notag": "", "\\nonumber": "",
 }).replace(/</g, "\\u003c");
 export function page(o) { return bust(page0(o)); }
-function page0({ title, desc, path, origin, body, jsonld, noindex, image, katex, active }) {
+function page0({ title, desc, path, origin, body, jsonld, noindex, image, katex, calc, active }) {
   const url = origin + path;
   return `<!doctype html>
 <html lang="vi">
@@ -148,6 +148,8 @@ ${siteHeader(active)}
 <main id="main">${body}</main>
 ${siteFooter()}
 <script src="/assets/pub.js" defer></script>
+${calc ? `<script src="/assets/calc.js" defer></script>
+<script>addEventListener("DOMContentLoaded",function(){var m=document.getElementById("khcMount");if(window.KHCalc&&m)window.KHCalc.mount(m);});</script>` : ""}
 ${katex ? `<script src="/assets/katex/katex.min.js" defer></script><script src="/assets/katex/auto-render.min.js" defer></script>
 <script>addEventListener("DOMContentLoaded",function(){var t=0,i=setInterval(function(){if(window.renderMathInElement||++t>50){clearInterval(i);var el=document.getElementById("de");if(window.renderMathInElement&&el)renderMathInElement(el,{delimiters:[{left:"$$",right:"$$",display:true},{left:"\\\\[",right:"\\\\]",display:true},{left:"$",right:"$",display:false},{left:"\\\\(",right:"\\\\)",display:false}],macros:${KATEX_MACROS},throwOnError:false,strict:"ignore"});}},60);});</script>` : ""}
 </body>
