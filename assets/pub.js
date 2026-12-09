@@ -110,4 +110,29 @@
     wrap.addEventListener("focusout", reset);
     reset();
   });
+
+  /* ---- ghi nhận lượt xem web thật (bỏ qua localhost và bot) ---- */
+  (function () {
+    try {
+      var h = location.hostname;
+      if (h === "localhost" || h === "127.0.0.1" || navigator.webdriver) return;
+      var path = location.pathname + (location.pathname === "/tien-ich" && location.search ? location.search : "");
+      if (path.length > 160) path = location.pathname.slice(0, 160);
+      var key = "kt_pv_" + path, now = Date.now(), last = +sessionStorage.getItem(key) || 0;
+      if (now - last < 15000) return;
+      sessionStorage.setItem(key, String(now));
+      var vid = localStorage.getItem("kt_vid");
+      if (!vid || vid.length < 8) {
+        vid = "v" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+        localStorage.setItem("kt_vid", vid);
+      }
+      var label = (document.title || "").split(/[–|]/)[0].trim().slice(0, 120);
+      var payload = JSON.stringify({ path: path, label: label, vid: vid });
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon("/api/luot-xem", new Blob([payload], { type: "application/json" }));
+      } else {
+        fetch("/api/luot-xem", { method: "POST", headers: { "Content-Type": "application/json" }, body: payload, keepalive: true }).catch(function () { });
+      }
+    } catch (e) { }
+  })();
 })();

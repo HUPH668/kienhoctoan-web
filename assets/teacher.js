@@ -7,7 +7,7 @@
   KT.initTheme(document.getElementById("themeBtn"));
   const T = (fn, args) => api.rpc(fn, args || {}, true);
   const figCache = {};
-  let ov = null, tab = store.get("kt_t_tab", "monitor"), poll = null, curAsg = null, curClass = store.get("kt_t_class", null);
+  let ov = null, tab = store.get("kt_t_tab_v2", null), dashDays = 14, poll = null, curAsg = null, curClass = store.get("kt_t_class", null);
 
   function fail(e) {
     if (e.auth) { renderLogin(e.message); return; }
@@ -24,7 +24,7 @@
 
   /* ---------------- đăng nhập ---------------- */
   function renderLogin(msg) {
-    stopPoll(); setWho(); app.innerHTML = ""; document.body.classList.remove("bd-teach");
+    stopPoll(); setWho(); app.innerHTML = ""; document.body.classList.remove("bd-teach", "adm-mode", "adm-nav-open");
     const em = h("input", { id: "em", type: "email", autocomplete: "username", placeholder: "VD: giaovien@truong.edu.vn", required: true });
     const pw = h("input", { id: "pw", type: "password", autocomplete: "current-password", placeholder: "Nhập mật khẩu", required: true });
     const err = h("div", { class: "note bad" + (msg ? "" : " hidden") }, msg || "");
@@ -105,19 +105,96 @@
     render();
   }
   function render() {
-    stopPoll(); setWho(); app.innerHTML = ""; document.body.classList.remove("bd-teach");
-    const w = h("section", { class: "wrap" });
+    stopPoll(); setWho(); app.innerHTML = ""; document.body.classList.remove("bd-teach", "adm-nav-open");
     const admin = !!(ov.me && ov.me.role === "admin"), owner = admin || !!(ov.me && ov.me.center_role === "owner");
-    const badge = (t, n) => (n ? h("span", {}, t + " ", h("span", { class: "tabbadge" }, String(n))) : t);
+    document.body.classList.toggle("adm-mode", admin);
+    const badge = (t, n) => (n ? h("span", { class: "adm-lab" }, h("span", {}, t), h("span", { class: "tabbadge" }, String(n))) : t);
+    const HANDLERS = {
+      dashboard: tabDashboard, monitor: tabMonitor, stats: tabStats, assign: tabAssign, omr: tabOmr,
+      classes: tabClasses, credits: tabCredits, reports: tabReports, live: tabLive, board: tabBoard,
+      gate: tabGate, fees: tabFees, videos: tabVideos, bank: tabBank, banners: tabBanners,
+      teachers: tabTeachers, centers: tabCenters,
+    };
+    const goTab = (k) => {
+      tab = k; store.set("kt_t_tab_v2", k);
+      curAsg = null; liveCur = null; bdCur = null; tvOn = false; stStu = null;
+      document.body.classList.remove("adm-nav-open");
+      render();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    };
+    if (admin) {
+      const groups = [
+        ["Tổng quan", [
+          ["dashboard", "Tổng quan & Thống kê"],
+        ]],
+        ["Dạy học & Kiểm tra", [
+          ["monitor", "Theo dõi & báo cáo"],
+          ["stats", "Hồ sơ lớp"],
+          ["assign", "Giao đề"],
+          ["omr", "Chấm phiếu"],
+          ["live", h("span", { class: "adm-lab" }, h("span", {}, h("i", { class: "lv-dot" }), "Lớp học live"))],
+          ["board", "Bảng phụ"],
+        ]],
+        ["Học liệu & Web", [
+          ["bank", "Ngân hàng câu hỏi"],
+          ["reports", badge("Câu bị báo lỗi", ov.n_reports)],
+          ["videos", "Video ôn tập"],
+          ["gate", "Video đầu giờ"],
+          ["banners", "Quảng cáo"],
+        ]],
+        ["Quản lí hệ thống", [
+          ["classes", badge("Lớp & học sinh", ov.n_pending)],
+          ["teachers", badge("Giáo viên", ov.n_tpending)],
+          ["credits", badge("Điểm làm bài & nạp", ov.n_topups || 0)],
+          ["fees", "Học phí"],
+          ["centers", "Trung tâm"],
+        ]],
+      ];
+      const flat = groups.flatMap(([, items]) => items);
+      if (!flat.some(([k]) => k === tab)) tab = "dashboard";
+      const curItem = flat.find(([k]) => k === tab);
+      const curName = typeof curItem[1] === "string" ? curItem[1] : (curItem[1].textContent || "Quản trị");
+      const totalAlerts = (+ov.n_pending || 0) + (+ov.n_tpending || 0) + (+ov.n_reports || 0) + (+ov.n_topups || 0);
+      const me = ov.me || {}, cen = me.center || {};
+      const cenBox = me.centers && me.centers.length > 1
+        ? h("div", { class: "adm-cen" }, h("label", { for: "admCenSel" }, "Trung tâm đang quản lí"),
+            h("select", { id: "admCenSel", onchange: async (e) => {
+              try { const r = await T("t_center_switch", { p_center: +e.target.value }); if (r.error) return KT.toast(r.error, "bad"); curClass = null; store.del("kt_t_class"); await load(); } catch (ex) { fail(ex); }
+            } }, me.centers.map((c) => h("option", { value: c.id, selected: c.id === cen.id }, c.name + (c.active ? "" : " (tạm dừng)")))))
+        : cen.name ? h("div", { class: "adm-cen" }, h("small", {}, "Trung tâm"), h("b", {}, cen.name)) : null;
+
+      const nav = h("aside", { class: "adm-nav", "aria-label": "Danh mục quản trị" },
+        h("div", { class: "adm-nav-h" }, h("b", {}, "Quản trị hệ thống"),
+          h("button", { type: "button", class: "adm-nav-x", "aria-label": "Đóng menu", onclick: () => document.body.classList.remove("adm-nav-open") }, "×")),
+        cenBox,
+        groups.map(([gName, items]) => h("div", { class: "adm-grp" },
+          h("div", { class: "adm-gt" }, gName),
+          items.map(([k, lab]) => h("button", {
+            type: "button", class: "adm-it" + (tab === k ? " on" : ""),
+            "aria-current": tab === k ? "page" : "false",
+            onclick: () => goTab(k),
+          }, lab)))));
+      const scrim = h("div", { class: "adm-scrim", onclick: () => document.body.classList.remove("adm-nav-open") });
+      const mBtn = h("button", { type: "button", class: "adm-mbtn", onclick: () => document.body.classList.toggle("adm-nav-open") },
+        h("span", { class: "adm-mbtn-l" }, "☰ Menu quản trị · ", h("b", {}, curName)),
+        totalAlerts ? h("span", { class: "tabbadge" }, String(totalAlerts)) : null);
+      const body = h("div", { class: "adm-body" });
+      const mainCol = h("div", { class: "adm-main" }, mBtn, tab !== "dashboard" ? dashHead(goTab) : null, body);
+      const w = h("section", { class: "wrap adm-wrap" }, h("div", { class: "adm-shell" }, nav, mainCol), scrim);
+      app.append(w);
+      HANDLERS[tab](body, goTab);
+      return;
+    }
+    const w = h("section", { class: "wrap" });
     const tabs = [["monitor", "Theo dõi & báo cáo"], ["stats", "Hồ sơ lớp"], ["assign", "Giao đề"], ["omr", "Chấm phiếu"], ["classes", badge("Lớp & học sinh", ov.n_pending)], ["credits", "Điểm làm bài & nạp"],
-      admin && ["reports", badge("Câu bị báo lỗi", ov.n_reports)], ["live", h("span", {}, h("i", { class: "lv-dot" }), "Lớp học live")], ["board", "Bảng phụ"], ["fees", "Học phí"], ["gate", "Video đầu giờ"],
-      admin && ["videos", "Video ôn tập"], admin && ["bank", "Ngân hàng câu hỏi"], admin && ["banners", "Quảng cáo"], owner && ["teachers", badge("Giáo viên", ov.n_tpending)], admin && ["centers", "Trung tâm"]].filter(Boolean);
+      ["live", h("span", {}, h("i", { class: "lv-dot" }), "Lớp học live")], ["board", "Bảng phụ"], ["fees", "Học phí"], ["gate", "Video đầu giờ"],
+      owner && ["teachers", badge("Giáo viên", ov.n_tpending)]].filter(Boolean);
     if (!tabs.some(([k]) => k === tab)) tab = "monitor";
-    w.append(dashHead());
+    w.append(dashHead(goTab));
     w.append(h("div", { class: "tabs", role: "tablist" }, tabs.map(([k, lab]) => h("button", { class: tab === k ? "on" : "", role: "tab", "aria-selected": String(tab === k),
-      onclick: () => { tab = k; store.set("kt_t_tab", k); curAsg = null; liveCur = null; bdCur = null; tvOn = false; stStu = null; render(); } }, lab))));
+      onclick: () => goTab(k) }, lab))));
     const body = h("div", {}); w.append(body); app.append(w);
-    ({ monitor: tabMonitor, stats: tabStats, assign: tabAssign, omr: tabOmr, classes: tabClasses, credits: tabCredits, reports: tabReports, live: tabLive, board: tabBoard, gate: tabGate, fees: tabFees, videos: tabVideos, bank: tabBank, banners: tabBanners, teachers: tabTeachers, centers: tabCenters })[tab](body);
+    HANDLERS[tab](body, goTab);
   }
 
   // chấm phiếu trắc nghiệm giấy (assets/omr.js + omr-ui.js)
@@ -127,7 +204,7 @@
   }
 
   // dải tổng quan đầu trang: lời chào + 4 con số chính của các lớp mình phụ trách
-  function dashHead() {
+  function dashHead(navTo) {
     const me = ov.me || {}, hr = new Date().getHours();
     const part = hr < 11 ? "buổi sáng" : hr < 14 ? "buổi trưa" : hr < 18 ? "buổi chiều" : "buổi tối";
     const t = (me.title || "").trim(), last = String(me.name || "").trim().split(/\s+/).pop();
@@ -136,7 +213,7 @@
     const open = ov.assignments.filter((a) => new Date(a.opens_at).getTime() <= now && new Date(a.closes_at).getTime() > now);
     const nSt = ov.classes.reduce((s, c) => s + (+c.n || 0), 0), nDoing = ov.assignments.reduce((s, a) => s + (+a.n_doing || 0), 0);
     const tile = (n, l, go) => h(go ? "button" : "div", Object.assign({ class: "dh-k" }, go ? { type: "button", onclick: go } : {}), h("b", { "data-count": n }, KT.num(n)), h("span", {}, l));
-    const goTab = (k) => () => { tab = k; store.set("kt_t_tab", k); render(); };
+    const goTab = (k) => () => { if (navTo) return navTo(k); tab = k; store.set("kt_t_tab_v2", k); render(); };
     const cen = me.center || {};
     const cenLine = me.role === "admin" && me.centers && me.centers.length > 1
       ? h("label", { class: "dh-cen" }, "Trung tâm đang làm việc ", h("select", { "aria-label": "Chọn trung tâm", onchange: async (e) => {
@@ -147,6 +224,199 @@
       h("div", { class: "dh-tx" }, cenLine, h("h1", {}, "Chào " + part + ", " + call), h("p", {}, open.length ? "Đang có " + open.length + " bài mở cho học sinh làm." : "Hiện chưa có bài nào đang mở. Giao đề mới ở tab Giao đề.")),
       h("div", { class: "dh-ks" }, tile(ov.classes.length, "lớp đang dạy", goTab("classes")), tile(nSt, "học sinh", goTab("classes")),
         tile(open.length, "bài đang mở", goTab("monitor")), tile(nDoing, "em đang làm bài", goTab("monitor"))));
+  }
+
+  /* ================================================================ TỔNG QUAN & THỐNG KÊ (chỉ quản trị) */
+  function svgChartDual(rows, opts) {
+    const W = 680, H = 220, PL = 42, PR = 16, PT = 18, PB = 30;
+    const cw = W - PL - PR, ch = H - PT - PB;
+    const maxV = Math.max(4, ...rows.map((r) => Math.max(+r[opts.barKey] || 0, +r[opts.lineKey] || 0)));
+    const nice = (v) => { const p = Math.pow(10, Math.floor(Math.log10(v || 1))); for (const m of [1, 2, 5, 10]) if (m * p >= v) return m * p; return v; };
+    const topV = nice(maxV);
+    const n = rows.length || 1, step = cw / n, bw = Math.max(6, Math.min(28, step * 0.56));
+    const yOf = (v) => PT + ch - (v / topV) * ch;
+    const xOf = (i) => PL + i * step + step / 2;
+    const grid = [0, 0.25, 0.5, 0.75, 1].map((f) => {
+      const y = PT + ch * (1 - f), val = Math.round(topV * f);
+      return `<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W - PR}" y2="${y.toFixed(1)}" class="adm-gline"/><text x="${PL - 6}" y="${(y + 4).toFixed(1)}" class="adm-axis" text-anchor="end">${val}</text>`;
+    }).join("");
+    const every = n > 20 ? 4 : n > 12 ? 2 : 1;
+    const bars = rows.map((r, i) => {
+      const v = +r[opts.barKey] || 0, x = xOf(i) - bw / 2, y = yOf(v), bh = Math.max(0, PT + ch - y);
+      const lbl = (i % every === 0 || i === n - 1) ? `<text x="${xOf(i).toFixed(1)}" y="${H - 8}" class="adm-axis" text-anchor="middle">${esc(r.label)}</text>` : "";
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" class="${opts.barCls}" data-idx="${i}"/>${lbl}`;
+    }).join("");
+    const pts = rows.map((r, i) => `${xOf(i).toFixed(1)},${yOf(+r[opts.lineKey] || 0).toFixed(1)}`).join(" ");
+    const dots = rows.map((r, i) => `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(+r[opts.lineKey] || 0).toFixed(1)}" r="3.6" class="${opts.dotCls}" data-idx="${i}"/>`).join("");
+    const hits = rows.map((r, i) => `<rect x="${(PL + i * step).toFixed(1)}" y="${PT}" width="${step.toFixed(1)}" height="${ch}" fill="transparent" class="adm-hit" data-idx="${i}"/>`).join("");
+    const wrap = h("div", { class: "adm-svg-wrap" });
+    const tip = h("div", { class: "adm-tip", hidden: true });
+    wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="adm-svg" role="img" aria-label="${esc(opts.title)}">${grid}${bars}<polyline fill="none" points="${pts}" class="${opts.lineCls}"/>${dots}${hits}</svg>`;
+    wrap.append(tip);
+    wrap.addEventListener("mousemove", (e) => {
+      const el2 = e.target.closest && e.target.closest("[data-idx]");
+      if (!el2) { tip.hidden = true; return; }
+      const r = rows[+el2.dataset.idx]; if (!r) return;
+      tip.innerHTML = `<b>Ngày ${esc(r.label)}</b><span>${esc(opts.barLabel)}: <b>${KT.num(+r[opts.barKey] || 0)}</b></span><span>${esc(opts.lineLabel)}: <b>${KT.num(+r[opts.lineKey] || 0)}</b></span>`;
+      tip.hidden = false;
+      const br = wrap.getBoundingClientRect();
+      const px = Math.min(br.width - 170, Math.max(8, e.clientX - br.left + 12));
+      const py = Math.max(4, e.clientY - br.top - 58);
+      tip.style.left = px + "px"; tip.style.top = py + "px";
+    });
+    wrap.addEventListener("mouseleave", () => { tip.hidden = true; });
+    return wrap;
+  }
+
+  async function tabDashboard(el, goTab) {
+    el.append(h("div", { class: "loading", style: "padding:48px 0" }, "Đang tải thống kê tổng quan…"));
+    let d;
+    try { d = await T("t_admin_dashboard", { p_days: dashDays }); }
+    catch (e) { el.innerHTML = ""; return fail(e); }
+    el.innerHTML = "";
+    const s = d.summary || {};
+    ov.n_topups = +s.pending_topups || 0;
+    const me = ov.me || {}, hr = new Date().getHours();
+    const part = hr < 11 ? "buổi sáng" : hr < 14 ? "buổi trưa" : hr < 18 ? "buổi chiều" : "buổi tối";
+    const call = (me.title || me.name || "Thầy").trim();
+    const fmtAt = (iso) => {
+      if (!iso) return "";
+      const x = new Date(iso); if (isNaN(x)) return "";
+      const diffM = Math.round((Date.now() - x.getTime()) / 60000);
+      if (diffM < 1) return "Vừa xong";
+      if (diffM < 60) return diffM + " phút trước";
+      if (diffM < 1440) return Math.floor(diffM / 60) + " giờ trước";
+      return x.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" }) + " " + x.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+    };
+
+    // thanh tiêu đề + chọn khoảng thời gian
+    const head = h("div", { class: "adm-dh" },
+      h("div", {},
+        h("h1", {}, "Chào " + part + ", " + call),
+        h("p", { class: "sub" }, "Bảng điều khiển tổng quan hệ thống Kiến Học Toán · dữ liệu thật cập nhật trực tiếp.")),
+      h("div", { class: "adm-dctrl" },
+        h("div", { class: "adm-seg", role: "group", "aria-label": "Khoảng thời gian" }, [7, 14, 30].map((n) =>
+          h("button", { type: "button", class: dashDays === n ? "on" : "", onclick: () => { dashDays = n; el.innerHTML = ""; tabDashboard(el, goTab); } }, n + " ngày"))),
+        h("button", { type: "button", class: "btn ghost sm", onclick: () => { el.innerHTML = ""; tabDashboard(el, goTab); } }, "↻ Làm mới")));
+    el.append(head);
+
+    // thanh việc cần duyệt / xử lí ngay
+    const alerts = [
+      s.pending_students > 0 && [s.pending_students + " học sinh chờ duyệt", "classes"],
+      s.pending_teachers > 0 && [s.pending_teachers + " giáo viên chờ duyệt", "teachers"],
+      s.open_reports > 0 && [s.open_reports + " câu hỏi bị báo lỗi", "reports"],
+      s.pending_topups > 0 && [s.pending_topups + " yêu cầu nạp điểm chờ duyệt", "credits"],
+    ].filter(Boolean);
+    if (alerts.length) {
+      el.append(h("div", { class: "adm-alerts" },
+        h("span", { class: "adm-al-t" }, "Cần xử lí:"),
+        alerts.map(([txt, to]) => h("button", { type: "button", class: "adm-al", onclick: () => goTab(to) }, txt + " →"))));
+    }
+
+    // 6 thẻ KPI chính
+    const kpi = (label, val, sub, cls, to) => h(to ? "button" : "div",
+      Object.assign({ class: "adm-kpi" + (cls ? " " + cls : "") }, to ? { type: "button", onclick: () => goTab(to) } : {}),
+      h("span", { class: "adm-kl" }, label),
+      h("b", { class: "adm-kv" }, val),
+      h("small", { class: "adm-ks" }, sub));
+    el.append(h("div", { class: "adm-kpis" },
+      kpi("Đang làm bài lúc này", KT.num(s.doing_now || 0), "Hôm nay: " + KT.num(s.attempts_today || 0) + " lượt · " + KT.num(s.active_students_today || 0) + " học sinh", s.doing_now > 0 ? "live" : "", "monitor"),
+      kpi("Lượt làm bài (" + dashDays + " ngày)", KT.num(s.attempts_range || 0), KT.num(s.active_students_range || 0) + " học sinh làm bài · Tổng " + KT.num(s.attempts_total || 0), "pri", "monitor"),
+      kpi("Lượt xem web (" + dashDays + " ngày)", KT.num(s.views_range || 0), "Hôm nay: " + KT.num(s.views_today || 0) + " lượt · " + KT.num(s.visitors_range || 0) + " khách", "teal", null),
+      kpi("Tổng số học sinh", KT.num(s.students_total || 0), "+" + KT.num(s.students_new_range || 0) + " mới (" + dashDays + " ngày) · " + KT.num(s.students_online || 0) + " online", "", "classes"),
+      kpi("Điểm trung bình (" + dashDays + " ngày)", s.avg_score_range != null ? fmt(s.avg_score_range) : "—", s.good_rate_range != null ? "Tỉ lệ đạt ≥ 8 điểm: " + fmt(s.good_rate_range) + "%" : "Chưa có bài chấm trong kỳ", "gold", "stats"),
+      kpi("Kho đề & học liệu", KT.num(s.papers_total || 0) + " đề", KT.num(s.questions_total || 0) + " câu hỏi · " + KT.num(s.banners_active || 0) + " banner đang bật", "", "bank")));
+
+    // biểu đồ 1 + 2: Hoạt động làm bài theo ngày & Lượt xem web theo ngày
+    const daily = Array.isArray(d.daily) ? d.daily : [];
+    const chAtt = h("div", { class: "panel adm-ch adm-ch-wide" },
+      h("div", { class: "adm-ch-h" },
+        h("div", {}, h("h3", {}, "Học sinh làm bài theo ngày"), h("p", { class: "sub" }, "Số lượt làm bài và số học sinh tham gia mỗi ngày trong " + dashDays + " ngày gần đây.")),
+        h("div", { class: "adm-leg" }, h("span", {}, h("i", { class: "lg-bar" }), "Lượt làm bài"), h("span", {}, h("i", { class: "lg-dot" }), "Số học sinh"))),
+      svgChartDual(daily, { title: "Biểu đồ học sinh làm bài theo ngày", barKey: "attempts", lineKey: "students", barLabel: "Lượt làm bài", lineLabel: "Học sinh làm bài", barCls: "adm-bar", lineCls: "adm-line", dotCls: "adm-dot" }));
+
+    const chViews = h("div", { class: "panel adm-ch" },
+      h("div", { class: "adm-ch-h" },
+        h("div", {}, h("h3", {}, "Lượt xem web theo ngày"), h("p", { class: "sub" }, "Lượt truy cập thật trên kienhoctoan.vn (tự bỏ qua bot & localhost).")),
+        h("div", { class: "adm-leg" }, h("span", {}, h("i", { class: "lg-bar2" }), "Lượt xem"), h("span", {}, h("i", { class: "lg-dot" }), "Khách duy nhất"))),
+      svgChartDual(daily, { title: "Biểu đồ lượt xem web theo ngày", barKey: "views", lineKey: "visitors", barLabel: "Lượt xem", lineLabel: "Khách truy cập", barCls: "adm-bar2", lineCls: "adm-line", dotCls: "adm-dot" }),
+      !(s.views_total > 0) ? h("p", { class: "sub adm-note" }, "Hệ thống vừa bật ghi nhận lượt xem thật. Số liệu sẽ tự động tăng khi học sinh và thầy cô truy cập kienhoctoan.vn.") : null);
+
+    // biểu đồ 3: Phân bố theo khối lớp 6-12
+    const grades = Array.isArray(d.by_grade) ? d.by_grade : [];
+    const maxG = Math.max(1, ...grades.map((x) => +x.attempts || 0));
+    const chGrade = h("div", { class: "panel adm-ch" },
+      h("div", { class: "adm-ch-h" }, h("div", {}, h("h3", {}, "Lượt làm bài theo khối lớp"), h("p", { class: "sub" }, "Số lượt nộp, số học sinh và điểm TB trong " + dashDays + " ngày."))),
+      h("div", { class: "adm-hbars" }, grades.map((g) => {
+        const w = Math.round(((+g.attempts || 0) / maxG) * 100);
+        return h("div", { class: "adm-hb" },
+          h("span", { class: "adm-hbl" }, "Toán " + g.g),
+          h("div", { class: "adm-hbt" }, h("i", { style: "width:" + w + "%" })),
+          h("span", { class: "adm-hbv" }, h("b", {}, KT.num(g.attempts || 0)), " lượt" + (g.avg_score != null ? " · TB " + fmt(g.avg_score) : "")));
+      })));
+
+    // biểu đồ 4: Phổ điểm bài làm
+    const bins = Array.isArray(d.score_bins) ? d.score_bins : [];
+    const totalBins = bins.reduce((a, b) => a + (+b.n || 0), 0);
+    const maxB = Math.max(1, ...bins.map((b) => +b.n || 0));
+    const binCols = ["bad", "warn", "blue", "teal", "ok"];
+    const chScore = h("div", { class: "panel adm-ch" },
+      h("div", { class: "adm-ch-h" }, h("div", {}, h("h3", {}, "Phổ điểm bài làm"), h("p", { class: "sub" }, totalBins ? "Thống kê từ " + KT.num(totalBins) + " bài đã chấm trong " + dashDays + " ngày." : "Chưa có bài đã chấm trong " + dashDays + " ngày."))),
+      h("div", { class: "adm-bins" }, bins.map((b, i) => {
+        const n = +b.n || 0, hh = totalBins ? Math.max(n ? 8 : 0, Math.round((n / maxB) * 100)) : 0;
+        const p = totalBins ? Math.round((n * 100) / totalBins) : 0;
+        return h("div", { class: "adm-bin" },
+          h("span", { class: "adm-bin-n" }, n ? KT.num(n) + " (" + p + "%)" : "0"),
+          h("div", { class: "adm-bin-t" }, h("i", { class: "c-" + binCols[i], style: "height:" + hh + "%" })),
+          h("b", {}, b.label));
+      })));
+
+    el.append(h("div", { class: "adm-charts" }, chAtt, chViews, chGrade, chScore));
+
+    // bảng chi tiết 2 cột: top đề + top trang | hoạt động gần đây + lối tắt
+    const topTitles = Array.isArray(d.top_titles) ? d.top_titles : [];
+    const topPages = Array.isArray(d.top_pages) ? d.top_pages : [];
+    const recent = Array.isArray(d.recent) ? d.recent : [];
+
+    const leftCol = h("div", { class: "adm-stack" },
+      h("div", { class: "panel" },
+        h("h3", { style: "margin:0 0 10px" }, "Bài / đề được làm nhiều nhất (" + dashDays + " ngày)"),
+        topTitles.length
+          ? h("div", { class: "adm-list" }, topTitles.map((x) => h("div", { class: "adm-row" },
+              h("div", { class: "adm-row-m" }, h("b", {}, x.title), x.grade ? h("small", {}, "Toán " + x.grade + (x.avg_score != null ? " · TB " + fmt(x.avg_score) + " đ" : "")) : null),
+              h("span", { class: "pill" }, KT.num(x.n) + " lượt"))))
+          : h("p", { class: "sub", style: "margin:0" }, "Chưa có lượt làm bài trong " + dashDays + " ngày qua.")),
+      h("div", { class: "panel" },
+        h("h3", { style: "margin:0 0 10px" }, "Trang được xem nhiều nhất (" + dashDays + " ngày)"),
+        topPages.length
+          ? h("div", { class: "adm-list" }, topPages.map((p) => h("div", { class: "adm-row" },
+              h("div", { class: "adm-row-m" }, h("b", {}, p.label || p.path), h("small", { class: "mono" }, p.path)),
+              h("span", { class: "pill" }, KT.num(p.views) + " lượt"))))
+          : h("p", { class: "sub", style: "margin:0" }, "Chưa có dữ liệu lượt xem trong khoảng thời gian này.")));
+
+    const rightCol = h("div", { class: "adm-stack" },
+      h("div", { class: "panel" },
+        h("div", { class: "adm-ch-h", style: "margin-bottom:8px" },
+          h("h3", { style: "margin:0" }, "Hoạt động làm bài gần đây"),
+          h("button", { type: "button", class: "linkbtn", onclick: () => goTab("monitor") }, "Xem chi tiết →")),
+        recent.length
+          ? h("div", { class: "adm-list" }, recent.map((r) => h("div", { class: "adm-row" },
+              h("div", { class: "adm-row-m" },
+                h("b", {}, r.student + (r.grade ? " · Lớp " + r.grade : "")),
+                h("small", {}, r.title + " · " + fmtAt(r.at))),
+              r.status === "doing"
+                ? h("span", { class: "pill ok" }, "Đang làm")
+                : h("span", { class: "pill" + (r.score >= 8 ? " ok" : r.score != null && r.score < 5 ? " bad" : "") }, r.score != null ? fmt(r.score) + " đ" : "Đã nộp"))))
+          : h("p", { class: "sub", style: "margin:0" }, "Chưa có hoạt động làm bài nào.")),
+      h("div", { class: "panel" },
+        h("h3", { style: "margin:0 0 10px" }, "Thao tác nhanh"),
+        h("div", { class: "adm-quick" },
+          h("button", { type: "button", class: "btn sm", onclick: () => goTab("assign") }, "+ Giao đề mới"),
+          h("button", { type: "button", class: "btn ghost sm", onclick: () => goTab("banners") }, "Quản lí quảng cáo"),
+          h("button", { type: "button", class: "btn ghost sm", onclick: () => goTab("classes") }, "Lớp & học sinh"),
+          h("button", { type: "button", class: "btn ghost sm", onclick: () => goTab("bank") }, "Ngân hàng câu hỏi"))));
+
+    el.append(h("div", { class: "adm-cols" }, leftCol, rightCol));
   }
 
   /* ================================================================ GIÁO VIÊN (quản trị + chủ trung tâm) */
