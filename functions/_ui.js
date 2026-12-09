@@ -84,7 +84,7 @@ export function siteHeader(active) {
     <a href="/thu-vien"${cur("lib")}>Thư viện</a>
     <div class="nv"><button type="button" class="nv-b" aria-expanded="false" aria-controls="ddDe"${typeof active === "number" ? ' data-on="1"' : ""}>Đề thi ${I.down}</button>
       <div class="nv-m" id="ddDe"><div class="nv-g">${grades}</div><a class="nv-x" href="/thu-vien?loai=TNTHPT">Thi thử tốt nghiệp THPT</a><a class="nv-x" href="/thu-vien">Toàn bộ thư viện</a></div></div>
-    <a href="/#giao-vien">Giáo viên</a>
+    <a href="/giaovien.html">Giáo viên</a>
   </nav>
   <form class="hd-s" action="/thu-vien" method="get" role="search" data-suggest><label class="sr" for="hdq">Tìm tài liệu</label>${I.search}<input id="hdq" name="q" type="search" placeholder="Tìm đề, tên trường…" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"></form>
   <div class="hd-acc"><a class="b-gh" href="/?dn=1" data-auth="dn">${I.user}<span>Đăng nhập</span></a><a class="b-pr sm" href="/?dk=1" data-auth="dk">Đăng ký</a></div>
