@@ -86,4 +86,28 @@
     });
   }
   $$("select[data-auto-submit]").forEach(function (s) { s.addEventListener("change", function () { document.body.classList.add("loading"); s.form.submit(); }); });
+
+  /* ---- trình chiếu banner quảng cáo trang chủ (khi có từ 2 ảnh trở lên) ---- */
+  $$("[data-bn]").forEach(function (wrap) {
+    var track = $(".bn-track", wrap), dots = $$("[data-bn-dot]", wrap);
+    var n = dots.length; if (!track || n < 2) return;
+    var i = 0, tm = 0;
+    function go(k) {
+      i = ((k % n) + n) % n;
+      track.style.transform = "translateX(-" + (i * 100) + "%)";
+      dots.forEach(function (d, j) { d.classList.toggle("on", j === i); d.setAttribute("aria-selected", String(j === i)); });
+    }
+    var prev = $("[data-bn-prev]", wrap), next = $("[data-bn-next]", wrap);
+    if (prev) prev.addEventListener("click", function () { go(i - 1); reset(); });
+    if (next) next.addEventListener("click", function () { go(i + 1); reset(); });
+    dots.forEach(function (d, j) { d.addEventListener("click", function () { go(j); reset(); }); });
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function stop() { clearInterval(tm); tm = 0; }
+    function reset() { stop(); if (!reduce) tm = setInterval(function () { go(i + 1); }, 5500); }
+    wrap.addEventListener("mouseenter", stop);
+    wrap.addEventListener("mouseleave", reset);
+    wrap.addEventListener("focusin", stop);
+    wrap.addEventListener("focusout", reset);
+    reset();
+  });
 })();

@@ -1,6 +1,9 @@
-// "/" : trang chủ công khai (tìm kiếm + các đề thi mới tải lên). Lấy index.html tĩnh rồi chèn phần công khai.
-import { oldHost, bust, allPapers, newest, GRADES, esc } from "./_lib.js";
+// "/" : trang chủ công khai (banner quảng cáo + tìm kiếm + các đề thi mới tải lên). Lấy index.html tĩnh rồi chèn phần công khai.
+import { oldHost, bust, allPapers, allBanners, newest, GRADES, esc } from "./_lib.js";
 import { siteHeader, siteFooter, bookGrid, secHead, KIND_SHORT, I } from "./_ui.js";
+
+const safeImg = (s) => /^(?:https?:\/\/|\/|data:image\/(?:png|jpeg|jpg|webp|gif);base64,)/i.test(String(s || "").trim());
+const safeLink = (s) => /^(?:https?:\/\/|\/|tel:)/i.test(String(s || "").trim());
 
 export async function onRequestGet(context) {
   const moved = await oldHost(context); if (moved) return moved;
@@ -8,24 +11,47 @@ export async function onRequestGet(context) {
   const ct = res.headers.get("content-type") || "";
   if (!res.ok || !ct.includes("text/html")) return res;
   let page = await res.text();
-  let main = "";
-  try { main = home(await allPapers(context)); } catch (e) { main = home([]); }
+  const [papers, banners] = await Promise.all([
+    allPapers(context).catch(() => []),
+    allBanners(context).catch(() => []),
+  ]);
+  const main = home(papers, banners);
   page = page.replace("<!--PORTAL_HEAD-->", siteHeader("home")).replace("<!--PORTAL_MAIN-->", main).replace("<!--PORTAL_FOOT-->", siteFooter());
   page = bust(page);
   return new Response(page, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
 }
 
-function home(all) {
+function bannerBlock(banners) {
+  const list = (banners || []).filter((b) => b && safeImg(b.img));
+  if (!list.length) return "";
+  const slides = list.map((b, i) => {
+    const alt = esc(b.title || "Thông báo Kiến Học Toán");
+    const img = `<img src="${esc(b.img.trim())}" alt="${alt}"${i ? ' loading="lazy"' : ' loading="eager"'} decoding="async">`;
+    const lnk = String(b.link || "").trim();
+    const inner = safeLink(lnk)
+      ? `<a href="${esc(lnk)}"${/^https?:\/\//i.test(lnk) ? ' target="_blank" rel="noopener"' : ""} aria-label="${alt}">${img}</a>`
+      : img;
+    return `<div class="bn-slide">${inner}</div>`;
+  }).join("");
+  const multi = list.length > 1;
+  const nav = multi
+    ? `<button type="button" class="bn-nav bn-prev" data-bn-prev aria-label="Ảnh trước">‹</button><button type="button" class="bn-nav bn-next" data-bn-next aria-label="Ảnh tiếp theo">›</button><div class="bn-dots" role="tablist" aria-label="Chọn banner">${list.map((b, i) => `<button type="button" class="bn-dot${i === 0 ? " on" : ""}" data-bn-dot="${i}" role="tab" aria-selected="${i === 0}" aria-label="Banner ${i + 1}"></button>`).join("")}</div>`
+    : "";
+  return `<section class="bn-sec" aria-label="Quảng cáo và thông báo"><div class="w"><div class="bn-wrap"${multi ? ' data-bn="1"' : ""}><div class="bn-track">${slides}</div>${nav}</div></div></section>`;
+}
+
+function home(all, banners) {
   const byG = Object.fromEntries(GRADES.map((g) => [g, all.filter((p) => p.g === g)]));
   // gợi ý từ khoá: các nhóm (lớp × loại đề) có nhiều đề nhất
   const combos = [];
   GRADES.forEach((g) => ["GHK1", "CHK1", "GHK2", "CHK2", "TNTHPT"].forEach((k) => { const n = byG[g].filter((p) => p.kind === k).length; if (n) combos.push([n, g, k]); }));
   const hot = combos.sort((a, b) => b[0] - a[0]).slice(0, 5).map(([, g, k]) => `<a href="/de/lop-${g}?loai=${k}">${esc(k === "TNTHPT" ? "Thi thử tốt nghiệp" : KIND_SHORT[k] + " Toán " + g)}</a>`).join("");
+  const ad = bannerBlock(banners);
   const search = `<section class="hx hx-c"><div class="w hx-in">
   <h1>Tìm kiếm đề thi Toán 6–12</h1>
   <form class="sb xl" action="/thu-vien" method="get" role="search" data-suggest>${I.search}<label class="sr" for="heroq">Tìm tài liệu</label><input id="heroq" name="q" type="search" placeholder="Tìm theo tên trường, lớp, loại đề…" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"><button class="b-pr" type="submit">Tìm kiếm</button></form>
   ${hot ? `<div class="hx-hot"><span>Tìm nhiều:</span>${hot}</div>` : ""}
 </div></section>`;
   const fresh = all.length ? `<section class="sec w">${secHead("Đề thi mới tải lên", "Những đề thi, đề kiểm tra vừa được thêm hoặc cập nhật gần đây.", ["/thu-vien?sx=moi", "Xem tất cả"])}${bookGrid(newest(all, 12))}</section>` : "";
-  return search + fresh;
+  return ad + search + fresh;
 }

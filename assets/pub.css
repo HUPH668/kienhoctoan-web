@@ -179,6 +179,20 @@ body:not(.in) > header.top,body:not(.in) > .site-foot{display:none}
 .hx.hx-c .sb{width:100%;max-width:680px;box-sizing:border-box;text-align:left}
 .hx.hx-c .hx-hot{justify-content:center}
 .hx.hx-c + .sec{margin-top:36px}
+/* banner quảng cáo phía trên mục tìm kiếm */
+.bn-sec{background:var(--surface);padding:18px 0 0}
+.bn-sec + .hx.hx-c .hx-in{padding-top:26px}
+.bn-wrap{position:relative;overflow:hidden;border-radius:var(--rm);border:1px solid var(--line);background:var(--surface-2);box-shadow:var(--s2)}
+.bn-track{display:flex;transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+.bn-slide{flex:0 0 100%;min-width:0}
+.bn-slide a{display:block;line-height:0}
+.bn-slide img{display:block;width:100%;height:auto;max-height:320px;object-fit:contain;margin:0 auto;background:var(--surface)}
+.bn-nav{position:absolute;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:1px solid rgba(20,43,74,.14);background:rgba(255,255,255,.9);color:var(--navy);font-size:22px;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:var(--s1);transition:background .15s,transform .15s}
+.bn-nav:hover{background:#fff;transform:translateY(-50%) scale(1.06)}
+.bn-prev{left:10px}.bn-next{right:10px}
+.bn-dots{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:6px;padding:4px 8px;border-radius:999px;background:rgba(15,33,57,.42);backdrop-filter:blur(4px)}
+.bn-dot{width:8px;height:8px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.5);cursor:pointer;transition:width .2s,background .2s}
+.bn-dot.on{width:20px;border-radius:999px;background:var(--gold)}
 /* kệ sách */
 .shelf{position:relative;height:420px;max-width:500px;justify-self:center;width:100%}
 .shelf-i{position:absolute;bottom:34px;width:34%;display:block;transition:transform .3s cubic-bezier(.2,.7,.2,1);animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
@@ -484,6 +498,11 @@ body.auth-open{overflow:hidden}
   .hx.hx-c .hx-in{padding-top:26px;padding-bottom:24px}
   .hx.hx-c h1{font-size:24px;margin-bottom:14px}
   .hx.hx-c + .sec{margin-top:28px}
+  .bn-sec{padding:12px 0 0}
+  .bn-sec + .hx.hx-c .hx-in{padding-top:18px}
+  .bn-nav{width:30px;height:30px;font-size:18px}
+  .bn-prev{left:6px}.bn-next{right:6px}
+  .bn-dots{bottom:6px;padding:3px 6px}
   .hx-s{font-size:16px;margin-bottom:18px}
   .sb.xl input{padding:13px 8px;font-size:16px}
   .sb .b-pr{padding:9px 14px}

@@ -1417,6 +1417,18 @@ body.page-auth .site-foot .f-col a{color:#D3DCE7}
 body.page-auth .site-foot .f-col a:hover{color:#fff}
 body.page-auth .site-foot .f-bottom{border-top-color:rgba(255,255,255,.08);color:#7F90A6}
 .fame-public{margin-top:22px;max-width:960px}
+/* quản trị banner quảng cáo */
+.bn-adm-prev{margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface-2);padding:8px}
+.bn-adm-prev img{display:block;width:100%;max-height:240px;object-fit:contain;border-radius:8px;background:#fff}
+.bn-adm-list{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.bn-adm-item{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.bn-adm-item.off{opacity:.65}
+.bn-adm-th{border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.bn-adm-th img{display:block;width:100%;max-height:110px;object-fit:contain}
+.bn-adm-inf{display:flex;flex-direction:column;gap:6px;min-width:0}
+.bn-adm-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bn-adm-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+@media (max-width:700px){.bn-adm-item{grid-template-columns:1fr}}
 @media (max-width:640px){
   body.page-auth .top .wrap{height:60px;padding:0 18px}
   body.page-auth .center{padding:24px 16px 28px}

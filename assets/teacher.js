@@ -111,13 +111,13 @@
     const badge = (t, n) => (n ? h("span", {}, t + " ", h("span", { class: "tabbadge" }, String(n))) : t);
     const tabs = [["monitor", "Theo dõi & báo cáo"], ["stats", "Hồ sơ lớp"], ["assign", "Giao đề"], ["omr", "Chấm phiếu"], ["classes", badge("Lớp & học sinh", ov.n_pending)], ["credits", "Điểm làm bài & nạp"],
       admin && ["reports", badge("Câu bị báo lỗi", ov.n_reports)], ["live", h("span", {}, h("i", { class: "lv-dot" }), "Lớp học live")], ["board", "Bảng phụ"], ["fees", "Học phí"], ["gate", "Video đầu giờ"],
-      admin && ["videos", "Video ôn tập"], admin && ["bank", "Ngân hàng câu hỏi"], owner && ["teachers", badge("Giáo viên", ov.n_tpending)], admin && ["centers", "Trung tâm"]].filter(Boolean);
+      admin && ["videos", "Video ôn tập"], admin && ["bank", "Ngân hàng câu hỏi"], admin && ["banners", "Quảng cáo"], owner && ["teachers", badge("Giáo viên", ov.n_tpending)], admin && ["centers", "Trung tâm"]].filter(Boolean);
     if (!tabs.some(([k]) => k === tab)) tab = "monitor";
     w.append(dashHead());
     w.append(h("div", { class: "tabs", role: "tablist" }, tabs.map(([k, lab]) => h("button", { class: tab === k ? "on" : "", role: "tab", "aria-selected": String(tab === k),
       onclick: () => { tab = k; store.set("kt_t_tab", k); curAsg = null; liveCur = null; bdCur = null; tvOn = false; stStu = null; render(); } }, lab))));
     const body = h("div", {}); w.append(body); app.append(w);
-    ({ monitor: tabMonitor, stats: tabStats, assign: tabAssign, omr: tabOmr, classes: tabClasses, credits: tabCredits, reports: tabReports, live: tabLive, board: tabBoard, gate: tabGate, fees: tabFees, videos: tabVideos, bank: tabBank, teachers: tabTeachers, centers: tabCenters })[tab](body);
+    ({ monitor: tabMonitor, stats: tabStats, assign: tabAssign, omr: tabOmr, classes: tabClasses, credits: tabCredits, reports: tabReports, live: tabLive, board: tabBoard, gate: tabGate, fees: tabFees, videos: tabVideos, bank: tabBank, banners: tabBanners, teachers: tabTeachers, centers: tabCenters })[tab](body);
   }
 
   // chấm phiếu trắc nghiệm giấy (assets/omr.js + omr-ui.js)
@@ -208,6 +208,145 @@
             : h("button", { class: "btn sm", onclick: () => act(t.id, "unlock", "Đã mở khoá") }, "Mở khoá")))));
     });
     tb.append(body); list.append(h("div", { class: "tbl-wrap" }, tb)); el.append(list);
+  }
+
+  /* ================================================================ QUẢNG CÁO BANNER (chỉ quản trị) */
+  async function tabBanners(el) {
+    let list = [];
+    try { list = await T("t_banners"); } catch (e) {
+      el.append(h("div", { class: "panel" }, h("h3", {}, "Banner quảng cáo trang chủ"),
+        h("div", { class: "note bad" }, "Chưa khởi tạo bảng và hàm quảng cáo trên Supabase (t_banners). Thầy chạy đoạn SQL tạo bảng quảng cáo trong Supabase SQL Editor rồi tải lại trang nhé.")));
+      return;
+    }
+    list = Array.isArray(list) ? list : [];
+    let editId = null, imgData = "";
+    const fileIn = h("input", { id: "bnFile", type: "file", accept: "image/*" });
+    const urlIn = h("input", { id: "bnUrl", type: "url", placeholder: "Hoặc dán link ảnh https://… (không bắt buộc nếu đã chọn file)" });
+    const titleIn = h("input", { id: "bnTitle", maxlength: 120, placeholder: "VD: Khai giảng lớp Toán 12 luyện thi THPT" });
+    const linkIn = h("input", { id: "bnLink", maxlength: 300, placeholder: "VD: https://… hoặc /tien-ich hoặc tel:0938829686 (không bắt buộc)" });
+    const sortIn = h("input", { id: "bnSort", type: "number", value: "0", min: "-99", max: "999" });
+    const actIn = h("input", { id: "bnAct", type: "checkbox", checked: true });
+    const metaEl = h("div", { class: "sub", style: "margin:6px 0 0;font-size:13px" });
+    const prevEl = h("div", { class: "bn-adm-prev hidden" });
+    const cancelBtn = h("button", { type: "button", class: "btn ghost hidden", onclick: () => resetForm() }, "Huỷ sửa");
+    const saveBtn = h("button", { type: "button", class: "btn" }, "Thêm banner");
+    const formTitle = h("h3", {}, "Thêm hình ảnh quảng cáo (hiện phía trên mục tìm kiếm trang chủ)");
+
+    function showPrev(src, info) {
+      prevEl.innerHTML = "";
+      if (!src) { prevEl.classList.add("hidden"); metaEl.textContent = ""; return; }
+      prevEl.classList.remove("hidden");
+      prevEl.append(h("img", { src, alt: titleIn.value || "Xem trước banner" }));
+      if (info) metaEl.textContent = info;
+    }
+    function resetForm() {
+      editId = null; imgData = ""; fileIn.value = ""; urlIn.value = ""; titleIn.value = ""; linkIn.value = ""; sortIn.value = "0"; actIn.checked = true;
+      formTitle.textContent = "Thêm hình ảnh quảng cáo (hiện phía trên mục tìm kiếm trang chủ)";
+      saveBtn.textContent = "Thêm banner"; cancelBtn.classList.add("hidden"); showPrev("", "");
+    }
+    async function compressBanner(file) {
+      const im = await new Promise((res, rej) => {
+        const u = URL.createObjectURL(file), el2 = new Image();
+        el2.onload = () => { res(el2); setTimeout(() => URL.revokeObjectURL(u), 1000); };
+        el2.onerror = () => rej(new Error("Không đọc được tệp ảnh."));
+        el2.src = u;
+      });
+      const maxW = 1600, maxH = 600;
+      const k = Math.min(1, maxW / im.width, maxH / im.height);
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(im.width * k));
+      c.height = Math.max(1, Math.round(im.height * k));
+      const g = c.getContext("2d");
+      g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      let out = c.toDataURL("image/webp", 0.85);
+      if (!out.startsWith("data:image/webp")) out = c.toDataURL("image/jpeg", 0.85);
+      if (out.length > 420000) out = c.toDataURL("image/jpeg", 0.72);
+      return { url: out, w: c.width, h: c.height, kb: Math.round((out.length * 3) / 4 / 1024) };
+    }
+    fileIn.onchange = async () => {
+      const f = fileIn.files && fileIn.files[0]; if (!f) return;
+      if (!/^image\//.test(f.type)) { KT.toast("Hãy chọn tệp hình ảnh (JPG, PNG, WebP…).", "bad"); fileIn.value = ""; return; }
+      try {
+        const r = await compressBanner(f);
+        imgData = r.url; urlIn.value = "";
+        showPrev(imgData, `Ảnh đã tối ưu: ${r.w} × ${r.h} px (~${r.kb} KB)`);
+      } catch (ex) { KT.toast(ex.message || String(ex), "bad"); }
+    };
+    urlIn.oninput = () => {
+      const u = urlIn.value.trim();
+      if (u) { imgData = u; fileIn.value = ""; showPrev(u, "Dùng đường dẫn ảnh ngoài"); }
+      else if (!fileIn.files || !fileIn.files.length) { imgData = ""; showPrev("", ""); }
+    };
+    saveBtn.onclick = async () => {
+      const img = (imgData || urlIn.value.trim()).trim();
+      if (!img) return KT.toast("Thầy chọn hình ảnh từ máy hoặc dán link ảnh trước khi lưu nhé.", "bad");
+      const lnk = linkIn.value.trim();
+      if (lnk && !/^(?:https?:\/\/|\/|tel:)/i.test(lnk)) return KT.toast("Link cần bắt đầu bằng https://, http://, / hoặc tel:", "bad");
+      saveBtn.disabled = true;
+      try {
+        const r = await T("t_banner_save", {
+          p_id: editId, p_title: titleIn.value.trim(), p_img: img,
+          p_link: lnk, p_sort: parseInt(sortIn.value, 10) || 0, p_active: actIn.checked,
+        });
+        if (r && r.error) { KT.toast(r.error, "bad"); saveBtn.disabled = false; return; }
+        KT.toast(editId ? "Đã cập nhật banner" : "Đã thêm banner quảng cáo", "ok");
+        el.innerHTML = ""; tabBanners(el);
+      } catch (ex) { saveBtn.disabled = false; fail(ex); }
+    };
+
+    el.append(h("div", { class: "panel" }, formTitle,
+      h("p", { class: "sub" }, "Ảnh sẽ hiển thị ngay phía trên khung tìm kiếm đề ở trang chủ kienhoctoan.vn (nếu có nhiều ảnh đang bật sẽ tự chạy trình chiếu). Khuyên dùng ảnh ngang tỉ lệ khoảng 4:1 đến 5:1 (ví dụ 1200 × 260 px)."),
+      h("div", { class: "form" },
+        h("div", {}, h("label", { for: "bnFile" }, "Chọn ảnh từ máy"), fileIn),
+        h("div", {}, h("label", { for: "bnSort" }, "Thứ tự (nhỏ hiện trước)"), sortIn),
+        h("div", { class: "full" }, h("label", { for: "bnUrl" }, "Hoặc dán link ảnh"), urlIn),
+        h("div", {}, h("label", { for: "bnTitle" }, "Mô tả / tên banner (không bắt buộc)"), titleIn),
+        h("div", {}, h("label", { for: "bnLink" }, "Link khi bấm vào ảnh (không bắt buộc)"), linkIn),
+        h("div", { class: "full" }, h("label", { class: "chk" }, actIn, "Hiển thị ngay trên trang chủ")),
+        h("div", { class: "full", style: "display:flex;gap:8px;flex-wrap:wrap" }, saveBtn, cancelBtn)),
+      metaEl, prevEl));
+
+    const listPanel = h("div", { class: "panel", style: "margin-top:16px" }, h("h3", {}, `Danh sách banner (${list.length})`));
+    if (!list.length) {
+      listPanel.append(h("p", { class: "sub", style: "margin:0" }, "Chưa có banner nào. Khi chưa có banner đang bật, trang chủ sẽ không hiện khung trống."));
+    } else {
+      const cards = h("div", { class: "bn-adm-list" });
+      list.forEach((b) => {
+        cards.append(h("div", { class: "bn-adm-item" + (b.active ? "" : " off") },
+          h("div", { class: "bn-adm-th" }, h("img", { src: b.img, alt: b.title || "Banner" })),
+          h("div", { class: "bn-adm-inf" },
+            h("div", { class: "bn-adm-top" }, h("b", {}, b.title || "(Không đặt tên)"),
+              b.active ? h("span", { class: "pill ok" }, "Đang hiện") : h("span", { class: "pill" }, "Đang ẩn"),
+              h("span", { class: "sub", style: "font-size:12.5px" }, "Thứ tự: " + (b.sort_order ?? 0))),
+            b.link ? h("div", { class: "sub", style: "font-size:13px;word-break:break-all" }, "Link: " + b.link) : null,
+            h("div", { class: "bn-adm-act" },
+              h("button", { class: "btn ghost sm", onclick: async (e) => {
+                e.target.disabled = true;
+                try { const r = await T("t_banner_save", { p_id: b.id, p_title: b.title || "", p_img: b.img, p_link: b.link || "", p_sort: b.sort_order || 0, p_active: !b.active });
+                  if (r && r.error) { KT.toast(r.error, "bad"); e.target.disabled = false; return; }
+                  KT.toast(b.active ? "Đã ẩn banner" : "Đã bật hiển thị banner", "ok"); el.innerHTML = ""; tabBanners(el); }
+                catch (ex) { e.target.disabled = false; fail(ex); }
+              } }, b.active ? "Ẩn" : "Hiện"),
+              h("button", { class: "btn ghost sm", onclick: () => {
+                editId = b.id; imgData = b.img; fileIn.value = "";
+                urlIn.value = /^https?:\/\//i.test(b.img) ? b.img : "";
+                titleIn.value = b.title || ""; linkIn.value = b.link || "";
+                sortIn.value = String(b.sort_order || 0); actIn.checked = !!b.active;
+                formTitle.textContent = "Chỉnh sửa banner #" + b.id;
+                saveBtn.textContent = "Lưu thay đổi"; cancelBtn.classList.remove("hidden");
+                showPrev(b.img, "Đang sửa banner #" + b.id + " (chọn ảnh mới nếu muốn thay)");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              } }, "Sửa"),
+              h("button", { class: "btn ghost sm danger", onclick: () => KT.confirm("Xoá banner này?", "Ảnh quảng cáo này sẽ bị gỡ khỏi trang chủ.", "Xoá", async () => {
+                try { const r = await T("t_banner_delete", { p_id: b.id });
+                  if (r && r.error) return KT.toast(r.error, "bad");
+                  KT.toast("Đã xoá banner", "ok"); el.innerHTML = ""; tabBanners(el); }
+                catch (ex) { fail(ex); }
+              }) }, "Xoá")))));
+      });
+      listPanel.append(cards);
+    }
+    el.append(listPanel);
   }
 
   /* ================================================================ TRUNG TÂM (chỉ quản trị) */
