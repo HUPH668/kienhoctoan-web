@@ -1,5 +1,5 @@
 // "/" : trang chủ công khai (banner quảng cáo + tìm kiếm + các đề thi mới tải lên). Lấy index.html tĩnh rồi chèn phần công khai.
-import { oldHost, bust, allPapers, allBanners, newest, GRADES, esc } from "./_lib.js";
+import { oldHost, bust, allPapers, allBanners, newest, GRADES, esc, kindPath } from "./_lib.js";
 import { siteHeader, siteFooter, bookGrid, secHead, KIND_SHORT, I } from "./_ui.js";
 
 const safeImg = (s) => /^(?:https?:\/\/|\/|data:image\/(?:png|jpeg|jpg|webp|gif);base64,)/i.test(String(s || "").trim());
@@ -45,7 +45,7 @@ function home(all, banners) {
   // gợi ý từ khoá: các nhóm (lớp × loại đề) có nhiều đề nhất
   const combos = [];
   GRADES.forEach((g) => ["GHK1", "CHK1", "GHK2", "CHK2", "TNTHPT"].forEach((k) => { const n = byG[g].filter((p) => p.kind === k).length; if (n) combos.push([n, g, k]); }));
-  const hot = combos.sort((a, b) => b[0] - a[0]).slice(0, 5).map(([, g, k]) => `<a href="/de/lop-${g}?loai=${k}">${esc(k === "TNTHPT" ? "Thi thử tốt nghiệp" : KIND_SHORT[k] + " Toán " + g)}</a>`).join("");
+  const hot = combos.sort((a, b) => b[0] - a[0]).slice(0, 5).map(([, g, k]) => `<a href="${kindPath(g, k)}">${esc(k === "TNTHPT" ? "Thi thử tốt nghiệp" : KIND_SHORT[k] + " Toán " + g)}</a>`).join("");
   const ad = bannerBlock(banners);
   const glyphs = ["∫", "Σ", "π", "√x", "f(x)", "Δ", "∞", "θ"].map((g, i) => `<span class="hx-g" style="--i:${i}">${g}</span>`).join("");
   const search = `<section class="hx hx-c"><div class="hx-sky" aria-hidden="true">${glyphs}</div><div class="w hx-in">

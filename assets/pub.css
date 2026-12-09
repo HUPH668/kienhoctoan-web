@@ -327,6 +327,12 @@ body.pub .cta,.portal .cta{margin-top:0}
 .lh-st li{display:flex;align-items:baseline;gap:8px;background:var(--surface-2);border-radius:8px;padding:8px 14px}
 .lh-st b{font-size:20px;color:var(--navy);font-weight:800;font-variant-numeric:tabular-nums}
 .lh-st span{font-size:13.5px;color:var(--ink-2)}
+.lh-cats{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.lh-cats a{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line-2);color:var(--ink)!important;font-size:13.5px;font-weight:700;text-decoration:none;transition:border-color .15s,background .15s,color .15s}
+.lh-cats a em{font-style:normal;font-size:12px;color:var(--ink-3);font-weight:600}
+.lh-cats a:hover{border-color:var(--blue);background:var(--blue-soft);color:var(--blue)!important}
+.lh-cats a[aria-current]{background:var(--grad-brand);border-color:transparent;color:#fff!important}
+.lh-cats a[aria-current] em{color:rgba(255,255,255,.85)}
 .lib{display:grid;grid-template-columns:260px minmax(0,1fr);gap:36px;align-items:start;padding:28px 0 64px}
 .lib-f{position:sticky;top:88px;max-height:calc(100vh - 104px);overflow:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin}
 .flt-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--line)}
@@ -554,6 +560,16 @@ a.ut-tile:hover .ut-go svg{transform:translateX(3px)}
 .lw-pager[hidden]{display:none}
 .lw-paper-wrap{background:radial-gradient(circle,#cfc8e4 1px,transparent 1px) 0 0/16px 16px,#ebe7f6;border:1px solid var(--line-2);border-radius:16px;padding:14px;display:flex;justify-content:center;align-items:flex-start}
 .lw-canvas{display:block;width:auto;max-width:100%;max-height:calc(100vh - 256px);min-height:420px;height:auto;aspect-ratio:1654/2339;background:#fff;border-radius:4px;box-shadow:0 20px 44px -18px rgba(29,25,52,.42),0 0 0 1px rgba(29,25,52,.08)}
+/* ---------- câu hỏi thường gặp SEO (dưới công cụ) ---------- */
+.seo-faq{padding-top:8px;padding-bottom:56px}
+.seo-faq h2{margin:0 0 14px;font-size:20px;font-weight:800;color:var(--navy)}
+.seo-faq-g{display:grid;gap:10px}
+.seo-qa{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:13px 16px;box-shadow:var(--s1)}
+.seo-qa summary{list-style:none;cursor:pointer;font-weight:700;font-size:15px;color:var(--navy);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.seo-qa summary::-webkit-details-marker{display:none}
+.seo-qa summary::after{content:"+";font-size:18px;font-weight:700;color:var(--blue);flex:none;line-height:1}
+.seo-qa[open] summary::after{content:"–"}
+.seo-qa p{margin:9px 0 0;font-size:14.5px;color:var(--ink-2);line-height:1.6}
 
 /* ---------- khung đăng nhập / đăng ký nổi ---------- */
 body.auth-open{overflow:hidden}

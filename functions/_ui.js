@@ -84,7 +84,7 @@ export function siteHeader(active) {
     <a href="/"${cur("home")}>Trang chủ</a>
     <a href="/thu-vien"${cur("lib")}>Thư viện</a>
     <div class="nv"><button type="button" class="nv-b" aria-expanded="false" aria-controls="ddDe"${typeof active === "number" ? ' data-on="1"' : ""}>Đề thi ${I.down}</button>
-      <div class="nv-m" id="ddDe"><div class="nv-g">${grades}</div><a class="nv-x" href="/thu-vien?loai=TNTHPT">Thi thử tốt nghiệp THPT</a><a class="nv-x" href="/thu-vien">Toàn bộ thư viện</a></div></div>
+      <div class="nv-m" id="ddDe"><div class="nv-g">${grades}</div><a class="nv-x" href="/de/lop-12/thi-thu-tn-thpt">Thi thử tốt nghiệp THPT</a><a class="nv-x" href="/thu-vien">Toàn bộ thư viện</a></div></div>
     <a href="/tien-ich"${cur("tools")}>Tiện ích</a>
   </nav>
   <form class="hd-s" action="/thu-vien" method="get" role="search" data-suggest><label class="sr" for="hdq">Tìm tài liệu</label>${I.search}<input id="hdq" name="q" type="search" placeholder="Tìm đề, tên trường…" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"></form>
@@ -108,8 +108,8 @@ export function siteFooter() {
 <footer class="ft"><div class="w ft-in">
   <div class="ft-b"><a class="hd-logo" href="/">${LOGO}<span><b>${esc(BRAND.name)}</b><small>${esc(BRAND.teacher)}</small></span></a>
   <p>Thư viện đề thi, đề kiểm tra Toán 6–12 có đáp án và lời giải. Xem đề miễn phí; đăng ký để thi thử trực tuyến, chấm điểm ngay và luyện lại phần còn yếu.</p></div>
-  <nav aria-label="Danh mục"><b>Danh mục</b>${GRADES.map((g) => `<a href="/de/lop-${g}">Đề thi Toán ${g}</a>`).join("")}<a href="/thu-vien?loai=TNTHPT">Thi thử tốt nghiệp THPT</a></nav>
-  <nav aria-label="Hướng dẫn"><b>Hướng dẫn</b><a href="/thu-vien">Tìm và lọc đề</a><a href="/?dk=1" data-auth="dk">Tạo tài khoản học sinh</a><a href="/?dn=1" data-auth="dn">Học sinh đăng nhập</a><a href="/?dn=gv" data-auth="gv">Giáo viên đăng nhập</a></nav>
+  <nav aria-label="Danh mục"><b>Danh mục</b>${GRADES.map((g) => `<a href="/de/lop-${g}">Đề thi Toán ${g}</a>`).join("")}<a href="/de/lop-12/thi-thu-tn-thpt">Thi thử tốt nghiệp THPT</a></nav>
+  <nav aria-label="Tiện ích & Hướng dẫn"><b>Tiện ích &amp; Tài khoản</b><a href="/tien-ich/may-tinh-khoa-hoc">Máy tính fx-580VN X online</a><a href="/tien-ich/bang-phu-ve-hinh">Bảng phụ vẽ hình 2D &amp; 3D</a><a href="/tien-ich/tao-phieu-ren-chu">Tạo phiếu rèn chữ PDF</a><a href="/?dk=1" data-auth="dk">Tạo tài khoản học sinh</a><a href="/?dn=1" data-auth="dn">Học sinh đăng nhập</a><a href="/?dn=gv" data-auth="gv">Giáo viên đăng nhập</a></nav>
   <div class="ft-c"><b>Liên hệ</b><p>${esc(BRAND.teacher)}<br><a href="tel:${BRAND.phone}">${phFmt}</a></p><p class="ft-n">Đề thi trên trang thuộc về các trường ra đề; Kiến Học Toán biên soạn lại để học sinh luyện tập.</p></div>
 </div><div class="w ft-bt">© ${new Date().getUTCFullYear()} ${esc(BRAND.name)} · kienhoctoan.vn</div></footer>${fab}`;
 }

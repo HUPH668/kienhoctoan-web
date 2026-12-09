@@ -1,7 +1,7 @@
 // /de/lop-8  -> thư viện lọc sẵn Toán 8
 // /de/<tên-đề>-<mã 12 kí tự>  -> trang đề (xem đề miễn phí; thi thử, đáp án, lời giải cần đăng ký)
 // /de/tim?q=  -> chuyển sang /thu-vien?q=
-import { siteOrigin, oldHost, rpc, html, esc, plain, paperInfo, paperPath, breadcrumbLd, KIND, GRADES, BRAND, allPapers, fmtDate, isJunk } from "../_lib.js";
+import { siteOrigin, oldHost, rpc, html, esc, plain, paperInfo, paperPath, kindPath, KIND_ORDER, KIND_SLUG, breadcrumbLd, KIND, GRADES, BRAND, allPapers, fmtDate, isJunk } from "../_lib.js";
 import { page, notFound, library, readFilters, bookGrid, cover, secHead, KIND_SHORT, I } from "../_ui.js";
 
 export async function onRequestGet(context) {
@@ -30,13 +30,16 @@ async function gradePage(context, origin, g) {
   const lib = library(all, f, "/de/lop-" + g, g);
   const mine = all.filter((p) => p.g === g);
   const filtered = url.search.length > 1;
-  const title = `Đề thi Toán ${g} có đáp án, lời giải – giữa kì, cuối kì | ${BRAND.name}`;
-  const desc = `${mine.length} đề kiểm tra Toán ${g} của các trường: giữa kì, cuối kì${g === 12 ? ", thi thử tốt nghiệp THPT" : ""}. Xem đề miễn phí, thi thử trực tuyến chấm điểm ngay, có đáp án và lời giải chi tiết.`;
+  const title = `Đề thi Toán ${g} có đáp án, lời giải & tải PDF – giữa kì, cuối kì | ${BRAND.name}`;
+  const desc = `${mine.length} đề kiểm tra Toán ${g} của các trường: giữa kì, cuối kì${g === 12 ? ", thi thử tốt nghiệp THPT" : ""}. Xem đề và tải file PDF miễn phí, thi thử trực tuyến chấm điểm ngay, có đáp án và lời giải chi tiết.`;
+  const catPills = KIND_ORDER.filter((k) => KIND_SLUG[k]).map((k) => [k, mine.filter((p) => p.kind === k).length]).filter(([, n]) => n > 0)
+    .map(([k, n]) => `<a href="${kindPath(g, k)}">${esc(KIND_SHORT[k])} <em>${n}</em></a>`).join("");
   const body = `<section class="lh"><div class="w">
   ${crumb([["Trang chủ", "/"], ["Thư viện", "/thu-vien"], ["Toán " + g]])}
   <h1>Đề thi Toán ${g} có đáp án, lời giải</h1>
-  <p>${mine.length} đề kiểm tra Toán ${g} (${g <= 9 ? "THCS" : "THPT"}) của các trường, cập nhật thường xuyên. Bấm vào đề để xem miễn phí; đăng ký tài khoản để thi thử, chấm điểm và xem lời giải chi tiết.</p>
+  <p>${mine.length} đề kiểm tra Toán ${g} (${g <= 9 ? "THCS" : "THPT"}) của các trường, cập nhật thường xuyên. Xem đề và tải file PDF miễn phí; đăng ký tài khoản để thi thử, chấm điểm và xem lời giải chi tiết.</p>
   <form class="sb" action="/de/lop-${g}" method="get" role="search">${I.search}<label class="sr" for="libq">Tìm đề Toán ${g}</label><input id="libq" name="q" type="search" value="${esc(f.q)}" placeholder="Tìm đề Toán ${g} theo tên trường…" autocomplete="off"><button class="b-pr" type="submit">Tìm</button></form>
+  ${catPills ? `<nav class="lh-cats" aria-label="Loại đề Toán ${g}">${catPills}</nav>` : ""}
 </div></section>
 <div class="w">${lib.html}</div>`;
   const ld = [breadcrumbLd(origin, [["Trang chủ", "/"], ["Thư viện", "/thu-vien"], ["Toán " + g, "/de/lop-" + g]]),
@@ -78,14 +81,14 @@ async function paperPage(context, origin, id, slug) {
   if (lastT) out += "</ol>";
   const parts = [c.MC ? c.MC + " câu trắc nghiệm" : "", c.TF ? c.TF + " câu đúng/sai" : "", c.SA ? c.SA + " câu trả lời ngắn" : ""].filter(Boolean);
   const first = plain(items[0] && items[0].q).slice(0, 90);
-  const title = `${info.seo} (có đáp án) | ${BRAND.name}`;
-  const desc = `${info.seo}: ${c.n} câu (${parts.join(", ")}), thời gian ${p.minutes} phút. Xem đề miễn phí, thi thử trực tuyến chấm điểm ngay, có đáp án và lời giải chi tiết. ${first ? "Câu 1: " + first + "…" : ""}`.slice(0, 300);
+  const title = `${info.seo} (có đáp án, tải PDF) | ${BRAND.name}`;
+  const desc = `${info.seo}: ${c.n} câu (${parts.join(", ")}), thời gian ${p.minutes} phút. Xem đề và tải file PDF miễn phí, thi thử trực tuyến chấm điểm ngay, có đáp án và lời giải chi tiết. ${first ? "Câu 1: " + first + "…" : ""}`.slice(0, 300);
   let all = [];
   try { all = await allPapers(context); } catch (e) { }
   const byId = new Map(all.map((x) => [x.id, x]));
   const rel = (p.related || []).map((r) => byId.get(r.id)).filter(Boolean).slice(0, 5);
   const kindName = KIND_SHORT[p.kind] || "Đề kiểm tra";
-  const dl = [["Khối lớp", `<a href="/de/lop-${p.g}">Toán ${p.g}</a> · ${p.g <= 9 ? "THCS" : "THPT"}`], ["Loại đề", `<a href="/de/lop-${p.g}?loai=${p.kind}">${esc(kindName)}</a>`],
+  const dl = [["Khối lớp", `<a href="/de/lop-${p.g}">Toán ${p.g}</a> · ${p.g <= 9 ? "THCS" : "THPT"}`], ["Loại đề", `<a href="${kindPath(p.g, p.kind)}">${esc(kindName)}</a>`],
     info.year ? ["Năm học", esc(info.year.replace(/\s*[-–]\s*/, "–"))] : null, info.school ? ["Đơn vị ra đề", esc(info.school)] : null,
     ["Số câu", `${c.n} câu (${esc(parts.join(", "))})`], ["Thời gian", `${p.minutes} phút`], ["Hình thức", "Làm trực tuyến, chấm điểm tự động"], p.updated_at ? ["Cập nhật", fmtDate(p.updated_at)] : null].filter(Boolean);
   const pdfName = (slug.replace(/-[0-9a-f]{12}$/, "") || ("de-toan-" + p.g + "-" + p.id)) + ".pdf";
@@ -113,11 +116,12 @@ async function paperPage(context, origin, id, slug) {
       <div class="lock-c"><h2>Đáp án và lời giải chi tiết</h2><p>Thi thử đề này để xem điểm, đáp án đúng và lời giải từng câu.</p><a class="b-pr" href="/?thi=${p.id}">Thi thử &amp; xem lời giải</a></div>
     </div>
   </article>
-  ${rel.length ? `<section class="sec">${secHead(`Đề Toán ${p.g} cùng loại`, "", [`/de/lop-${p.g}?loai=${p.kind}`, "Xem tất cả"])}${bookGrid(rel, "row5")}</section>` : ""}
+  ${rel.length ? `<section class="sec">${secHead(`Đề Toán ${p.g} cùng loại`, "", [kindPath(p.g, p.kind), "Xem tất cả"])}${bookGrid(rel, "row5")}</section>` : ""}
 </div>`;
   const ld = [breadcrumbLd(origin, [["Trang chủ", "/"], ["Thư viện", "/thu-vien"], ["Toán " + p.g, "/de/lop-" + p.g], [info.seo, path]]),
     { "@context": "https://schema.org", "@type": "LearningResource", name: info.seo, description: desc, inLanguage: "vi",
-      learningResourceType: "Đề kiểm tra", educationalLevel: "Lớp " + p.g, about: "Toán " + p.g, isAccessibleForFree: true,
+      learningResourceType: "Đề kiểm tra", educationalUse: "Luyện thi, tự kiểm tra", encodingFormat: ["text/html", "application/pdf"],
+      educationalLevel: "Lớp " + p.g, about: "Toán " + p.g, isAccessibleForFree: true,
       timeRequired: "PT" + p.minutes + "M", url: origin + path, dateModified: p.updated_at,
       provider: { "@type": "EducationalOrganization", name: BRAND.name, url: origin + "/" } }];
   return html(page({ title, desc, path, origin, body, jsonld: ld, katex: true, pdf: true, active: p.g }));

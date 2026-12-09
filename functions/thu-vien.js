@@ -20,8 +20,8 @@ export async function onRequestGet(context) {
   <form class="sb" action="/thu-vien" method="get" role="search" data-suggest>${I.search}<label class="sr" for="libq">Tìm trong thư viện</label><input id="libq" name="q" type="search" value="${f.q.replace(/"/g, "&quot;")}" placeholder="Tên trường, lớp, loại đề… (gõ không dấu cũng được)" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"><button class="b-pr" type="submit">Tìm</button></form>
 </div></section>
 <div class="w">${lib.html}</div>`;
-  const title = f.q ? `“${f.q}” – Thư viện đề Toán | ${BRAND.name}` : `Thư viện đề thi Toán 6–12 có đáp án, lời giải | ${BRAND.name}`;
-  const desc = `Thư viện ${all.length} đề kiểm tra, đề thi Toán lớp 6–12: giữa kì, cuối kì, thi thử tốt nghiệp THPT. Lọc theo lớp, loại đề, năm học; xem đề miễn phí, thi thử chấm điểm ngay.`;
+  const title = f.q ? `“${f.q}” – Thư viện đề Toán | ${BRAND.name}` : `Thư viện đề thi Toán 6–12 có đáp án, lời giải & tải PDF | ${BRAND.name}`;
+  const desc = `Thư viện ${all.length} đề kiểm tra, đề thi Toán lớp 6–12: giữa kì, cuối kì, thi thử tốt nghiệp THPT. Lọc theo lớp, loại đề, năm học; xem đề và tải file PDF miễn phí, thi thử chấm điểm ngay.`;
   return html(page({ title, desc, path: "/thu-vien", origin, body, active: "lib", noindex: filtered,
     jsonld: [breadcrumbLd(origin, [["Trang chủ", "/"], ["Thư viện", "/thu-vien"]])] }), 200, filtered ? 300 : 600);
 }

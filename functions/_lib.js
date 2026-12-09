@@ -10,6 +10,9 @@ export const KIND = {
   TNTHPT: ["Thi thử TN THPT", "Đề thi thử tốt nghiệp THPT"], BAI: ["Theo bài", "Đề kiểm tra theo bài"], KHAC: ["Đề khác", "Đề kiểm tra"],
 };
 export const KIND_ORDER = ["GHK1", "CHK1", "GHK2", "CHK2", "TNTHPT", "BAI", "KHAC"];
+export const KIND_SLUG = { GHK1: "giua-ki-1", CHK1: "cuoi-ki-1", GHK2: "giua-ki-2", CHK2: "cuoi-ki-2", TNTHPT: "thi-thu-tn-thpt", BAI: "theo-bai" };
+export const SLUG_TO_KIND = Object.fromEntries(Object.entries(KIND_SLUG).map(([k, s]) => [s, k]));
+export const kindPath = (g, k) => (KIND_SLUG[k] ? `/de/lop-${g}/${KIND_SLUG[k]}` : `/de/lop-${g}?loai=${k}`);
 
 // địa chỉ chính của web: Google chỉ lập chỉ mục 1 địa chỉ (có thể đổi bằng biến SITE_ORIGIN)
 export const MAIN_ORIGIN = "https://kienhoctoan.vn";
@@ -34,7 +37,7 @@ export function siteOrigin(context) {
 }
 // địa chỉ cũ (kienhoctoan.pages.dev, www.) -> chuyển hẳn (301) sang tên miền chính, chỉ khi tên miền chính đã chạy
 // mã phiên bản (commit) gắn vào đường dẫn css/js để trình duyệt luôn lấy bản mới sau mỗi lần deploy
-const BUILD = "20261209d";   // đổi mỗi lần deploy giao diện (dự phòng khi không có CF_PAGES_COMMIT_SHA)
+const BUILD = "20261209e";   // đổi mỗi lần deploy giao diện (dự phòng khi không có CF_PAGES_COMMIT_SHA)
 export let VER = BUILD;
 export const bust = (html) => html.replace(/((?:href|src)=")(\/?assets\/[^"?#]+\.(?:css|js))"/g, (m, a, f) => `${a}${f}?v=${VER}"`);
 export async function oldHost(context) {

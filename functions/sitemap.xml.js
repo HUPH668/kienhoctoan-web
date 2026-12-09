@@ -1,4 +1,6 @@
-import { siteOrigin, oldHost, allPapers, paperPath, GRADES } from "./_lib.js";
+import { siteOrigin, oldHost, allPapers, paperPath, kindPath, GRADES, KIND_ORDER, KIND_SLUG } from "./_lib.js";
+import { TOOL_SLUGS } from "./_tien-ich.js";
+
 export async function onRequestGet(context) {
   const moved = await oldHost(context); if (moved) return moved;
   const origin = siteOrigin(context);
@@ -6,12 +8,32 @@ export async function onRequestGet(context) {
   try { list = await allPapers(context); } catch (e) { list = []; }
   const has = new Set(list.map((p) => p.g));
   const u = (loc, lastmod, pri) => `<url><loc>${origin}${loc}</loc>${lastmod ? `<lastmod>${String(lastmod).slice(0, 10)}</lastmod>` : ""}<priority>${pri}</priority></url>`;
+
+  // Các trang đích nhóm đề theo lớp × mùa thi (chỉ thêm nhóm có đề thật)
+  const catUrls = [];
+  for (const g of GRADES) {
+    if (!has.has(g)) continue;
+    for (const k of KIND_ORDER) {
+      if (!KIND_SLUG[k]) continue;
+      const items = list.filter((p) => p.g === g && p.kind === k);
+      if (!items.length) continue;
+      let latest = "";
+      for (const it of items) {
+        const d = String(it.updated_at || "").slice(0, 10);
+        if (d > latest) latest = d;
+      }
+      catUrls.push(u(kindPath(g, k), latest || null, "0.8"));
+    }
+  }
+
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${u("/", null, "1.0")}
 ${u("/thu-vien", null, "0.9")}
-${u("/tien-ich", null, "0.8")}
-${GRADES.filter((g) => has.has(g)).map((g) => u("/de/lop-" + g, null, "0.8")).join("\n")}
+${u("/tien-ich", null, "0.85")}
+${TOOL_SLUGS.map((s) => u("/tien-ich/" + s, null, "0.85")).join("\n")}
+${GRADES.filter((g) => has.has(g)).map((g) => u("/de/lop-" + g, null, "0.85")).join("\n")}
+${catUrls.join("\n")}
 ${list.map((p) => u(paperPath(p), p.updated_at, "0.7")).join("\n")}
 </urlset>`;
   return new Response(xml, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
