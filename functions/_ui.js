@@ -107,6 +107,12 @@ export function siteFooter() {
 }
 
 /* ---------------- khung trang ---------------- */
+// macro TeX riêng của kho đề (giống assets/core.js) để KaTeX hiểu \\heva, \\hoac, \\vv…
+const KATEX_MACROS = JSON.stringify({
+  "\\hoac": "\\left[\\begin{aligned}#1\\end{aligned}\\right.", "\\heva": "\\left\\{\\begin{aligned}#1\\end{aligned}\\right.",
+  "\\vv": "\\overrightarrow{#1}", "\\vec": "\\overrightarrow{#1}", "\\R": "\\mathbb{R}", "\\heo": "\\left\\{\\begin{array}{l}#1\\end{array}\\right.", "\\True": "", "\\False": "",
+  "\\hfill": "", "\\centerdot": "\\cdot", "\\tron": "\\circ", "\\allowdisplaybreaks": "", "\\notag": "", "\\nonumber": "",
+}).replace(/</g, "\\u003c");
 export function page(o) { return bust(page0(o)); }
 function page0({ title, desc, path, origin, body, jsonld, noindex, image, katex, active }) {
   const url = origin + path;
@@ -143,7 +149,7 @@ ${siteHeader(active)}
 ${siteFooter()}
 <script src="/assets/pub.js" defer></script>
 ${katex ? `<script src="/assets/katex/katex.min.js" defer></script><script src="/assets/katex/auto-render.min.js" defer></script>
-<script>addEventListener("DOMContentLoaded",function(){var t=0,i=setInterval(function(){if(window.renderMathInElement||++t>50){clearInterval(i);var el=document.getElementById("de");if(window.renderMathInElement&&el)renderMathInElement(el,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false},{left:"\\\\(",right:"\\\\)",display:false},{left:"\\\\[",right:"\\\\]",display:true}],throwOnError:false});}},60);});</script>` : ""}
+<script>addEventListener("DOMContentLoaded",function(){var t=0,i=setInterval(function(){if(window.renderMathInElement||++t>50){clearInterval(i);var el=document.getElementById("de");if(window.renderMathInElement&&el)renderMathInElement(el,{delimiters:[{left:"$$",right:"$$",display:true},{left:"\\\\[",right:"\\\\]",display:true},{left:"$",right:"$",display:false},{left:"\\\\(",right:"\\\\)",display:false}],macros:${KATEX_MACROS},throwOnError:false,strict:"ignore"});}},60);});</script>` : ""}
 </body>
 </html>`;
 }
