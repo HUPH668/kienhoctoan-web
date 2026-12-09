@@ -301,6 +301,24 @@ body.pub .cta,.portal .cta{margin-top:0}
 .ft-bt{border-top:1px solid rgba(255,255,255,.1);padding-top:16px;padding-bottom:22px;font-size:13px;color:#a59bc9}
 .sec:last-child{margin-bottom:72px}
 
+/* ---------- nút liên hệ nổi bên phải (Zalo & Messenger) ---------- */
+.ct-fab{position:fixed;right:20px;bottom:24px;z-index:38;display:flex;flex-direction:column;gap:14px;align-items:center}
+.ct-btn{position:relative;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;text-decoration:none;box-shadow:0 12px 26px -10px rgba(29,25,52,.45);transition:transform .22s var(--ease),box-shadow .22s var(--ease);animation:ctBob 3.2s ease-in-out infinite}
+.ct-btn::before{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;opacity:.45;z-index:-1;animation:ctPulse 2.4s cubic-bezier(.2,.6,.3,1) infinite}
+.ct-btn svg{width:32px;height:32px;display:block;transition:transform .22s var(--ease)}
+.ct-btn:hover{transform:translateY(-3px) scale(1.07);box-shadow:0 16px 32px -10px rgba(29,25,52,.55)}
+.ct-btn:hover svg{transform:rotate(-8deg) scale(1.06)}
+.ct-btn:active{transform:scale(.96)}
+.ct-zalo{background:linear-gradient(135deg,#0091ff,#0068ff)}
+.ct-msg{background:linear-gradient(135deg,#00b2ff 0%,#006aff 36%,#a033ff 72%,#ff5280 100%);animation-delay:-1.6s}
+.ct-msg::before{animation-delay:-1.2s}
+.ct-tip{position:absolute;right:calc(100% + 12px);top:50%;transform:translateY(-50%) translateX(6px);background:var(--navy-2);color:#fff;font-size:13px;font-weight:700;padding:7px 12px;border-radius:999px;white-space:nowrap;box-shadow:var(--s2);opacity:0;pointer-events:none;transition:opacity .2s var(--ease),transform .2s var(--ease)}
+.ct-tip::after{content:"";position:absolute;left:100%;top:50%;margin-top:-5px;border:5px solid transparent;border-left-color:var(--navy-2)}
+@media (hover:hover){.ct-btn:hover .ct-tip,.ct-btn:focus-visible .ct-tip{opacity:1;transform:translateY(-50%) translateX(0)}}
+@keyframes ctPulse{0%{transform:scale(1);opacity:.5}70%{transform:scale(1.42);opacity:0}100%{transform:scale(1.42);opacity:0}}
+@keyframes ctBob{0%,100%{translate:0 0}50%{translate:0 -5px}}
+@media print{.ct-fab{display:none!important}}
+
 /* ---------- THƯ VIỆN ---------- */
 .lh{background:radial-gradient(50% 90% at 95% 0%,rgba(106,75,224,.1),transparent 65%),radial-gradient(45% 80% at 5% 100%,rgba(255,210,63,.14),transparent 65%),var(--surface);border-bottom:1px solid var(--line);padding:28px 0 30px}
 .lh h1{margin:0;font-size:clamp(26px,3.2vw,36px);font-weight:800;color:var(--navy);line-height:1.2}
@@ -563,6 +581,9 @@ body.auth-open{overflow:hidden}
   .auth-ov{padding:0;align-items:flex-end}
   .auth-dlg{max-width:none;border-radius:16px 16px 0 0;max-height:94vh;overflow-y:auto}
   .auth-dlg .login .two{grid-template-columns:1fr;gap:0}
+  .ct-fab{right:12px;bottom:16px;gap:10px}
+  .ct-btn{width:48px;height:48px}.ct-btn svg{width:28px;height:28px}
+  .ct-tip{display:none}
   .ut-wrap{padding-top:22px;padding-bottom:44px}
   .ut-hub{grid-template-columns:1fr;gap:14px}
   .ut-tile{padding:16px;gap:14px}

@@ -2,7 +2,7 @@
 // Chỉ gọi các hàm công khai pub_* bằng khoá publishable (đã công khai trong assets/config.js); không có đáp án, lời giải.
 export const SB_URL = "https://zzsmzgapalhlnynkxidk.supabase.co";
 export const SB_KEY = "sb_publishable_6lESbRO15TZ3Ew3H5QiV8g_8NGzjDEc";
-export const BRAND = { name: "Kiến Học Toán", teacher: "Thầy Lê Văn Hùng", phone: "0938829686" };
+export const BRAND = { name: "Kiến Học Toán", teacher: "Thầy Lê Văn Hùng", phone: "0938829686", messenger: "https://m.me/thanhhai.le.1694" };
 export const GRADES = [6, 7, 8, 9, 10, 11, 12];
 export const KIND = {
   GHK1: ["Giữa kì 1", "Đề kiểm tra giữa học kì 1"], CHK1: ["Cuối kì 1", "Đề kiểm tra cuối học kì 1"],

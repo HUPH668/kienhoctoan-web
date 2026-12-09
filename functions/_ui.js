@@ -93,17 +93,24 @@ export function siteHeader(active) {
 </header>`;
 }
 export function siteFooter() {
+  const phFmt = BRAND.phone.replace(/(\d{4})(\d{3})(\d{3})/, "$1 $2 $3");
+  const icZalo = `<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 4C10.27 4 4 9.73 4 16.8c0 3.74 1.77 7.1 4.6 9.42-.14 1.77-.85 3.63-1.56 4.76-.2.32.09.72.46.63 2.4-.57 4.92-1.56 6.48-2.36 1.28.28 2.63.43 4.02.43 7.73 0 14-5.73 14-12.88C32 9.73 25.73 4 18 4z" fill="#fff"/><text x="18" y="20.6" text-anchor="middle" fill="#0068ff" font-family="system-ui,Segoe UI,Arial,sans-serif" font-weight="900" font-size="10.2" letter-spacing="-.3">Zalo</text></svg>`;
+  const icMsg = `<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 4.5C10.4 4.5 4.5 10.06 4.5 17.2c0 3.87 1.74 7.34 4.5 9.68v4.12c0 .56.6.92 1.09.65l3.7-2.04c1.32.37 2.74.57 4.21.57 7.6 0 13.5-5.56 13.5-12.98C31.5 10.06 25.6 4.5 18 4.5zm1.42 17.42l-3.44-3.67-6.68 3.67 7.34-7.8 3.52 3.67 6.6-3.67-7.34 7.8z" fill="#fff"/></svg>`;
+  const fab = `<aside class="ct-fab" aria-label="Liên hệ nhanh">
+  <a class="ct-btn ct-zalo" href="https://zalo.me/${BRAND.phone}" target="_blank" rel="noopener" aria-label="Nhắn Zalo ${esc(BRAND.teacher)}"><span class="ct-tip">Nhắn Zalo · ${phFmt}</span>${icZalo}</a>
+  <a class="ct-btn ct-msg" href="${esc(BRAND.messenger)}" target="_blank" rel="noopener" aria-label="Nhắn Messenger ${esc(BRAND.teacher)}"><span class="ct-tip">Nhắn Messenger</span>${icMsg}</a>
+</aside>`;
   return `<section class="cta"><div class="w cta-in">
   <div><h2>Cùng xây dựng thư viện tri thức Toán học Việt Nam</h2><p>Thầy cô có đề hay muốn chia sẻ cho học sinh? Gửi cho thầy Hùng để biên soạn thành đề trực tuyến, có chấm điểm và lời giải.</p></div>
-  <div class="cta-b"><a class="b-gold" href="/thu-vien">Khám phá thư viện</a><a class="b-ol-l" href="tel:${BRAND.phone}">Chia sẻ tài liệu: ${BRAND.phone.replace(/(\d{4})(\d{3})(\d{3})/, "$1 $2 $3")}</a></div>
+  <div class="cta-b"><a class="b-gold" href="/thu-vien">Khám phá thư viện</a><a class="b-ol-l" href="tel:${BRAND.phone}">Chia sẻ tài liệu: ${phFmt}</a></div>
 </div></section>
 <footer class="ft"><div class="w ft-in">
   <div class="ft-b"><a class="hd-logo" href="/">${LOGO}<span><b>${esc(BRAND.name)}</b><small>${esc(BRAND.teacher)}</small></span></a>
   <p>Thư viện đề thi, đề kiểm tra Toán 6–12 có đáp án và lời giải. Xem đề miễn phí; đăng ký để thi thử trực tuyến, chấm điểm ngay và luyện lại phần còn yếu.</p></div>
   <nav aria-label="Danh mục"><b>Danh mục</b>${GRADES.map((g) => `<a href="/de/lop-${g}">Đề thi Toán ${g}</a>`).join("")}<a href="/thu-vien?loai=TNTHPT">Thi thử tốt nghiệp THPT</a></nav>
   <nav aria-label="Hướng dẫn"><b>Hướng dẫn</b><a href="/thu-vien">Tìm và lọc đề</a><a href="/?dk=1" data-auth="dk">Tạo tài khoản học sinh</a><a href="/?dn=1" data-auth="dn">Học sinh đăng nhập</a><a href="/?dn=gv" data-auth="gv">Giáo viên đăng nhập</a></nav>
-  <div class="ft-c"><b>Liên hệ</b><p>${esc(BRAND.teacher)}<br><a href="tel:${BRAND.phone}">${BRAND.phone.replace(/(\d{4})(\d{3})(\d{3})/, "$1 $2 $3")}</a></p><p class="ft-n">Đề thi trên trang thuộc về các trường ra đề; Kiến Học Toán biên soạn lại để học sinh luyện tập.</p></div>
-</div><div class="w ft-bt">© ${new Date().getUTCFullYear()} ${esc(BRAND.name)} · kienhoctoan.vn</div></footer>`;
+  <div class="ft-c"><b>Liên hệ</b><p>${esc(BRAND.teacher)}<br><a href="tel:${BRAND.phone}">${phFmt}</a></p><p class="ft-n">Đề thi trên trang thuộc về các trường ra đề; Kiến Học Toán biên soạn lại để học sinh luyện tập.</p></div>
+</div><div class="w ft-bt">© ${new Date().getUTCFullYear()} ${esc(BRAND.name)} · kienhoctoan.vn</div></footer>${fab}`;
 }
 
 /* ---------------- khung trang ---------------- */
