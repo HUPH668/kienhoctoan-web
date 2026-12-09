@@ -1,0 +1,352 @@
+/* Bộ phân tích file đề thi LaTeX (chuẩn ex_test: \begin{ex}...\end{ex}) chạy trực tiếp trên trình duyệt
+   cho mục Quản lí đề thi trong trang Quản trị. Hỗ trợ MC (\choice), TF (\choiceTF), SA (\shortans),
+   lời giải (\loigiai) và tự nhận diện khối lớp, loại đề, chủ đề hot (ĐGNL, Tuyển sinh 6/10, Cấu trúc Sở/Tỉnh…). */
+(function (global) {
+  "use strict";
+
+  var HOT_PRESETS = [
+    "Cấu trúc TP.HCM",
+    "Cấu trúc Hà Nội",
+    "Đề Sở GD",
+    "ĐGNL ĐHQG TP.HCM",
+    "ĐGNL ĐHQG Hà Nội",
+    "ĐGTD Bách Khoa",
+    "Tuyển sinh lớp 10",
+    "Tuyển sinh lớp 6",
+    "Chuyên Toán",
+    "Đề minh hoạ 2026"
+  ];
+
+  /* Băm hex 12 kí tự ổn định để tránh trùng mã khi tải lại cùng 1 đề */
+  function hashHex12(str) {
+    var h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+    var s = String(str || "");
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+      h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b) >>> 0;
+    }
+    return (h1.toString(16).padStart(8, "0") + h2.toString(16).padStart(8, "0")).slice(0, 12);
+  }
+
+  function fold(s) {
+    return String(s || "")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d")
+      .toLowerCase();
+  }
+
+  /* Đọc nhóm {...} cân bằng dấu ngoặc, bỏ qua \{ và \} */
+  function readBrace(s, start) {
+    var i = start;
+    while (i < s.length && /\s/.test(s[i])) i++;
+    if (s[i] !== "{") return null;
+    var depth = 0, from = i + 1;
+    for (; i < s.length; i++) {
+      if (s[i] === "\\" && i + 1 < s.length) { i++; continue; }
+      if (s[i] === "{") depth++;
+      else if (s[i] === "}") {
+        depth--;
+        if (depth === 0) return { val: s.slice(from, i), end: i + 1 };
+      }
+    }
+    return null;
+  }
+
+  /* Bỏ tuỳ chọn [...] đứng ngay sau lệnh (VD: \choice[2], \shortans[oly]) */
+  function skipOpt(s, start) {
+    var i = start;
+    while (i < s.length && /\s/.test(s[i])) i++;
+    if (s[i] !== "[") return start;
+    var depth = 0;
+    for (; i < s.length; i++) {
+      if (s[i] === "\\" && i + 1 < s.length) { i++; continue; }
+      if (s[i] === "[") depth++;
+      else if (s[i] === "]") { depth--; if (depth === 0) return i + 1; }
+    }
+    return start;
+  }
+
+  /* Bỏ chú thích % ở từng dòng (trừ \%), giữ riêng mã ID ex_test %[2D1H1-1] */
+  function stripComments(tex) {
+    return tex.split(/\r?\n/).map(function (line) {
+      if (/^\s*%\[[0-9A-Za-z-]+\]/.test(line)) return line;
+      for (var i = 0; i < line.length; i++) {
+        if (line[i] === "\\" && i + 1 < line.length) { i++; continue; }
+        if (line[i] === "%") return line.slice(0, i);
+      }
+      return line;
+    }).join("\n");
+  }
+
+  /* Chuyển đổi cơ bản văn bản LaTeX sang HTML + KaTeX tương thích kho đề */
+  function texToHtml(raw) {
+    var s = String(raw || "").trim();
+    if (!s) return "";
+
+    // Nếu dùng \immini{nội dung}{hình} -> giữ lại nội dung chính, gắn ghi chú nếu có tikz
+    s = s.replace(/\\immini(?:\s*\[[^\]]*\])?/g, function () { return "__IMMINI__"; });
+    while (s.indexOf("__IMMINI__") !== -1) {
+      var idx = s.indexOf("__IMMINI__");
+      var b1 = readBrace(s, idx + 10);
+      if (!b1) { s = s.replace("__IMMINI__", ""); break; }
+      var b2 = readBrace(s, b1.end);
+      var tail = b2 ? b2.end : b1.end;
+      var figNote = (b2 && /\\begin\{tikzpicture\}|\\includegraphics/i.test(b2.val))
+        ? "\n<p class=\"muted\"><i>[Hình vẽ TikZ/ảnh trong file .tex — cần biên dịch bằng tool máy nếu muốn hiện hình]</i></p>"
+        : "";
+      s = s.slice(0, idx) + b1.val + figNote + s.slice(tail);
+    }
+
+    // Thay khối tikzpicture / includegraphics còn lại bằng thông báo rõ
+    s = s.replace(/\\begin\{tikzpicture\}[\s\S]*?\\end\{tikzpicture\}/g,
+      "<p class=\"muted\"><i>[Hình vẽ TikZ trong file .tex]</i></p>");
+    s = s.replace(/\\includegraphics(?:\[[^\]]*\])?\{[^}]*\}/g,
+      "<p class=\"muted\"><i>[Ảnh đính kèm trong file .tex]</i></p>");
+
+    // Gỡ một số môi trường căn lề phổ biến
+    s = s.replace(/\\begin\{center\}/g, '<div style="text-align:center">').replace(/\\end\{center\}/g, "</div>");
+    s = s.replace(/\\begin\{(?:itemize|enumerate)\}(?:\[[^\]]*\])?/g, "<ul>").replace(/\\end\{(?:itemize|enumerate)\}/g, "</ul>");
+    s = s.replace(/\\item\b/g, "<li>");
+
+    // Định dạng chữ thường gặp ngoài toán học
+    var fmtCmd = function (cmd, tag) {
+      var re = new RegExp("\\\\" + cmd + "\\s*\\{", "g");
+      var m;
+      while ((m = re.exec(s)) !== null) {
+        var b = readBrace(s, m.index + cmd.length + 1);
+        if (!b) break;
+        s = s.slice(0, m.index) + "<" + tag + ">" + b.val + "</" + tag + ">" + s.slice(b.end);
+        re.lastIndex = m.index + tag.length + 2;
+      }
+    };
+    fmtCmd("textbf", "b");
+    fmtCmd("textit", "i");
+    fmtCmd("emph", "i");
+    fmtCmd("underline", "u");
+
+    // Xoá lệnh khoảng cách thừa của LaTeX
+    s = s.replace(/\\(?:noindent|vspace\*?\{[^}]*\}|hspace\*?\{[^}]*\}|hfill|newline)\b/g, " ");
+    // Đổi \\ (xuống dòng ngoài khối \begin{...}...\end{...}) thành <br>
+    var parts = s.split(/(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\$[^$\n]+\$|\\\([\s\S]*?\\\))/g);
+    for (var i = 0; i < parts.length; i += 2) {
+      parts[i] = parts[i]
+        .replace(/\\\\(?:\[[^\]]*\])?/g, "<br>")
+        .replace(/\n{2,}/g, "<br>")
+        .replace(/[ \t]+/g, " ");
+    }
+    return parts.join("").trim();
+  }
+
+  /* Tách lệnh \choice / \choiceTF / \shortans / \loigiai bên trong 1 khối \begin{ex}...\end{ex} */
+  function parseOneEx(body, idx) {
+    var hasFig = /\\begin\{tikzpicture\}|\\includegraphics/i.test(body);
+
+    // Đọc mã ID ex_test %[2D1H1-1]
+    var tag = null, lv = "TH", gFromTag = null, lFromTag = 1;
+    var tagM = body.match(/%\[([0-9A-Za-z-]+)\]/);
+    if (tagM) {
+      tag = tagM[1];
+      var gChar = tag[0];
+      if (gChar === "6" || gChar === "7" || gChar === "8" || gChar === "9") gFromTag = +gChar;
+      else if (gChar === "0") gFromTag = 10;
+      else if (gChar === "1") gFromTag = 11;
+      else if (gChar === "2") gFromTag = 12;
+      var lvM = tag.match(/^[0-9][A-Za-z][0-9]([NHVC])/i);
+      if (lvM) {
+        var c = lvM[1].toUpperCase();
+        lv = c === "N" ? "NB" : (c === "H" ? "TH" : (c === "V" ? "VD" : "VDC"));
+      }
+      var lM = tag.match(/^[0-9][A-Za-z]([0-9]+)/);
+      if (lM) lFromTag = Math.max(1, parseInt(lM[1], 10) || 1);
+    }
+
+    var clean = stripComments(body).replace(/%\[[0-9A-Za-z-]+\]/g, "").trim();
+
+    // Tách \loigiai{...}
+    var sol = "";
+    var lgIdx = clean.search(/\\loigiai\b/);
+    if (lgIdx >= 0) {
+      var lgB = readBrace(clean, lgIdx + 8);
+      if (lgB) {
+        sol = texToHtml(lgB.val);
+        clean = (clean.slice(0, lgIdx) + " " + clean.slice(lgB.end)).trim();
+      }
+    }
+
+    // 1) Kiểm tra \choiceTF (Trắc nghiệm Đúng / Sai)
+    var tfM = clean.match(/\\choiceTF[a-zA-Z]*/);
+    if (tfM) {
+      var pos = skipOpt(clean, tfM.index + tfM[0].length);
+      var opts = [], keys = [];
+      for (var k = 0; k < 4; k++) {
+        var b = readBrace(clean, pos);
+        if (!b) break;
+        pos = b.end;
+        var isT = /\\True\b/.test(b.val);
+        keys.push(isT);
+        opts.push(texToHtml(b.val.replace(/\\True\b|\\False\b/g, "")));
+      }
+      var qStem = texToHtml((clean.slice(0, tfM.index) + " " + clean.slice(pos)).trim());
+      if (opts.length >= 2) {
+        return { t: "TF", q: qStem, o: opts, k: keys, s: sol, lv: lv, tag: tag, gHint: gFromTag, lHint: lFromTag, hasFig: hasFig, pos: idx };
+      }
+    }
+
+    // 2) Kiểm tra \choice (Trắc nghiệm nhiều phương án)
+    var mcM = clean.match(/\\choice(?![a-zA-Z])!?/);
+    if (mcM) {
+      var pos2 = skipOpt(clean, mcM.index + mcM[0].length);
+      var opts2 = [], ansIdx = 0, foundTrue = false;
+      for (var j = 0; j < 4; j++) {
+        var b2 = readBrace(clean, pos2);
+        if (!b2) break;
+        pos2 = b2.end;
+        if (/\\True\b/.test(b2.val)) { ansIdx = j; foundTrue = true; }
+        opts2.push(texToHtml(b2.val.replace(/\\True\b|\\False\b/g, "")));
+      }
+      var qStem2 = texToHtml((clean.slice(0, mcM.index) + " " + clean.slice(pos2)).trim());
+      if (opts2.length >= 2) {
+        return { t: "MC", q: qStem2, o: opts2, k: ansIdx, s: sol, lv: lv, tag: tag, gHint: gFromTag, lHint: lFromTag, hasFig: hasFig, noKey: !foundTrue, pos: idx };
+      }
+    }
+
+    // 3) Kiểm tra \shortans (Trả lời ngắn)
+    var saM = clean.match(/\\shortans[a-zA-Z]*/);
+    if (saM) {
+      var pos3 = skipOpt(clean, saM.index + saM[0].length);
+      var b3 = readBrace(clean, pos3);
+      if (b3) {
+        var qStem3 = texToHtml((clean.slice(0, saM.index) + " " + clean.slice(b3.end)).trim());
+        var ansStr = b3.val.replace(/^\$+|\$+$/g, "").replace(/\\,/g, "").replace(/\{,\}/g, ",").trim();
+        return { t: "SA", q: qStem3, o: [], k: ansStr, s: sol, lv: lv, tag: tag, gHint: gFromTag, lHint: lFromTag, hasFig: hasFig, noKey: !ansStr, pos: idx };
+      }
+    }
+
+    return null;
+  }
+
+  /* Tự nhận diện Tiêu đề, Khối lớp, Loại đề và Chủ đề hot từ tên file & nội dung */
+  function detectMeta(filename, tex, questions) {
+    var base = String(filename || "de-thi.tex").replace(/\.tex$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
+    var hay = fold(base + " " + tex.slice(0, 600));
+
+    // Nhận diện loại đề (ưu tiên các chủ đề hot trước)
+    var kind = "KHAC";
+    if (/danh gia nang luc|dgnl|dgtd|tu duy|hsa|v-?act/.test(hay)) kind = "DGNL";
+    else if (/tuyen sinh.*10|vao.*10|\bts10\b|thi vao lop 10/.test(hay)) kind = "TS10";
+    else if (/tuyen sinh.*6|vao.*6|\bts6\b|thi vao lop 6/.test(hay)) kind = "TS6";
+    else if (/tot nghiep|tnthpt|tn thpt|thi thu thpt/.test(hay)) kind = "TNTHPT";
+    else if (/hoc sinh gioi|\bhsg\b/.test(hay)) kind = "HSG";
+    else if (/giua.*ki.*1|ghk\s*1|gk\s*1/.test(hay)) kind = "GHK1";
+    else if (/cuoi.*ki.*1|chk\s*1|ck\s*1|hk\s*1/.test(hay)) kind = "CHK1";
+    else if (/giua.*ki.*2|ghk\s*2|gk\s*2/.test(hay)) kind = "GHK2";
+    else if (/cuoi.*ki.*2|chk\s*2|ck\s*2|hk\s*2/.test(hay)) kind = "CHK2";
+    else if (/theo bai|luyen tap bai|chuong/.test(hay)) kind = "BAI";
+
+    // Nhận diện khối lớp (6..12)
+    var g = null;
+    var gm = hay.match(/(?:toan|lop|t)\s*(1[012]|[6-9])(?!\d)/);
+    if (gm) g = +gm[1];
+    if (!g && kind === "DGNL") g = 12;
+    if (!g && kind === "TNTHPT") g = 12;
+    if (!g && kind === "TS10") g = 9;
+    if (!g && kind === "TS6") g = 6;
+    if (!g && questions.length) {
+      var counts = {};
+      questions.forEach(function (q) { if (q.gHint) counts[q.gHint] = (counts[q.gHint] || 0) + 1; });
+      var best = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; })[0];
+      if (best) g = +best;
+    }
+    if (!g || g < 6 || g > 12) g = 12;
+
+    // Nhận diện chủ đề hot tự động
+    var tags = [];
+    var addT = function (t) { if (tags.indexOf(t) < 0) tags.push(t); };
+    if (/tp\.?\s*hcm|ho chi minh|sai gon/.test(hay)) addT("Cấu trúc TP.HCM");
+    if (/ha noi/.test(hay)) addT("Cấu trúc Hà Nội");
+    if (/so gd|so giao duc/.test(hay)) addT("Đề Sở GD");
+    if (kind === "DGNL") {
+      if (/hcm|ho chi minh|v-?act/.test(hay)) addT("ĐGNL ĐHQG TP.HCM");
+      else if (/ha noi|hsa/.test(hay)) addT("ĐGNL ĐHQG Hà Nội");
+      else if (/bach khoa|dgtd|tsa/.test(hay)) addT("ĐGTD Bách Khoa");
+    }
+    if (kind === "TS10") addT("Tuyển sinh lớp 10");
+    if (kind === "TS6") addT("Tuyển sinh lớp 6");
+    if (/chuyen toan|truong chuyen/.test(hay)) addT("Chuyên Toán");
+    if (/minh hoa.*202[56]/.test(hay)) addT("Đề minh hoạ 2026");
+
+    var minutes = kind === "DGNL" ? 150 : (kind === "TS10" ? 120 : (kind === "TNTHPT" ? 90 : (g <= 9 ? 90 : 90)));
+
+    return { title: base, g: g, kind: kind, minutes: minutes, tags: tags };
+  }
+
+  /* Phân tích toàn bộ 1 file .tex thành đối tượng đề + danh sách câu hỏi chuẩn Supabase */
+  function parseTexFile(filename, texText) {
+    var tex = String(texText || "");
+    var exRe = /\\begin\{ex\}([\s\S]*?)\\end\{ex\}/g;
+    var parsed = [], skipped = 0, figCount = 0, noKeyCount = 0;
+    var m, idx = 0;
+
+    while ((m = exRe.exec(tex)) !== null) {
+      idx++;
+      var q = parseOneEx(m[1], idx);
+      if (!q) { skipped++; continue; }
+      if (q.hasFig) figCount++;
+      if (q.noKey) noKeyCount++;
+      parsed.push(q);
+    }
+
+    var meta = detectMeta(filename, tex, parsed);
+    var paperId = hashHex12("webtex|" + fold(filename) + "|" + parsed.length);
+    var items = parsed.map(function (q, i) {
+      var qid = hashHex12(paperId + "|q" + i + "|" + q.q.slice(0, 80));
+      return {
+        id: qid,
+        g: meta.g,
+        l: q.lHint || 1,
+        lv: q.lv || "TH",
+        lg: !!q.s,
+        t: q.t,
+        q: q.q,
+        o: q.o,
+        s: q.s || "",
+        src: "web/" + filename,
+        tag: q.tag || null,
+        exam: paperId,
+        sec: null,
+        grp: null,
+        ord: i,
+        k: q.k,
+        hasFig: q.hasFig,
+        noKey: !!q.noKey
+      };
+    });
+
+    var counts = { MC: 0, TF: 0, SA: 0 };
+    items.forEach(function (it) { counts[it.t] = (counts[it.t] || 0) + 1; });
+
+    return {
+      id: paperId,
+      filename: filename,
+      title: meta.title,
+      g: meta.g,
+      kind: meta.kind,
+      minutes: meta.minutes,
+      price: null,
+      tags: meta.tags,
+      src: "web/" + filename,
+      n_src: idx,
+      items: items,
+      counts: counts,
+      skipped: skipped,
+      figCount: figCount,
+      noKeyCount: noKeyCount
+    };
+  }
+
+  global.KHTexImport = {
+    HOT_PRESETS: HOT_PRESETS,
+    parseTexFile: parseTexFile,
+    hashHex12: hashHex12
+  };
+})(window);

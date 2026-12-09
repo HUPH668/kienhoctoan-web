@@ -7,10 +7,19 @@ export const GRADES = [6, 7, 8, 9, 10, 11, 12];
 export const KIND = {
   GHK1: ["Giữa kì 1", "Đề kiểm tra giữa học kì 1"], CHK1: ["Cuối kì 1", "Đề kiểm tra cuối học kì 1"],
   GHK2: ["Giữa kì 2", "Đề kiểm tra giữa học kì 2"], CHK2: ["Cuối kì 2", "Đề kiểm tra cuối học kì 2"],
-  TNTHPT: ["Thi thử TN THPT", "Đề thi thử tốt nghiệp THPT"], BAI: ["Theo bài", "Đề kiểm tra theo bài"], KHAC: ["Đề khác", "Đề kiểm tra"],
+  TS6: ["Tuyển sinh lớp 6", "Đề thi tuyển sinh vào lớp 6"],
+  TS10: ["Tuyển sinh lớp 10", "Đề thi tuyển sinh vào lớp 10"],
+  TNTHPT: ["Thi thử TN THPT", "Đề thi thử tốt nghiệp THPT"],
+  DGNL: ["Đánh giá năng lực", "Đề thi thử Đánh giá năng lực"],
+  HSG: ["Học sinh giỏi", "Đề thi học sinh giỏi"],
+  BAI: ["Theo bài", "Đề kiểm tra theo bài"], KHAC: ["Đề khác", "Đề kiểm tra"],
 };
-export const KIND_ORDER = ["GHK1", "CHK1", "GHK2", "CHK2", "TNTHPT", "BAI", "KHAC"];
-export const KIND_SLUG = { GHK1: "giua-ki-1", CHK1: "cuoi-ki-1", GHK2: "giua-ki-2", CHK2: "cuoi-ki-2", TNTHPT: "thi-thu-tn-thpt", BAI: "theo-bai" };
+export const KIND_ORDER = ["GHK1", "CHK1", "GHK2", "CHK2", "TS6", "TS10", "TNTHPT", "DGNL", "HSG", "BAI", "KHAC"];
+export const KIND_SLUG = {
+  GHK1: "giua-ki-1", CHK1: "cuoi-ki-1", GHK2: "giua-ki-2", CHK2: "cuoi-ki-2",
+  TS6: "tuyen-sinh-lop-6", TS10: "tuyen-sinh-lop-10", TNTHPT: "thi-thu-tn-thpt",
+  DGNL: "danh-gia-nang-luc", HSG: "hoc-sinh-gioi", BAI: "theo-bai",
+};
 export const SLUG_TO_KIND = Object.fromEntries(Object.entries(KIND_SLUG).map(([k, s]) => [s, k]));
 export const kindPath = (g, k) => (KIND_SLUG[k] ? `/de/lop-${g}/${KIND_SLUG[k]}` : `/de/lop-${g}?loai=${k}`);
 
@@ -37,7 +46,7 @@ export function siteOrigin(context) {
 }
 // địa chỉ cũ (kienhoctoan.pages.dev, www.) -> chuyển hẳn (301) sang tên miền chính, chỉ khi tên miền chính đã chạy
 // mã phiên bản (commit) gắn vào đường dẫn css/js để trình duyệt luôn lấy bản mới sau mỗi lần deploy
-const BUILD = "20261209e";   // đổi mỗi lần deploy giao diện (dự phòng khi không có CF_PAGES_COMMIT_SHA)
+const BUILD = "20261209f";   // đổi mỗi lần deploy giao diện (dự phòng khi không có CF_PAGES_COMMIT_SHA)
 export let VER = BUILD;
 export const bust = (html) => html.replace(/((?:href|src)=")(\/?assets\/[^"?#]+\.(?:css|js))"/g, (m, a, f) => `${a}${f}?v=${VER}"`);
 export async function oldHost(context) {
@@ -99,7 +108,7 @@ export function paperInfo(p) {
   school = school.replace(/\s*\([^()]*20\d\d[^()]*\)/g, "").replace(/\s+20\d\d(\s*[-–]+\s*20\d\d)?\s*$/, "").replace(/TN_THPT/g, "TN THPT").replace(/tốt nghiệp_THPT/g, "tốt nghiệp THPT");
   school = titleCase(school.replace(/^[-–:,.\s]+|[-–:,.\s]+$/g, "").trim());
   const k = KIND[p.kind] || KIND.KHAC;
-  const head = `${k[0] === "Đề khác" ? "Đề kiểm tra" : (p.kind === "TNTHPT" ? k[1] : "Đề " + k[0].toLowerCase())} Toán ${p.g}`;
+  const head = `${k[0] === "Đề khác" ? "Đề kiểm tra" : (["TNTHPT", "DGNL", "TS6", "TS10", "HSG"].includes(p.kind) ? k[1] : "Đề " + k[0].toLowerCase())} Toán ${p.g}`;
   const yr = year ? year.replace(/\s*[-–]+\s*/, "–") : "";
   const seo = school ? `${head}${yr ? " năm học " + yr : ""} – ${school}` : `${head} – ${titleCase(t)}`;
   return { seo: seo.slice(0, 120), school, year: yr, kindName: k[0], kindLong: k[1], orig: titleCase(t) };
@@ -114,7 +123,7 @@ export const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u0
 let memAll = null, memAt = 0;
 export async function allPapers(context) {
   if (memAll && Date.now() - memAt < 600000) return memAll;
-  const key = new Request("https://cache.kienhoctoan.vn/pub_papers_v2");
+  const key = new Request("https://cache.kienhoctoan.vn/pub_papers_v3");
   const cache = globalThis.caches && globalThis.caches.default;
   if (cache) { try { const hit = await cache.match(key); if (hit) { memAll = await hit.json(); memAt = Date.now(); return memAll; } } catch (e) { } }
   const list = (await rpc(context, "pub_papers", {})).filter((p) => !isJunk(p));

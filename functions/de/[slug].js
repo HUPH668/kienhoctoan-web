@@ -97,7 +97,7 @@ async function paperPage(context, origin, id, slug) {
   <div class="dh-g">
     <div class="dh-cv">${cover(p, { cls: "bl" })}</div>
     <div class="dh-i">
-      <span class="bd k-${KIND[p.kind] ? p.kind : "KHAC"}">${esc(kindName)}</span>${p.price > 1 ? ` <span class="bd sp">Đề đặc biệt · ${p.price} điểm</span>` : ""}
+      <span class="bd k-${KIND[p.kind] ? p.kind : "KHAC"}">${esc(kindName)}</span>${p.price > 1 ? ` <span class="bd sp">Đề đặc biệt · ${p.price} điểm</span>` : ""}${Array.isArray(p.tags) && p.tags.length ? p.tags.map((tg) => ` <a class="bd dh-tag" href="/thu-vien?chu_de=${encodeURIComponent(tg)}">#${esc(tg)}</a>`).join("") : ""}
       <h1>${esc(info.seo)}</h1>
       ${info.orig && info.orig !== info.seo ? `<p class="dh-o">${esc(info.orig)}</p>` : ""}
       <dl class="dh-dl">${dl.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>

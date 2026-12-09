@@ -112,7 +112,7 @@
     const HANDLERS = {
       dashboard: tabDashboard, monitor: tabMonitor, stats: tabStats, assign: tabAssign, omr: tabOmr,
       classes: tabClasses, credits: tabCredits, reports: tabReports, live: tabLive, board: tabBoard,
-      gate: tabGate, fees: tabFees, videos: tabVideos, bank: tabBank, banners: tabBanners,
+      gate: tabGate, fees: tabFees, videos: tabVideos, papers: tabPapers, bank: tabBank, banners: tabBanners,
       teachers: tabTeachers, centers: tabCenters,
     };
     const goTab = (k) => {
@@ -136,6 +136,7 @@
           ["board", "Bảng phụ"],
         ]],
         ["Học liệu & Web", [
+          ["papers", "Quản lí đề thi"],
           ["bank", "Ngân hàng câu hỏi"],
           ["reports", badge("Câu bị báo lỗi", ov.n_reports)],
           ["videos", "Video ôn tập"],
@@ -414,6 +415,7 @@
           h("button", { type: "button", class: "btn sm", onclick: () => goTab("assign") }, "+ Giao đề mới"),
           h("button", { type: "button", class: "btn ghost sm", onclick: () => goTab("banners") }, "Quản lí quảng cáo"),
           h("button", { type: "button", class: "btn ghost sm", onclick: () => goTab("classes") }, "Lớp & học sinh"),
+          h("button", { type: "button", class: "btn sm", onclick: () => goTab("papers") }, "Quản lí & đăng đề thi"),
           h("button", { type: "button", class: "btn ghost sm", onclick: () => goTab("bank") }, "Ngân hàng câu hỏi"))));
 
     el.append(h("div", { class: "adm-cols" }, leftCol, rightCol));
@@ -478,6 +480,477 @@
             : h("button", { class: "btn sm", onclick: () => act(t.id, "unlock", "Đã mở khoá") }, "Mở khoá")))));
     });
     tb.append(body); list.append(h("div", { class: "tbl-wrap" }, tb)); el.append(list);
+  }
+
+  /* ================================================================ QUẢN LÍ ĐỀ THI & ĐĂNG FILE .TEX (chỉ quản trị) */
+  const PAPER_KINDS = {
+    GHK1: "Giữa kì 1", CHK1: "Cuối kì 1", GHK2: "Giữa kì 2", CHK2: "Cuối kì 2",
+    TS6: "Tuyển sinh lớp 6", TS10: "Tuyển sinh lớp 10", TNTHPT: "Thi thử TN THPT",
+    DGNL: "Đánh giá năng lực", HSG: "Học sinh giỏi", BAI: "Theo bài", KHAC: "Đề khác",
+  };
+  const PAPER_ORDER = ["CHK1", "GHK1", "CHK2", "GHK2", "TS6", "TS10", "TNTHPT", "DGNL", "HSG", "BAI", "KHAC"];
+  let pmMode = "list", pmState = { g: "", kind: "", status: "all", q: "", tag: "", offset: 0 };
+
+  async function tabPapers(el) {
+    const presets = (window.KHTexImport && window.KHTexImport.HOT_PRESETS) || [
+      "Cấu trúc TP.HCM", "Cấu trúc Hà Nội", "Đề Sở GD", "ĐGNL ĐHQG TP.HCM",
+      "ĐGNL ĐHQG Hà Nội", "ĐGTD Bách Khoa", "Tuyển sinh lớp 10", "Tuyển sinh lớp 6", "Chuyên Toán",
+    ];
+    const modeBar = h("div", { class: "pm-tabs" },
+      h("button", { type: "button", class: "pm-tab" + (pmMode === "list" ? " on" : ""), onclick: () => { pmMode = "list"; el.innerHTML = ""; tabPapers(el); } }, "Kho đề trên web"),
+      h("button", { type: "button", class: "pm-tab" + (pmMode === "upload" ? " on" : ""), onclick: () => { pmMode = "upload"; el.innerHTML = ""; tabPapers(el); } }, "+ Đăng đề mới (.tex)"));
+    el.append(modeBar);
+
+    const bodyHost = h("div", {});
+    el.append(bodyHost);
+
+    /* ---------- CHẾ ĐỘ 1: QUẢN LÍ DANH SÁCH ĐỀ ---------- */
+    if (pmMode === "list") {
+      const sumHost = h("div", { class: "pm-stats" });
+      const filterHost = h("div", { class: "pm-filters panel" });
+      const bulkHost = h("div", { class: "pm-bulk hidden" });
+      const tblHost = h("div", {});
+      bodyHost.append(sumHost, filterHost, bulkHost, tblHost);
+
+      const qIn = h("input", { type: "search", placeholder: "Tìm tên đề, trường, chủ đề hot, file .tex…", value: pmState.q, style: "min-width:220px;flex:1" });
+      const gSel = h("select", { "aria-label": "Khối lớp" },
+        h("option", { value: "" }, "Mọi khối (6–12)"),
+        ...KT.GRADES.map((g) => h("option", { value: String(g), selected: String(pmState.g) === String(g) }, "Toán " + g)));
+      const kSel = h("select", { "aria-label": "Loại đề" },
+        h("option", { value: "" }, "Mọi loại đề"),
+        ...PAPER_ORDER.map((k) => h("option", { value: k, selected: pmState.kind === k }, PAPER_KINDS[k])));
+      const tSel = h("select", { "aria-label": "Chủ đề hot" }, h("option", { value: "" }, "Mọi chủ đề hot"));
+      filterHost.append(h("div", { class: "pm-frow" }, qIn, gSel, kSel, tSel));
+
+      let selected = new Set();
+      let curItems = [];
+      let allKnownTags = [...presets];
+      let searchTm = 0;
+
+      const openEditModal = (p) => {
+        const titleIn = h("input", { type: "text", value: p.title || "", maxlength: 200 });
+        const egSel = h("select", {}, ...KT.GRADES.map((g) => h("option", { value: String(g), selected: +p.g === g }, "Toán " + g)));
+        const ekSel = h("select", {}, ...PAPER_ORDER.map((k) => h("option", { value: k, selected: p.kind === k }, PAPER_KINDS[k])));
+        const minIn = h("input", { type: "number", min: 5, max: 240, value: String(p.minutes || 90) });
+        const prIn = h("input", { type: "number", min: 2, max: 500, placeholder: "Bỏ trống = miễn phí", value: p.price ? String(p.price) : "" });
+        const actIn = h("input", { type: "checkbox", checked: !!p.active });
+        let curTags = Array.isArray(p.tags) ? [...p.tags] : [];
+        const tagBox = h("div", { class: "pm-tagpick" });
+        const customIn = h("input", { type: "text", placeholder: "Nhập chủ đề mới (VD: Cấu trúc Đà Nẵng) rồi bấm Thêm", maxlength: 60 });
+
+        const drawTags = () => {
+          tagBox.innerHTML = "";
+          const pool = [...new Set([...allKnownTags, ...curTags])];
+          pool.forEach((tg) => {
+            const on = curTags.includes(tg);
+            tagBox.append(h("button", {
+              type: "button", class: "pm-tchip" + (on ? " on" : ""),
+              onclick: () => { curTags = on ? curTags.filter((x) => x !== tg) : [...curTags, tg]; drawTags(); },
+            }, (on ? "✓ " : "+ ") + tg));
+          });
+        };
+        drawTags();
+
+        const addCustom = () => {
+          const v = customIn.value.trim().slice(0, 60);
+          if (!v) return;
+          if (!curTags.includes(v)) curTags.push(v);
+          if (!allKnownTags.includes(v)) allKnownTags.push(v);
+          customIn.value = "";
+          drawTags();
+        };
+        customIn.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addCustom(); } });
+
+        let close;
+        const saveBtn = h("button", {
+          type: "button", class: "btn",
+          onclick: async () => {
+            saveBtn.disabled = true;
+            try {
+              const prVal = prIn.value.trim() ? parseInt(prIn.value, 10) : null;
+              const r = await T("t_paper_update", {
+                p_id: p.id, p_title: titleIn.value, p_g: +egSel.value, p_kind: ekSel.value,
+                p_minutes: parseInt(minIn.value, 10) || 90, p_price: prVal, p_active: actIn.checked, p_tags: curTags,
+              });
+              if (r && r.error) { KT.toast(r.error, "bad"); saveBtn.disabled = false; return; }
+              KT.toast("Đã lưu thông tin đề thi", "ok");
+              close(); loadList();
+            } catch (ex) { fail(ex); saveBtn.disabled = false; }
+          },
+        }, "Lưu thay đổi");
+
+        close = KT.modal([
+          h("h3", {}, "Chỉnh sửa đề thi"),
+          h("div", { class: "sub", style: "margin-bottom:10px" }, "Mã đề: " + p.id + (p.src ? " · Nguồn: " + p.src : "")),
+          h("div", { class: "form" },
+            h("div", { class: "full" }, h("label", {}, "Tiêu đề đề thi"), titleIn),
+            h("div", {}, h("label", {}, "Khối lớp"), egSel),
+            h("div", {}, h("label", {}, "Loại đề"), ekSel),
+            h("div", {}, h("label", {}, "Thời gian (phút)"), minIn),
+            h("div", {}, h("label", {}, "Điểm đặc biệt (bỏ trống = miễn phí)"), prIn),
+            h("label", { class: "chk full" }, actIn, "Hiển thị công khai trên trang web"),
+            h("div", { class: "full" },
+              h("label", {}, "Chủ đề hot / Nhãn tỉnh thành"),
+              tagBox,
+              h("div", { style: "display:flex;gap:8px;margin-top:8px" },
+                customIn,
+                h("button", { type: "button", class: "btn ghost sm", onclick: addCustom }, "Thêm chủ đề")))),
+          h("div", { class: "acts" }, saveBtn, h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Huỷ")),
+        ], { wide: true });
+      };
+
+      const drawBulk = () => {
+        const n = selected.size;
+        bulkHost.classList.toggle("hidden", !n);
+        if (!n) return;
+        const bkKind = h("select", { style: "max-width:170px" },
+          h("option", { value: "" }, "Đổi loại đề…"),
+          ...PAPER_ORDER.map((k) => h("option", { value: k }, PAPER_KINDS[k])));
+        const bkTag = h("input", { type: "text", list: "pmHotList", placeholder: "Gắn chủ đề hot…", style: "max-width:190px" });
+        const dl = h("datalist", { id: "pmHotList" }, ...[...new Set(allKnownTags)].map((t) => h("option", { value: t })));
+
+        const runBulk = async (action, val, label) => {
+          try {
+            const r = await T("t_papers_bulk", { p_ids: [...selected], p_action: action, p_val: val });
+            if (r && r.error) return KT.toast(r.error, "bad");
+            KT.toast(label + " (" + (r.n || selected.size) + " đề)", "ok");
+            selected.clear(); loadList();
+          } catch (ex) { fail(ex); }
+        };
+
+        bulkHost.innerHTML = "";
+        bulkHost.append(
+          h("b", {}, "Đã chọn " + n + " đề:"),
+          h("button", { type: "button", class: "btn sm", onclick: () => runBulk("activate", null, "Đã bật hiển thị") }, "Bật hiển thị"),
+          h("button", { type: "button", class: "btn ghost sm", onclick: () => runBulk("deactivate", null, "Đã ẩn") }, "Ẩn đề"),
+          bkKind,
+          h("button", { type: "button", class: "btn ghost sm", onclick: () => { if (!bkKind.value) return KT.toast("Chọn loại đề trước.", "bad"); runBulk("set_kind", bkKind.value, "Đã đổi loại đề"); } }, "Áp dụng loại"),
+          dl, bkTag,
+          h("button", { type: "button", class: "btn ghost sm", onclick: () => { if (!bkTag.value.trim()) return KT.toast("Nhập chủ đề hot cần gắn.", "bad"); runBulk("add_tag", bkTag.value.trim(), "Đã gắn chủ đề"); } }, "Gắn chủ đề"),
+          h("button", { type: "button", class: "btn ghost sm", style: "color:var(--bad)", onclick: () => KT.confirm("Xoá " + n + " đề đã chọn?", "Các đề này sẽ bị xoá vĩnh viễn khỏi danh sách đề thi (câu hỏi trong ngân hàng vẫn giữ nguyên).", () => runBulk("delete", null, "Đã xoá")) }, "Xoá"));
+      };
+
+      const loadList = async () => {
+        tblHost.innerHTML = "";
+        tblHost.append(h("div", { class: "loading" }, "Đang tải danh sách đề thi…"));
+        let d;
+        try {
+          d = await T("t_admin_papers", {
+            p_grade: pmState.g ? +pmState.g : null,
+            p_kind: pmState.kind || null,
+            p_status: pmState.status || "all",
+            p_q: pmState.q || null,
+            p_tag: pmState.tag || null,
+            p_limit: 50,
+            p_offset: pmState.offset || 0,
+          });
+        } catch (ex) { fail(ex); tblHost.innerHTML = ""; return; }
+
+        const s = d.summary || {};
+        allKnownTags = [...new Set([...presets, ...(d.tags || [])])];
+        const prevTag = pmState.tag;
+        tSel.innerHTML = "";
+        tSel.append(h("option", { value: "" }, "Mọi chủ đề hot (" + (d.tags || []).length + ")"),
+          ...(d.tags || []).map((tg) => h("option", { value: tg, selected: tg === prevTag }, tg)));
+
+        const stCards = [
+          ["all", "Tất cả đề", s.total || 0, ""],
+          ["live", "Đang hiện trên web", s.live || 0, "ok"],
+          ["hidden", "Đang ẩn (active=false)", s.hidden || 0, "warn"],
+          ["incomplete", "Đề thiếu câu", s.incomplete || 0, "bad"],
+          ["junk", "File LocCauHoiID", s.junk || 0, ""],
+        ];
+        sumHost.innerHTML = "";
+        stCards.forEach(([k, label, num, tone]) => {
+          sumHost.append(h("button", {
+            type: "button",
+            class: "pm-stat" + (pmState.status === k ? " on" : "") + (tone ? " " + tone : ""),
+            onclick: () => { pmState.status = k; pmState.offset = 0; selected.clear(); loadList(); },
+          }, h("b", {}, KT.num(num)), h("span", {}, label)));
+        });
+
+        curItems = d.items || [];
+        selected = new Set([...selected].filter((id) => curItems.some((x) => x.id === id)));
+        drawBulk();
+        tblHost.innerHTML = "";
+
+        if (!curItems.length) {
+          tblHost.append(h("div", { class: "panel empty" }, "Không tìm thấy đề nào khớp với bộ lọc hiện tại."));
+          return;
+        }
+
+        const allChk = h("input", {
+          type: "checkbox",
+          checked: curItems.length > 0 && curItems.every((x) => selected.has(x.id)),
+          onchange: () => {
+            if (allChk.checked) curItems.forEach((x) => selected.add(x.id));
+            else curItems.forEach((x) => selected.delete(x.id));
+            drawBulk();
+            tblHost.querySelectorAll("input[data-pid]").forEach((cb) => (cb.checked = allChk.checked));
+          },
+        });
+
+        const tb = h("table", { class: "tbl" }, h("thead", {}, h("tr", {},
+          h("th", { style: "width:34px" }, allChk),
+          h("th", {}, "Tên đề & Chủ đề hot"),
+          h("th", {}, "Khối / Loại"),
+          h("th", { class: "num" }, "Số câu"),
+          h("th", { class: "num" }, "Lượt thi"),
+          h("th", {}, "Trạng thái"),
+          h("th", {}, "Thao tác"))));
+        const tbody = h("tbody");
+
+        curItems.forEach((p) => {
+          const cb = h("input", {
+            type: "checkbox", "data-pid": p.id, checked: selected.has(p.id),
+            onchange: () => { if (cb.checked) selected.add(p.id); else selected.delete(p.id); drawBulk(); },
+          });
+          const c = p.counts || {};
+          const parts = [c.MC ? c.MC + " MC" : "", c.TF ? c.TF + " ĐS" : "", c.SA ? c.SA + " TLN" : ""].filter(Boolean).join(" · ");
+          const missing = p.n_src > 0 && p.n < p.n_src;
+          const isLive = p.active && !/^LocCauHoiID/i.test(p.title || "");
+          const tagsEl = (p.tags && p.tags.length)
+            ? h("div", { class: "pm-tags" }, ...p.tags.map((tg) => h("span", { class: "pm-tag" }, tg)))
+            : null;
+
+          tbody.append(h("tr", { class: p.active ? "" : "muted" },
+            h("td", {}, cb),
+            h("td", {},
+              h("b", {}, p.title),
+              p.price > 1 ? h("span", { class: "pill warn", style: "margin-left:6px;font-size:11px" }, p.price + "đ") : null,
+              tagsEl,
+              h("div", { class: "sub", style: "font-size:12px" },
+                p.minutes + " phút" + (p.src ? " · " + p.src : ""),
+                isLive ? " · " : null,
+                isLive ? h("a", { href: "/de/" + p.id, target: "_blank", rel: "noopener" }, "Xem trên web ↗") : null)),
+            h("td", {},
+              h("span", { class: "pill" }, "Toán " + p.g),
+              h("div", { class: "sub", style: "font-size:12px;margin-top:3px" }, PAPER_KINDS[p.kind] || p.kind)),
+            h("td", { class: "num" },
+              h("b", {}, String(p.n || 0)),
+              missing ? h("div", { style: "color:var(--bad);font-size:11.5px;font-weight:700" }, "Thiếu " + (p.n_src - p.n)) : null,
+              parts ? h("div", { class: "sub", style: "font-size:11.5px" }, parts) : null),
+            h("td", { class: "num" }, String(p.tries || 0)),
+            h("td", {}, p.active ? h("span", { class: "pill ok" }, "Đang hiện") : h("span", { class: "pill" }, "Đang ẩn")),
+            h("td", { style: "white-space:nowrap" },
+              h("button", { type: "button", class: "btn ghost sm", onclick: () => openEditModal(p) }, "Sửa"),
+              " ",
+              h("button", {
+                type: "button", class: "btn ghost sm",
+                onclick: async () => {
+                  try {
+                    const r = await T("t_papers_bulk", { p_ids: [p.id], p_action: p.active ? "deactivate" : "activate" });
+                    if (r && r.error) return KT.toast(r.error, "bad");
+                    KT.toast(p.active ? "Đã ẩn đề" : "Đã bật hiển thị đề", "ok");
+                    loadList();
+                  } catch (ex) { fail(ex); }
+                },
+              }, p.active ? "Ẩn" : "Bật"))));
+        });
+        tb.append(tbody);
+
+        const total = d.total || 0;
+        const pageNo = Math.floor((pmState.offset || 0) / 50) + 1;
+        const totalPages = Math.max(1, Math.ceil(total / 50));
+        const pager = h("div", { class: "pm-pager" },
+          h("span", { class: "sub" }, "Hiển thị " + ((pmState.offset || 0) + 1) + "–" + Math.min((pmState.offset || 0) + curItems.length, total) + " / " + KT.num(total) + " đề"),
+          h("div", { style: "display:flex;gap:8px;align-items:center" },
+            h("button", { type: "button", class: "btn ghost sm", disabled: pageNo <= 1, onclick: () => { pmState.offset = Math.max(0, (pmState.offset || 0) - 50); loadList(); } }, "‹ Trước"),
+            h("span", { style: "font-weight:700;font-size:13.5px" }, "Trang " + pageNo + " / " + totalPages),
+            h("button", { type: "button", class: "btn ghost sm", disabled: pageNo >= totalPages, onclick: () => { pmState.offset = (pmState.offset || 0) + 50; loadList(); } }, "Sau ›")));
+
+        tblHost.append(h("div", { class: "tbl-wrap" }, tb), pager);
+      };
+
+      qIn.addEventListener("input", () => {
+        clearTimeout(searchTm);
+        searchTm = setTimeout(() => { pmState.q = qIn.value.trim(); pmState.offset = 0; loadList(); }, 320);
+      });
+      gSel.onchange = () => { pmState.g = gSel.value; pmState.offset = 0; loadList(); };
+      kSel.onchange = () => { pmState.kind = kSel.value; pmState.offset = 0; loadList(); };
+      tSel.onchange = () => { pmState.tag = tSel.value; pmState.offset = 0; loadList(); };
+      loadList();
+      return;
+    }
+
+    /* ---------- CHẾ ĐỘ 2: KÉO THẢ FILE .TEX ĐĂNG ĐỀ TRỰC TIẾP ---------- */
+    if (!window.KHTexImport) {
+      bodyHost.append(h("div", { class: "panel note bad" }, "Chưa tải được bộ đọc file .tex (tex-import.js). Thầy tải lại trang (Ctrl+F5) nhé."));
+      return;
+    }
+    let queue = [];
+    const fileIn = h("input", { type: "file", accept: ".tex", multiple: true, style: "display:none" });
+    const dropZone = h("div", { class: "pm-drop", role: "button", tabindex: 0 },
+      h("b", {}, "Kéo thả 1 hoặc nhiều file đề .tex vào đây (hoặc bấm để chọn file)"),
+      h("span", {}, "Hỗ trợ chuẩn ex_test: \\begin{ex}...\\end{ex}, \\choice, \\choiceTF, \\shortans, \\True, \\loigiai. Tự nhận diện Khối, Loại đề & Chủ đề hot (ĐGNL, Tuyển sinh 6/10, Cấu trúc Sở/Tỉnh…)"),
+      fileIn);
+    const listHost = h("div", { class: "pm-queue" });
+    const actBar = h("div", { class: "pm-upbar hidden" });
+    const prog = h("div", { class: "progress hidden" }, h("i", {}));
+    const msg = h("p", { class: "sub" });
+
+    bodyHost.append(h("div", { class: "panel" },
+      h("h3", {}, "Đăng đề thi mới trực tiếp từ file LaTeX (.tex)"),
+      dropZone, actBar, prog, msg, listHost));
+
+    const previewParsed = (item) => {
+      const box = h("div", {},
+        h("h3", {}, item.title),
+        h("p", { class: "sub" }, "Toán " + item.g + " · " + (PAPER_KINDS[item.kind] || item.kind) + " · " + item.items.length + " câu"));
+      const wrap = h("div", {});
+      item.items.slice(0, 60).forEach((q, idx) => {
+        const keyTxt = q.t === "MC" ? "Đáp án: " + ["A", "B", "C", "D"][q.k]
+          : (q.t === "TF" ? "Đáp án: " + q.k.map((b, i) => "abcd"[i] + ":" + (b ? "Đ" : "S")).join(" ") : "Đáp số: " + q.k);
+        wrap.append(h("div", { class: "prev-q" },
+          h("div", { class: "bk-meta" }, h("b", {}, "Câu " + (idx + 1)), h("span", { class: "lvl" }, q.t), h("span", { style: "color:var(--ok);font-weight:700" }, keyTxt), q.hasFig ? h("span", { class: "pill warn" }, "Có TikZ/ảnh") : null),
+          h("div", { class: "qmini", html: q.q }),
+          q.o && q.o.length ? h("ol", { class: "prev-o", type: q.t === "MC" ? "A" : "a" }, q.o.map((o) => h("li", { html: o }))) : null,
+          q.s ? h("div", { class: "sub", style: "margin-top:6px;border-top:1px dashed var(--line);padding-top:6px", html: "<b>Lời giải:</b> " + q.s }) : null));
+      });
+      box.append(wrap);
+      let close;
+      close = KT.modal([box, h("div", { class: "acts" }, h("button", { type: "button", class: "btn", onclick: () => close() }, "Đóng"))], { wide: true });
+      KT.typeset(wrap, {});
+    };
+
+    const drawQueue = () => {
+      listHost.innerHTML = "";
+      actBar.classList.toggle("hidden", !queue.length);
+      if (!queue.length) return;
+
+      const totalQ = queue.reduce((s, x) => s + x.items.length, 0);
+      actBar.innerHTML = "";
+      const pubBtn = h("button", {
+        type: "button", class: "btn",
+        onclick: async () => {
+          const valid = queue.filter((x) => x.items.length > 0);
+          if (!valid.length) return KT.toast("Không có đề nào có câu hỏi hợp lệ.", "bad");
+          pubBtn.disabled = true;
+          prog.classList.remove("hidden");
+          try {
+            const allQ = [];
+            valid.forEach((p) => {
+              p.items.forEach((q) => allQ.push({
+                id: q.id, g: +p.g, l: q.l || 1, lv: q.lv || "TH", lg: !!q.s,
+                t: q.t, q: q.q, o: q.o, s: q.s || "", src: p.src, tag: q.tag || null,
+                exam: p.id, sec: null, grp: null, ord: q.ord, k: q.k,
+              }));
+            });
+            const batches = [];
+            for (let i = 0; i < allQ.length; i += 150) batches.push(allQ.slice(i, i + 150));
+            let step = 0, steps = batches.length + 1;
+            for (const b of batches) {
+              await T("t_import_questions", { p_rows: b });
+              step++;
+              prog.firstChild.style.width = pct(step / steps) + "%";
+              msg.textContent = "Đang đẩy câu hỏi: " + step + "/" + batches.length + " gói…";
+            }
+            const paperRows = valid.map((p) => ({
+              id: p.id, title: p.title, g: +p.g, kind: p.kind, src: p.src,
+              n_src: p.n_src, minutes: parseInt(p.minutes, 10) || 90,
+              price: p.price ? parseInt(p.price, 10) : null,
+              tags: p.tags || [],
+              items: p.items.map((q) => q.id),
+            }));
+            await T("t_import_papers", { p_rows: paperRows });
+            prog.firstChild.style.width = "100%";
+            msg.textContent = "Hoàn tất: đã đăng " + valid.length + " đề (" + allQ.length + " câu hỏi) lên web!";
+            KT.toast("Đã đăng " + valid.length + " đề mới lên web!", "ok");
+            queue = [];
+            drawQueue();
+            ov = await T("t_overview");
+          } catch (ex) {
+            fail(ex);
+            msg.textContent = "Lỗi khi đăng đề: " + ex.message;
+          }
+          pubBtn.disabled = false;
+        },
+      }, "Đăng " + queue.length + " đề (" + totalQ + " câu) lên web");
+
+      actBar.append(
+        h("b", {}, "Sẵn sàng đăng " + queue.length + " file (" + totalQ + " câu hỏi)"),
+        h("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
+          pubBtn,
+          h("button", { type: "button", class: "btn ghost sm", onclick: () => { queue = []; drawQueue(); msg.textContent = ""; } }, "Xoá danh sách")));
+
+      queue.forEach((item, idx) => {
+        const ti = h("input", { type: "text", value: item.title, maxlength: 200, oninput: () => (item.title = ti.value) });
+        const gs = h("select", { onchange: () => (item.g = +gs.value) }, ...KT.GRADES.map((g) => h("option", { value: String(g), selected: +item.g === g }, "Toán " + g)));
+        const ks = h("select", { onchange: () => (item.kind = ks.value) }, ...PAPER_ORDER.map((k) => h("option", { value: k, selected: item.kind === k }, PAPER_KINDS[k])));
+        const mi = h("input", { type: "number", min: 5, max: 240, value: String(item.minutes || 90), oninput: () => (item.minutes = +mi.value || 90) });
+        const pi = h("input", { type: "number", min: 2, max: 500, placeholder: "Miễn phí", value: item.price ? String(item.price) : "", oninput: () => (item.price = pi.value.trim() ? +pi.value : null) });
+
+        const tagWrap = h("div", { class: "pm-tagpick" });
+        const customT = h("input", { type: "text", placeholder: "Thêm chủ đề hot riêng…", maxlength: 60, style: "max-width:220px" });
+        const drawItemTags = () => {
+          tagWrap.innerHTML = "";
+          const pool = [...new Set([...presets, ...item.tags])];
+          pool.forEach((tg) => {
+            const on = item.tags.includes(tg);
+            tagWrap.append(h("button", {
+              type: "button", class: "pm-tchip" + (on ? " on" : ""),
+              onclick: () => { item.tags = on ? item.tags.filter((x) => x !== tg) : [...item.tags, tg]; drawItemTags(); },
+            }, (on ? "✓ " : "+ ") + tg));
+          });
+        };
+        drawItemTags();
+        const addItemTag = () => {
+          const v = customT.value.trim().slice(0, 60);
+          if (!v) return;
+          if (!item.tags.includes(v)) item.tags.push(v);
+          customT.value = "";
+          drawItemTags();
+        };
+        customT.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addItemTag(); } });
+
+        const warns = [];
+        if (!item.items.length) warns.push("Không tìm thấy khối \\begin{ex}...\\end{ex} có \\choice / \\choiceTF / \\shortans.");
+        if (item.figCount) warns.push(item.figCount + " câu có hình TikZ/ảnh (muốn dựng hình SVG tự động hãy chạy bộ tool máy).");
+        if (item.noKeyCount) warns.push(item.noKeyCount + " câu chưa gắn \\True hoặc đáp số.");
+        if (item.skipped) warns.push(item.skipped + " khối ex không thuộc dạng MC/ĐS/TLN đã bỏ qua.");
+
+        listHost.append(h("div", { class: "pm-qcard" },
+          h("div", { class: "pm-qhead" },
+            h("div", {},
+              h("b", {}, (idx + 1) + ". " + item.filename),
+              h("span", { class: "pill ok", style: "margin-left:8px" }, item.items.length + " câu (" + item.counts.MC + " MC · " + item.counts.TF + " ĐS · " + item.counts.SA + " TLN)")),
+            h("div", { style: "display:flex;gap:6px" },
+              h("button", { type: "button", class: "btn ghost sm", disabled: !item.items.length, onclick: () => previewParsed(item) }, "Xem trước"),
+              h("button", { type: "button", class: "btn ghost sm", onclick: () => { queue.splice(idx, 1); drawQueue(); } }, "Bỏ"))),
+          warns.length ? h("div", { class: "note warn", style: "margin:8px 0;padding:8px 10px;font-size:13px" }, warns.join(" • ")) : null,
+          h("div", { class: "form", style: "margin-top:8px" },
+            h("div", { class: "full" }, h("label", {}, "Tiêu đề đề thi"), ti),
+            h("div", {}, h("label", {}, "Khối lớp"), gs),
+            h("div", {}, h("label", {}, "Loại đề"), ks),
+            h("div", {}, h("label", {}, "Thời gian (phút)"), mi),
+            h("div", {}, h("label", {}, "Điểm đặc biệt"), pi),
+            h("div", { class: "full" },
+              h("label", {}, "Chủ đề hot (tự nhận diện + bấm chọn thêm)"),
+              tagWrap,
+              h("div", { style: "display:flex;gap:8px;margin-top:6px" },
+                customT,
+                h("button", { type: "button", class: "btn ghost sm", onclick: addItemTag }, "Thêm"))))));
+      });
+    };
+
+    const handleFiles = async (fileList) => {
+      const arr = Array.from(fileList || []).filter((f) => /\.tex$/i.test(f.name));
+      if (!arr.length) return KT.toast("Vui lòng chọn file .tex.", "bad");
+      for (const f of arr) {
+        const text = await f.text();
+        const parsed = window.KHTexImport.parseTexFile(f.name, text);
+        const dup = queue.findIndex((x) => x.filename === f.name);
+        if (dup >= 0) queue[dup] = parsed; else queue.push(parsed);
+      }
+      drawQueue();
+    };
+
+    dropZone.addEventListener("click", () => fileIn.click());
+    dropZone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileIn.click(); } });
+    dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("over"); });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("over"));
+    dropZone.addEventListener("drop", (e) => { e.preventDefault(); dropZone.classList.remove("over"); handleFiles(e.dataTransfer.files); });
+    fileIn.addEventListener("change", () => { handleFiles(fileIn.files); fileIn.value = ""; });
   }
 
   /* ================================================================ QUẢNG CÁO BANNER (chỉ quản trị) */
@@ -1956,8 +2429,8 @@
       tagList, tagInfo);
     function L0(id, t) { return h("label", { for: id }, t); }
     // --- chọn đề có sẵn (đồng bộ từ thư mục DETHI_TEX)
-    const PK = { TNTHPT: "Thi thử TN THPT", GHK1: "Giữa kì I", CHK1: "Cuối kì I", GHK2: "Giữa kì II", CHK2: "Cuối kì II", BAI: "Theo bài", KHAC: "Đề khác" };
-    const PORD = ["TNTHPT", "GHK1", "CHK1", "GHK2", "CHK2", "BAI", "KHAC"];
+    const PK = { TNTHPT: "Thi thử TN THPT", DGNL: "Đánh giá năng lực", TS10: "Tuyển sinh lớp 10", TS6: "Tuyển sinh lớp 6", HSG: "Học sinh giỏi", GHK1: "Giữa kì I", CHK1: "Cuối kì I", GHK2: "Giữa kì II", CHK2: "Cuối kì II", BAI: "Theo bài", KHAC: "Đề khác" };
+    const PORD = ["TNTHPT", "DGNL", "TS10", "TS6", "HSG", "GHK1", "CHK1", "GHK2", "CHK2", "BAI", "KHAC"];
     const foldVi = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
     let papers = {}, paperSel = null;
     const paperSearch = h("input", { type: "search", placeholder: "Tìm theo tên trường, sở, bài…", "aria-label": "Tìm đề", style: "max-width:320px" });

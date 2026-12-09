@@ -44,8 +44,8 @@ function home(all, banners) {
   const byG = Object.fromEntries(GRADES.map((g) => [g, all.filter((p) => p.g === g)]));
   // gợi ý từ khoá: các nhóm (lớp × loại đề) có nhiều đề nhất
   const combos = [];
-  GRADES.forEach((g) => ["GHK1", "CHK1", "GHK2", "CHK2", "TNTHPT"].forEach((k) => { const n = byG[g].filter((p) => p.kind === k).length; if (n) combos.push([n, g, k]); }));
-  const hot = combos.sort((a, b) => b[0] - a[0]).slice(0, 5).map(([, g, k]) => `<a href="${kindPath(g, k)}">${esc(k === "TNTHPT" ? "Thi thử tốt nghiệp" : KIND_SHORT[k] + " Toán " + g)}</a>`).join("");
+  GRADES.forEach((g) => ["GHK1", "CHK1", "GHK2", "CHK2", "TS6", "TS10", "TNTHPT", "DGNL", "HSG"].forEach((k) => { const n = byG[g].filter((p) => p.kind === k).length; if (n) combos.push([n, g, k]); }));
+  const hot = combos.sort((a, b) => b[0] - a[0]).slice(0, 5).map(([, g, k]) => `<a href="${kindPath(g, k)}">${esc(["TNTHPT", "DGNL", "TS6", "TS10"].includes(k) ? KIND_SHORT[k] : KIND_SHORT[k] + " Toán " + g)}</a>`).join("");
   const ad = bannerBlock(banners);
   const glyphs = ["∫", "Σ", "π", "√x", "f(x)", "Δ", "∞", "θ"].map((g, i) => `<span class="hx-g" style="--i:${i}">${g}</span>`).join("");
   const search = `<section class="hx hx-c"><div class="hx-sky" aria-hidden="true">${glyphs}</div><div class="w hx-in">

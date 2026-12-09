@@ -34,8 +34,16 @@ const MOTIF = [
   `<path d="M40 50L90 30L130 50L80 70Z"/><path d="M40 50V104L80 124V70M130 50V104L80 124"/><path d="M90 30V84L40 104M90 84L130 104" class="d"/>`,
 ];
 const hashN = (s, n) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % n; };
-export const KIND_FULL = { GHK1: "Giữa học kì 1", CHK1: "Cuối học kì 1", GHK2: "Giữa học kì 2", CHK2: "Cuối học kì 2", TNTHPT: "Thi thử tốt nghiệp THPT", BAI: "Theo bài học", KHAC: "Đề kiểm tra khác" };
-export const KIND_SHORT = { GHK1: "Giữa kì 1", CHK1: "Cuối kì 1", GHK2: "Giữa kì 2", CHK2: "Cuối kì 2", TNTHPT: "Thi thử TN THPT", BAI: "Theo bài", KHAC: "Đề kiểm tra" };
+export const KIND_FULL = {
+  GHK1: "Giữa học kì 1", CHK1: "Cuối học kì 1", GHK2: "Giữa học kì 2", CHK2: "Cuối học kì 2",
+  TS6: "Tuyển sinh vào lớp 6", TS10: "Tuyển sinh vào lớp 10", TNTHPT: "Thi thử tốt nghiệp THPT",
+  DGNL: "Thi thử Đánh giá năng lực", HSG: "Thi học sinh giỏi", BAI: "Theo bài học", KHAC: "Đề kiểm tra khác",
+};
+export const KIND_SHORT = {
+  GHK1: "Giữa kì 1", CHK1: "Cuối kì 1", GHK2: "Giữa kì 2", CHK2: "Cuối kì 2",
+  TS6: "Tuyển sinh 6", TS10: "Tuyển sinh 10", TNTHPT: "Thi thử TN THPT",
+  DGNL: "Đánh giá năng lực", HSG: "Học sinh giỏi", BAI: "Theo bài", KHAC: "Đề kiểm tra",
+};
 // tên ngắn để in lên bìa / thẻ: trường, hoặc tên bài (bỏ "Đề số …", "Toán 11 (Kết nối tri thức)")
 export function shortTitle(p) {
   const i = paperInfo(p);
@@ -185,6 +193,7 @@ export function readFilters(url, fixedG) {
     lop: fixedG ? [fixedG] : list("lop").map(Number).filter((g) => GRADES.includes(g)),
     cap: ["thcs", "thpt"].includes(sp.get("cap")) ? sp.get("cap") : "",
     loai: list("loai").map((x) => x.toUpperCase()).filter((k) => KIND[k]),
+    chu_de: list("chu_de").slice(0, 8),
     nam: list("nam").filter((x) => /^20\d\d–20\d\d$/.test(x.replace("-", "–"))).map((x) => x.replace("-", "–")),
     dang: list("dang").map((x) => x.toUpperCase()).filter((x) => ["MC", "TF", "SA"].includes(x)),
     sx: SORTS.some(([k]) => k === sp.get("sx")) ? sp.get("sx") : "moi",
@@ -202,7 +211,7 @@ export function matchQ(p, q) {
   const { g, ws } = words(q);
   if (g && p.g !== g) return false;
   if (!ws.length) return true;
-  const t = fold(paperInfo(p).seo + " " + p.title + " " + (KIND[p.kind] || [""])[0]);
+  const t = fold(paperInfo(p).seo + " " + p.title + " " + (KIND[p.kind] || [""])[0] + " " + (Array.isArray(p.tags) ? p.tags.join(" ") : ""));
   return ws.every((w) => t.includes(w));
 }
 // bỏ qua 1 nhóm lọc để đếm số đề cho các lựa chọn của nhóm đó
@@ -210,6 +219,7 @@ function pass(p, f, skip) {
   if (skip !== "lop" && f.lop.length && !f.lop.includes(p.g)) return false;
   if (skip !== "cap" && f.cap && (f.cap === "thcs" ? p.g > 9 : p.g < 10)) return false;
   if (skip !== "loai" && f.loai.length && !f.loai.includes(p.kind)) return false;
+  if (skip !== "chu_de" && f.chu_de.length && !f.chu_de.some((tg) => Array.isArray(p.tags) && p.tags.includes(tg))) return false;
   if (skip !== "nam" && f.nam.length && !f.nam.includes(yearOf(p))) return false;
   if (skip !== "dang" && f.dang.length && !f.dang.every((d) => (p.counts || {})[d] > 0)) return false;
   return true;
@@ -225,6 +235,7 @@ export function qs(base, f, over = {}, fixedG) {
   if (!fixedG) o.lop.forEach((g) => sp.append("lop", g));
   if (o.cap) sp.set("cap", o.cap);
   o.loai.forEach((k) => sp.append("loai", k));
+  (o.chu_de || []).forEach((tg) => sp.append("chu_de", tg));
   o.nam.forEach((y) => sp.append("nam", y));
   o.dang.forEach((d) => sp.append("dang", d));
   if (o.sx && o.sx !== "moi") sp.set("sx", o.sx);
@@ -240,14 +251,16 @@ export function library(all, f, base, fixedG) {
   const count = (skip, fn) => pool.filter((p) => pass(p, f, skip) && fn(p)).length;
   const box = (name, val, label, on, n) => `<label class="ck${n ? "" : " zero"}"><input type="checkbox" name="${name}" value="${esc(val)}"${on ? " checked" : ""}><span>${label}</span><em>${n}</em></label>`;
   const years = [...new Set(pool.map(yearOf).filter(Boolean))].sort().reverse();
+  const hotTags = [...new Set(pool.flatMap((p) => Array.isArray(p.tags) ? p.tags : []).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi"));
   const group = (title, inner, open = true) => `<details class="fgp"${open ? " open" : ""}><summary>${title}</summary><div class="fgp-b">${inner}</div></details>`;
   const filters = `<form class="flt" id="flt" action="${base}" method="get" data-auto>
   ${f.q ? `<input type="hidden" name="q" value="${esc(f.q)}">` : ""}${f.sx !== "moi" ? `<input type="hidden" name="sx" value="${f.sx}">` : ""}
-  <div class="flt-h"><b>Bộ lọc</b>${anyFilter(f, fixedG) ? `<a href="${qs(base, { q: f.q, lop: [], cap: "", loai: [], nam: [], dang: [], sx: f.sx, trang: 1 }, {}, fixedG)}">Xoá lọc</a>` : ""}<button type="button" class="flt-x" data-close aria-label="Đóng bộ lọc">${I.x}</button></div>
+  <div class="flt-h"><b>Bộ lọc</b>${anyFilter(f, fixedG) ? `<a href="${qs(base, { q: f.q, lop: [], cap: "", loai: [], chu_de: [], nam: [], dang: [], sx: f.sx, trang: 1 }, {}, fixedG)}">Xoá lọc</a>` : ""}<button type="button" class="flt-x" data-close aria-label="Đóng bộ lọc">${I.x}</button></div>
   ${fixedG ? group("Khối lớp", `<div class="gls">${GRADES.map((g) => `<a href="/de/lop-${g}"${g === fixedG ? ' aria-current="page"' : ""}>Toán ${g}</a>`).join("")}</div>`) :
     group("Cấp học", [["", "Tất cả"], ["thcs", "THCS (lớp 6–9)"], ["thpt", "THPT (lớp 10–12)"]].map(([v, l]) => `<label class="ck rd"><input type="radio" name="cap" value="${v}"${f.cap === v ? " checked" : ""}><span>${l}</span><em>${count("cap", (p) => !v || (v === "thcs" ? p.g <= 9 : p.g >= 10))}</em></label>`).join("")) +
     group("Khối lớp", GRADES.map((g) => box("lop", g, "Lớp " + g, f.lop.includes(g), count("lop", (p) => p.g === g))).join(""))}
   ${group("Loại đề", KIND_ORDER.map((k) => [k, count("loai", (p) => p.kind === k)]).filter(([k, n]) => n || f.loai.includes(k)).map(([k, n]) => box("loai", k, esc(KIND_FULL[k]), f.loai.includes(k), n)).join(""))}
+  ${hotTags.length ? group("Chủ đề hot", hotTags.map((tg) => box("chu_de", tg, esc(tg), f.chu_de.includes(tg), count("chu_de", (p) => Array.isArray(p.tags) && p.tags.includes(tg)))).join("")) : ""}
   ${years.length ? group("Năm học", years.map((y) => box("nam", y, y, f.nam.includes(y), count("nam", (p) => yearOf(p) === y))).join("")) : ""}
   ${group("Dạng câu hỏi", DANG.map(([d, l]) => box("dang", d, l, f.dang.includes(d), count("dang", (p) => (p.counts || {})[d] > 0))).join(""), false)}
   <noscript><button class="b-pr" type="submit">Áp dụng</button></noscript>
@@ -257,6 +270,7 @@ export function library(all, f, base, fixedG) {
     ...(fixedG ? [] : f.lop.map((g) => ["Lớp " + g, { lop: f.lop.filter((x) => x !== g) }])),
     ...(f.cap ? [[f.cap.toUpperCase(), { cap: "" }]] : []),
     ...f.loai.map((k) => [KIND[k][0], { loai: f.loai.filter((x) => x !== k) }]),
+    ...f.chu_de.map((tg) => [tg, { chu_de: f.chu_de.filter((x) => x !== tg) }]),
     ...f.nam.map((y) => [y, { nam: f.nam.filter((x) => x !== y) }]),
     ...f.dang.map((d) => [DANG.find((x) => x[0] === d)[1], { dang: f.dang.filter((x) => x !== d) }]),
     ...(f.q ? [[`“${f.q}”`, { q: "" }]] : []),
@@ -268,7 +282,7 @@ export function library(all, f, base, fixedG) {
   <form class="srt" action="${base}" method="get">${hiddenAll(f, fixedG, "sx")}<label for="sx">Sắp xếp</label><select id="sx" name="sx" data-auto-submit>${SORTS.map(([k, l]) => `<option value="${k}"${f.sx === k ? " selected" : ""}>${l}</option>`).join("")}</select><noscript><button type="submit">OK</button></noscript></form>
 </div>${chipsOn ? `<div class="chips-on">${chipsOn}</div>` : ""}`;
   const grid = shown.length ? bookGrid(shown) : emptyState("Không có đề nào khớp", f.q ? `Không tìm thấy đề cho “${esc(f.q)}” với bộ lọc hiện tại. Em thử gõ ngắn hơn, ví dụ chỉ tên trường, hoặc bỏ bớt bộ lọc.` : "Em bỏ bớt bộ lọc để xem thêm đề nhé.",
-    `<a class="b-pr" href="${qs(base, { q: "", lop: [], cap: "", loai: [], nam: [], dang: [], sx: "moi", trang: 1 }, {}, fixedG)}">Xoá tất cả bộ lọc</a><a class="b-gh" href="/thu-vien?loai=CHK1">Đề cuối kì 1</a><a class="b-gh" href="/thu-vien?loai=TNTHPT">Thi thử tốt nghiệp</a>`);
+    `<a class="b-pr" href="${qs(base, { q: "", lop: [], cap: "", loai: [], chu_de: [], nam: [], dang: [], sx: "moi", trang: 1 }, {}, fixedG)}">Xoá tất cả bộ lọc</a><a class="b-gh" href="/de/lop-12/cuoi-ki-1">Đề cuối kì 1</a><a class="b-gh" href="/de/lop-12/thi-thu-tn-thpt">Thi thử tốt nghiệp</a>`);
   return { html: `<div class="lib"><aside class="lib-f" id="libF">${filters}</aside><div class="lib-m">${bar}${grid}${pager}</div></div><div class="scrim" data-close hidden></div>`, total: hits.length, shown, page: cur };
 }
 function pageList(c, n) {
@@ -277,10 +291,10 @@ function pageList(c, n) {
   a.forEach((x, i) => { if (i && x - a[i - 1] > 1) out.push("…"); out.push(x); });
   return out;
 }
-const anyFilter = (f, fixedG) => (!fixedG && f.lop.length) || f.cap || f.loai.length || f.nam.length || f.dang.length;
-const activeCount = (f, fixedG) => (fixedG ? 0 : f.lop.length) + (f.cap ? 1 : 0) + f.loai.length + f.nam.length + f.dang.length;
+const anyFilter = (f, fixedG) => (!fixedG && f.lop.length) || f.cap || f.loai.length || (f.chu_de && f.chu_de.length) || f.nam.length || f.dang.length;
+const activeCount = (f, fixedG) => (fixedG ? 0 : f.lop.length) + (f.cap ? 1 : 0) + f.loai.length + (f.chu_de ? f.chu_de.length : 0) + f.nam.length + f.dang.length;
 function hiddenAll(f, fixedG, except) {
   const h = (n, v) => `<input type="hidden" name="${n}" value="${esc(v)}">`;
   return [f.q && except !== "q" ? h("q", f.q) : "", ...(fixedG ? [] : f.lop.map((g) => h("lop", g))), f.cap ? h("cap", f.cap) : "",
-    ...f.loai.map((k) => h("loai", k)), ...f.nam.map((y) => h("nam", y)), ...f.dang.map((d) => h("dang", d))].join("");
+    ...f.loai.map((k) => h("loai", k)), ...(f.chu_de || []).map((tg) => h("chu_de", tg)), ...f.nam.map((y) => h("nam", y)), ...f.dang.map((d) => h("dang", d))].join("");
 }
