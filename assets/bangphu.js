@@ -1,6 +1,7 @@
 /* Bảng phụ thông minh – Thầy Lê Văn Hùng (bản dùng trong web Kiến Học Toán) */
 (function(){
-window.__bpHost=(function(){try{return window.parent!==window&&window.parent.__bpHost||null}catch(e){return null}})();
+const __bpSolo=/[?&]solo=1\b/.test(location.search);
+window.__bpHost=__bpSolo?null:(function(){try{return window.parent!==window&&window.parent.__bpHost||null}catch(e){return null}})();
 
 "use strict";
 /* ================== LÕI DÙNG CHUNG ================== */
@@ -150,7 +151,7 @@ function beep(freq=880,dur=0.25,times=1){try{beepCtx=beepCtx||new (window.AudioC
 T({id:'bangphu',ic:'✏️',t:'Bảng phụ thông minh (GeoGebra + Ink)',tag:'Mọi lớp',
 d:'Vừa viết tay như Scribble Ink (bút, dạ quang, laser, chữ, nhiều trang) vừa dựng hình động như GeoGebra (điểm, đoạn, đường tròn, vuông góc, song song, giao điểm, đo góc – độ dài – diện tích, đồ thị). Bút thông minh tự nắn nét vẽ tay thành hình.',
 init(body){
-let SY=null,cpyPend=[],cpyReady=false;let W=1280,H=720;const KEY=window.__bpHost?'bangphu_lop':'bangphu_v2';
+let SY=null,cpyPend=[],cpyReady=false;let W=1280,H=720;const KEY=__bpSolo?'bangphu_solo':(window.__bpHost?'bangphu_lop':'bangphu_v2');
 body.appendChild(el('style','',`
 .bp,.bp *{-webkit-tap-highlight-color:transparent}
 .bp{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -568,7 +569,7 @@ const hd=el('div','bp-hd'),msgEl=el('div','bp-msg');wrap.append(hd,msgEl);
 hd.innerHTML=`<button type="button" data-h="open" title="Hiện thanh công cụ">🛠 <span class="cur"></span> ▾</button><button type="button" data-h="undo" title="Hoàn tác">↶</button><button type="button" data-h="redo" title="Làm lại">↷</button><button type="button" data-h="pin" title="Ghim thanh công cụ">📌</button>`;
 hd.onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=b.dataset.h;if(k==='open')showTb(true,true);if(k==='undo')undo();if(k==='redo')redo();if(k==='pin')setCompact(false)};
 let tbT=null,stT=null,tbSticky=false;
-function setCompact(v){wrap.classList.toggle('compact',v);wrap.classList.remove('tb-on','st-on');try{localStorage.setItem('bp_compact',v?'1':'0')}catch(e){}updHd();say(v?'Thanh công cụ đã <b>ẩn</b>: đưa chuột lên mép trên (hoặc bấm 🛠) để hiện lại':'Đã <b>ghim</b> thanh công cụ')}
+function setCompact(v){wrap.classList.toggle('compact',v);wrap.classList.remove('tb-on','st-on');try{localStorage.setItem(__bpSolo?'bp_compact_solo':'bp_compact',v?'1':'0')}catch(e){}updHd();say(v?'Thanh công cụ đã <b>ẩn</b>: đưa chuột lên mép trên (hoặc bấm 🛠) để hiện lại':'Đã <b>ghim</b> thanh công cụ')}
 function showTb(on,sticky){if(!wrap.classList.contains('compact'))return;clearTimeout(tbT);wrap.classList.toggle('tb-on',on);if(on){tbSticky=!!sticky}}
 function hideTbSoon(ms=700){if(!wrap.classList.contains('compact'))return;clearTimeout(tbT);tbT=setTimeout(()=>{if(menu.style.display==='block')return hideTbSoon(ms);wrap.classList.remove('tb-on')},ms)}
 function showMsg(s){if(!wrap.classList.contains('compact'))return;msgEl.innerHTML='💡 '+s;msgEl.classList.add('on');clearTimeout(stT);stT=setTimeout(()=>msgEl.classList.remove('on'),4500)}
@@ -581,7 +582,7 @@ cvw.addEventListener('pointerdown',()=>{if(wrap.classList.contains('tb-on')){tbS
 tb.addEventListener('click',e=>{const b=e.target.closest('.bp-t');if(b&&b.dataset.tool&&!SUB[b.dataset.tool]&&!['tri','quad','solid'].includes(b.dataset.tool)&&wrap.classList.contains('compact')){tbSticky=false;hideTbSoon(500)}});
 setTimeout(()=>{menu.addEventListener('click',()=>{if(wrap.classList.contains('compact')){tbSticky=false;setTimeout(()=>hideTbSoon(400),50)}})},0);
 document.addEventListener('keydown',e=>{if(!body.classList.contains('on'))return;const tg=(e.target.tagName||'');if(tg==='TEXTAREA'||tg==='INPUT')return;if(e.key==='Tab'){e.preventDefault();if(!wrap.classList.contains('compact'))setCompact(true);else showTb(!wrap.classList.contains('tb-on'),true)}});
-{let v='1';try{v=localStorage.getItem('bp_compact')||'1'}catch(e){}if(v==='1')wrap.classList.add('compact')}
+{let v=(__bpSolo&&window.innerWidth>=768)?'0':'1';try{const s=localStorage.getItem(__bpSolo?'bp_compact_solo':'bp_compact');if(s!=null)v=s}catch(e){}if(v==='1')wrap.classList.add('compact')}
 function goPage(i){if(i<0||i>=pages.length)return;setTimeout(()=>{try{updHidBtn();updMode();if(!is3()&&(tool[0]==='3'||tool==='solid'))setTool('sel');if(is3()&&gdivs['Điểm'].contains(tbtn[tool]||null))setTool('sel')}catch(_){}},0);closeText();pi=i;sel=null;pend=[];act=null;inval();D();persist()}
 function setTool(id){if(__syDeny(id))return;cpyPend=[];cpyReady=false;closeText();try{xyzShow(id==='3xyz')}catch(_){}try{fmenu.style.display='none';hiFace=null}catch(_){}if(id!=='tri'&&id!=='quad'&&id!=='solid')try{closeMenu()}catch(_){}tool=id;pend=[];act=null;Object.entries(tbtn).forEach(([k,b])=>b.classList.toggle('on',k===id));try{tbtn.ax3.classList.toggle('on',showAx);tbtn.vert3.classList.toggle('on',vertMode);tbtn.rot3.classList.toggle('on',autoRot)}catch(_){}
   for(const g in SUB){const it=SUB[g][0].find(a=>a[0]===id);if(it){tbtn[g].classList.add('on');tbtn[g].querySelector('.i').innerHTML=IC[id];tbtn[g].title=it[1]}}
