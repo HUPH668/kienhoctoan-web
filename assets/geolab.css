@@ -234,10 +234,106 @@ body:has(#glAppRoot) .ct-fab{right:10px;bottom:10px;transform:scale(.82);transfo
 .gl-modal-ov{position:fixed;inset:0;z-index:110;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
 .gl-modal{background:#fff;border-radius:18px;max-width:760px;width:100%;max-height:90vh;overflow:auto;padding:22px 24px;box-shadow:0 24px 60px -15px rgba(15,23,42,.45)}
 
+/* =====================================================================
+   STUDENT GUIDED JOURNEY v3 — Hiện lần lượt từng hoạt động, mượt & dễ hiểu
+   ===================================================================== */
+@keyframes glStepIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.gl-anim-in{animation:glStepIn .24s cubic-bezier(.22,1,.36,1)}
+
+/* 1. Bản đồ Hành trình Học tập (Landing sau khi học sinh đăng nhập) */
+.gl-next-hero{background:linear-gradient(135deg,#3b1d8e 0%,#4f46e5 58%,#2563eb 100%);color:#fff;border-radius:20px;padding:22px 24px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;box-shadow:0 18px 36px -20px rgba(59,29,142,.65)}
+.gl-next-hero-l{max-width:680px}
+.gl-next-tag{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:700;margin-bottom:9px}
+.gl-next-hero h2{margin:0 0 6px;font-size:clamp(20px,2.2vw,25px);font-weight:800;line-height:1.25;color:#fff}
+.gl-next-hero p{margin:0;font-size:14px;color:rgba(255,255,255,.9);line-height:1.55}
+.gl-next-hero-r{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.gl-btn-gold{display:inline-flex;align-items:center;gap:8px;border:0;background:#ffd23f;color:#1e1b4b;font:inherit;font-size:15px;font-weight:800;padding:12px 22px;border-radius:12px;cursor:pointer;box-shadow:0 10px 22px -10px rgba(0,0,0,.35);transition:transform .15s,background .15s}
+.gl-btn-gold:hover{background:#ffde6b;transform:translateY(-1px)}
+.gl-next-skip{background:transparent;border:0;color:rgba(255,255,255,.85);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:underline;padding:2px 4px}
+
+/* 3 Chặng của hành trình */
+.gl-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.gl-stage-card{background:#fff;border:1.5px solid #e5e8f4;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:13px;cursor:pointer;text-align:left;font:inherit;transition:all .16s ease;box-shadow:0 8px 22px -18px rgba(30,27,75,.14)}
+.gl-stage-card:hover{border-color:#a5b4fc;transform:translateY(-2px)}
+.gl-stage-card.active{border-color:#4527a0;background:linear-gradient(180deg,#ffffff 0%,#f7f5ff 100%)}
+.gl-stage-card.done{border-color:#a7f3d0;background:linear-gradient(180deg,#ffffff 0%,#f0fdf4 100%)}
+.gl-stage-num{width:40px;height:40px;border-radius:12px;background:#eef2ff;color:#4527a0;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.gl-stage-card.active .gl-stage-num{background:#4527a0;color:#fff}
+.gl-stage-card.done .gl-stage-num{background:#059669;color:#fff}
+.gl-stage-info b{display:block;font-size:14px;color:#1e1b4b;margin-bottom:2px}
+.gl-stage-info span{display:block;font-size:12.5px;color:#64748b}
+
+/* Lưới 9 bài học sinh động có hình minh hoạ hình học */
+.gl-sec-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.gl-sec-hd h3{margin:0;font-size:17px;font-weight:800;color:#1e1b4b}
+.gl-sec-hd span{font-size:13px;color:#64748b}
+.gl-lesson-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.gl-lcard{background:#fff;border:1.5px solid #e5e8f4;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;cursor:pointer;text-align:left;font:inherit;transition:all .18s ease;box-shadow:0 10px 26px -20px rgba(30,27,75,.16);position:relative}
+.gl-lcard:hover{border-color:#7c3aed;transform:translateY(-3px);box-shadow:0 16px 32px -20px rgba(69,39,160,.32)}
+.gl-lcard.current{border-color:#4527a0;box-shadow:0 0 0 2px rgba(69,39,160,.15),0 14px 28px -18px rgba(69,39,160,.28)}
+.gl-lcard.done{border-color:#a7f3d0}
+.gl-lcard-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gl-lcard-svg{width:54px;height:44px;border-radius:11px;background:#f5f7ff;border:1px solid #e0e7ff;display:flex;align-items:center;justify-content:center;flex:none}
+.gl-lcard-svg svg{width:42px;height:34px}
+.gl-lcard h4{margin:0;font-size:15.5px;font-weight:800;color:#1e1b4b;line-height:1.3}
+.gl-lcard p{margin:0;font-size:12.5px;color:#64748b;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gl-lcard-foot{margin-top:auto;padding-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:#4527a0}
+.gl-lcard.done .gl-lcard-foot{color:#059669}
+
+/* 2. Chế độ từng bước tập trung (Focused Step-by-Step Screen) */
+.gl-focus-top{background:#fff;border:1px solid #e5e8f4;border-radius:16px;padding:12px 15px;margin-bottom:14px;box-shadow:0 8px 24px -18px rgba(30,27,75,.14)}
+.gl-focus-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.gl-focus-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gl-focus-title h2{margin:0;font-size:17px;font-weight:800;color:#1e1b4b}
+.gl-ai-trigger{display:inline-flex;align-items:center;gap:7px;border:1.5px solid #c7d2fe;background:linear-gradient(135deg,#eef2ff,#f5f3ff);color:#3730a3;font:inherit;font-size:13px;font-weight:800;padding:7px 14px;border-radius:999px;cursor:pointer;transition:all .15s}
+.gl-ai-trigger svg{width:16px;height:16px;color:#4f46e5}
+.gl-ai-trigger:hover{background:#4527a0;border-color:#4527a0;color:#fff}
+.gl-ai-trigger:hover svg{color:#ffd23f}
+
+/* Sân khấu của bước hiện tại — rộng rãi, tập trung 100% vào đúng 1 hoạt động */
+.gl-step-stage{background:#fff;border:1px solid #e5e8f4;border-radius:18px;padding:20px 22px;box-shadow:0 12px 32px -22px rgba(30,27,75,.16);min-height:420px}
+.gl-step-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #eef2f8}
+.gl-step-badge{display:inline-flex;align-items:center;gap:6px;background:#eef2ff;color:#4527a0;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;margin-bottom:5px}
+.gl-step-head h3{margin:0;font-size:19px;font-weight:800;color:#1e1b4b;line-height:1.3}
+.gl-step-lead{margin:5px 0 0;font-size:14.5px;color:#334155;line-height:1.6}
+
+/* Chia 2 cột gọn cho Bước 3 & Bước 5 (Canvas bên trái + đúng 1 nhiệm vụ bên phải) */
+.gl-split-2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.9fr);gap:16px;align-items:start}
+
+/* Thẻ tóm tắt kiến thức bước trước & checklist trực quan */
+.gl-recap{background:#f8faff;border:1px solid #e0e7ff;border-left:4px solid #4f46e5;border-radius:12px;padding:11px 14px;margin-bottom:14px;font-size:13.5px;color:#1e293b;line-height:1.55}
+.gl-recap b{color:#312e81}
+.gl-story-card{background:linear-gradient(135deg,#f8faff 0%,#f5f3ff 100%);border:1.5px solid #ddd6fe;border-radius:16px;padding:20px 22px;display:grid;grid-template-columns:130px minmax(0,1fr);gap:18px;align-items:center;margin-bottom:16px}
+.gl-story-illus{width:130px;height:110px;background:#fff;border:1px solid #e0e7ff;border-radius:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px -14px rgba(69,39,160,.25)}
+.gl-story-illus svg{width:102px;height:84px}
+.gl-story-text p{margin:0 0 10px;font-size:15px;color:#1e293b;line-height:1.65}
+.gl-checklist{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.gl-chk-pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:5px 11px;border-radius:999px;background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}
+.gl-chk-pill.done{background:#ecfdf5;color:#047857;border-color:#a7f3d0}
+
+/* Thanh điều hướng cuối mỗi bước (Quay lại | Tiếp theo) */
+.gl-step-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid #eef2f8}
+.gl-step-foot-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* Thẻ chúc mừng khi hoàn thành Bước 8 */
+.gl-celebrate{background:linear-gradient(135deg,#ecfdf5 0%,#eef2ff 100%);border:1.5px solid #a7f3d0;border-radius:16px;padding:18px 20px;margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.gl-celebrate h4{margin:0 0 4px;font-size:16.5px;font-weight:800;color:#065f46}
+.gl-celebrate p{margin:0;font-size:13.5px;color:#334155}
+
+/* 3. Ngăn kéo Trợ lý AI trượt bên phải (chỉ hiện khi học sinh cần) */
+.gl-ai-ov{position:fixed;inset:0;z-index:105;background:rgba(15,23,42,.38);backdrop-filter:blur(2px);display:flex;justify-content:flex-end}
+.gl-ai-ov[hidden]{display:none}
+.gl-ai-panel{width:min(400px,94vw);height:100%;background:#fff;box-shadow:-12px 0 36px -12px rgba(15,23,42,.3);display:flex;flex-direction:column;padding:16px;box-sizing:border-box}
+
 /* Responsive */
 @media (max-width:1200px){
   .gl-workspace{grid-template-columns:232px minmax(0,1fr)}
   .gl-ai{position:static;height:auto;min-height:420px;max-height:none;grid-column:1/-1}
+}
+@media (max-width:960px){
+  .gl-stages{grid-template-columns:1fr}
+  .gl-lesson-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gl-split-2{grid-template-columns:1fr}
 }
 @media (max-width:900px){
   .gl-workspace{grid-template-columns:1fr}
@@ -247,9 +343,12 @@ body:has(#glAppRoot) .ct-fab{right:10px;bottom:10px;transform:scale(.82);transfo
   .gl-meas-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
   .gl-jgrid{grid-template-columns:1fr}
   .gl-qopts{grid-template-columns:1fr}
+  .gl-story-card{grid-template-columns:1fr;text-align:left}
 }
 @media (max-width:560px){
   .gl-shell{padding:10px 10px 76px}
+  .gl-lesson-grid{grid-template-columns:1fr}
+  .gl-step-stage{padding:14px 13px}
   .gl-status-bar{padding:8px}
   .gl-tabs{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
   .gl-tab{font-size:12px;padding:7px 4px;justify-content:center;text-align:center}
