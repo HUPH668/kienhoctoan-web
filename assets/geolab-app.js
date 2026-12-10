@@ -1,13 +1,7 @@
-/* AI-GeoLab Studio Controller v2 — Giao diện hiện đại, tối giản, dễ hiểu & dễ sử dụng.
-   Tích hợp đầy đủ 6 phân hệ: Geometry Lab, AI Discovery, Learning Path (9 bài × 8 bước Bruner),
-   Discovery Journal (LaTeX + thanh chèn ký hiệu 1 chạm + ảnh + lịch sử giả thuyết + xuất PDF),
-   Assessment (Pre/Post + Rubric 8×4) và Teacher Analytics. */
+/* AI-GeoLab Studio Controller v3 — Hỗ trợ 2 vai trò truy cập (Học sinh: Tên + 123456; Giáo viên: 123456)
+   Tự động đồng bộ toàn bộ kết quả hoạt động học sinh lên Supabase qua /api/geolab-data để báo cáo trong trang Giáo viên. */
 (function (global) {
   "use strict";
-
-  var SB_URL = (global.KHT_CONFIG && global.KHT_CONFIG.SUPABASE_URL) || "https://zzsmzgapalhlnynkxidk.supabase.co";
-  var SB_KEY = (global.KHT_CONFIG && global.KHT_CONFIG.SUPABASE_KEY) || "sb_publishable_6lESbRO15TZ3Ew3H5QiV8g_8NGzjDEc";
-  var LOCAL_KEY = "kht_geolab_local_v1";
 
   var KATEX_MACROS = {
     "\\hoac": "\\left[\\begin{aligned}#1\\end{aligned}\\right.",
@@ -69,42 +63,17 @@
     } catch (e) { }
   }
 
-  function getStudentSess() {
-    try {
-      var raw = localStorage.getItem("kt_stu");
-      var s = raw ? JSON.parse(raw) : null;
-      return s && s.token ? s : null;
-    } catch (e) { return null; }
-  }
-
-  function hasTeacherSess() {
-    try {
-      var raw = localStorage.getItem("kt_teacher_sess");
-      var s = raw ? JSON.parse(raw) : null;
-      return !!(s && s.access_token);
-    } catch (e) { return false; }
-  }
-
-  async function sbRpc(fn, args) {
-    var r = await fetch(SB_URL + "/rest/v1/rpc/" + fn, {
+  async function apiData(action, payload) {
+    var r = await fetch("/api/geolab-data", {
       method: "POST",
-      headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json" },
-      body: JSON.stringify(args || {}),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.assign({ action: action }, payload || {})),
     });
-    if (!r.ok) throw new Error("RPC " + fn + " " + r.status);
+    if (!r.ok) {
+      var err = await r.json().catch(function () { return {}; });
+      throw new Error(err.error || ("HTTP " + r.status));
+    }
     return r.json();
-  }
-
-  function loadLocal() {
-    try {
-      var d = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null");
-      if (d && typeof d === "object") return d;
-    } catch (e) { }
-    return { consent: { anon_code: "KHACH", consented: false }, progress: {}, journals: {}, assessments: [], ai_logs: [] };
-  }
-
-  function saveLocal(store) {
-    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(store)); } catch (e) { }
   }
 
   function mount(root) {
@@ -115,17 +84,35 @@
       return;
     }
 
-    var stu = getStudentSess();
-    var state = loadLocal();
-    var activeTab = "lab";        // lab | assess | teacher
-    var drawerTab = "journal";    // journal | meas | quiz
-    var assessSubTab = "pretest"; // pretest | posttest | rubric
-    var curTopicId = "t4";        // Mặc định Hình bình hành
+    var sess = global.KHT_GEOLAB_SESSION || { role: "student", name: "", className: "", anonCode: "" };
+    var isTeacher = sess.role === "teacher";
+    var cacheKey = "kht_geolab_cache_" + (sess.anonCode || sess.role);
+
+    function loadCache() {
+      try {
+        var d = JSON.parse(localStorage.getItem(cacheKey) || "null");
+        if (d && typeof d === "object") return d;
+      } catch (e) { }
+      return {
+        consent: { anon_code: sess.anonCode || "PREVIEW", consented: true },
+        progress: {}, journals: {}, assessments: [], ai_logs: [],
+      };
+    }
+    function saveCache(st) {
+      try { localStorage.setItem(cacheKey, JSON.stringify(st)); } catch (e) { }
+    }
+
+    var state = loadCache();
+    var activeTab = isTeacher ? "teacher" : "lab"; // Giáo viên mở thẳng trang Quản lí & Nghiên cứu!
+    var drawerTab = "journal";
+    var assessSubTab = "pretest";
+    var curTopicId = "t4";
     var curStep = 1;
     var curAiLevel = 1;
     var engine = null;
     var lastMeas = null;
     var lastFocusedTaId = "jCon";
+    var syncStatus = isTeacher ? "Chế độ Giáo viên" : "Đã đồng bộ";
 
     function getTopic(id) {
       return DATA.TOPICS.find(function (t) { return t.id === id; }) || DATA.TOPICS[0];
@@ -155,23 +142,35 @@
         .filter(function (k) { return String(j[k] || "").trim().length > 0; }).length;
     }
 
+    function setSyncBadge(txt) {
+      syncStatus = txt;
+      var el = root.querySelector("#glSyncPill");
+      if (el) el.textContent = txt;
+    }
+
     function logEvent(type, payload) {
-      if (!stu) return;
-      sbRpc("geolab_log_event", {
-        p_token: stu.token, p_topic_id: curTopicId, p_step_no: curStep, p_event_type: type, p_payload: payload || {},
+      if (isTeacher) return;
+      apiData("log_event", {
+        topic_id: curTopicId, step_no: curStep, event_type: type, payload: payload || {},
       }).catch(function () { });
     }
 
     function persistProgress() {
-      saveLocal(state);
-      if (!stu) return;
+      saveCache(state);
+      if (isTeacher) return;
       var p = getProg(curTopicId);
-      sbRpc("geolab_save_progress", {
-        p_token: stu.token, p_topic_id: curTopicId, p_current_step: p.current_step,
-        p_completed_steps: p.completed_steps || [], p_van_hiele: p.van_hiele_reached || getTopic(curTopicId).vanHiele,
-        p_max_ai_level: p.max_ai_level || 0, p_ai_requests: p.ai_requests || 0,
-        p_independent: !!p.independent_complete, p_canvas_state: p.canvas_state, p_measurements: p.measurements || [],
-      }).catch(function () { });
+      setSyncBadge("Đang lưu…");
+      apiData("save_progress", {
+        topic_id: curTopicId,
+        current_step: p.current_step,
+        completed_steps: p.completed_steps || [],
+        van_hiele: p.van_hiele_reached || getTopic(curTopicId).vanHiele,
+        max_ai_level: p.max_ai_level || 0,
+        ai_requests: p.ai_requests || 0,
+        independent: !!p.independent_complete,
+        canvas_state: p.canvas_state,
+        measurements: p.measurements || [],
+      }).then(function () { setSyncBadge("Đã lưu về GV ✓"); }).catch(function () { setSyncBadge("Lưu tạm máy"); });
     }
 
     async function persistJournal() {
@@ -182,16 +181,24 @@
         prev.push({ at: new Date().toISOString(), text: j.hypothesis.trim() });
         j.hypothesis_history = prev.slice(-25);
       }
-      saveLocal(state);
-      if (!stu) return { ok: true, local: true };
-      return sbRpc("geolab_save_journal", {
-        p_token: stu.token, p_topic_id: curTopicId,
-        p_observations: j.observations, p_hypothesis: j.hypothesis,
-        p_verification: j.verification_method, p_survey_results: j.survey_results,
-        p_conclusion: j.conclusion, p_explanation: j.explanation,
-        p_difficulties: j.difficulties, p_ai_level_used: j.ai_level_used || 0,
-        p_snapshot: j.snapshot_data || null,
-      });
+      saveCache(state);
+      if (isTeacher) return { ok: true, preview: true };
+      setSyncBadge("Đang lưu Nhật kí…");
+      try {
+        var r = await apiData("save_journal", {
+          topic_id: curTopicId,
+          observations: j.observations, hypothesis: j.hypothesis,
+          verification_method: j.verification_method, survey_results: j.survey_results,
+          conclusion: j.conclusion, explanation: j.explanation,
+          difficulties: j.difficulties, ai_level_used: j.ai_level_used || 0,
+          snapshot_data: j.snapshot_data || null,
+        });
+        setSyncBadge("Đã lưu về GV ✓");
+        return r;
+      } catch (e) {
+        setSyncBadge("Lưu tạm máy");
+        return { ok: false };
+      }
     }
 
     async function persistAssessment(topicId, kind, score, answers, rubricAi) {
@@ -199,11 +206,12 @@
       var rec = { topic_id: topicId, kind: kind, score: score, answers: answers || {}, rubric_ai: rubricAi || null, updated_at: new Date().toISOString() };
       if (idx >= 0) state.assessments[idx] = Object.assign({}, state.assessments[idx], rec);
       else state.assessments.push(rec);
-      saveLocal(state);
-      if (!stu) return;
-      await sbRpc("geolab_save_assessment", {
-        p_token: stu.token, p_topic_id: topicId, p_kind: kind, p_score: score, p_answers: answers || {}, p_rubric_ai: rubricAi || null,
-      }).catch(function () { });
+      saveCache(state);
+      if (isTeacher) return;
+      setSyncBadge("Đang lưu bài…");
+      await apiData("save_assessment", {
+        topic_id: topicId, kind: kind, score: score, answers: answers || {}, rubric_ai: rubricAi || null,
+      }).then(function () { setSyncBadge("Đã lưu về GV ✓"); }).catch(function () { setSyncBadge("Lưu tạm máy"); });
     }
 
     function exportJournalPdf() {
@@ -221,7 +229,7 @@
         + '</head><body>'
         + '<div class="noprint" style="text-align:right;margin-bottom:10px"><button onclick="window.print()" style="padding:8px 16px;background:#4527a0;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer">In / Lưu thành PDF</button></div>'
         + '<h1>NHẬT KÍ KHÁM PHÁ HÌNH HỌC — AI-GEOLAB</h1>'
-        + '<div class="meta">Chủ đề ' + topic.order + ': <b>' + esc(topic.title) + '</b> · ' + esc(DATA.VAN_HIELE[topic.vanHiele].name) + ' · Mã học sinh: <b>' + esc((state.consent && state.consent.anon_code) || "KHACH") + '</b> · Mức hỗ trợ AI cao nhất: <b>Mức ' + (p.max_ai_level || 0) + '/5</b> · Ngày xuất: ' + new Date().toLocaleDateString("vi-VN") + '</div>'
+        + '<div class="meta">Học sinh: <b>' + esc(sess.name || "Giáo viên xem thử") + '</b> (' + esc(sess.className || "—") + ' · Mã NC: <b>' + esc(sess.anonCode || "PREVIEW") + '</b>) · Chủ đề ' + topic.order + ': <b>' + esc(topic.title) + '</b> · Mức AI cao nhất: <b>Mức ' + (p.max_ai_level || 0) + '/5</b> · Ngày xuất: ' + new Date().toLocaleDateString("vi-VN") + '</div>'
         + (j.snapshot_data ? '<h2>Sản phẩm hình học động</h2><img src="' + j.snapshot_data + '" alt="Sản phẩm khám phá">' : "")
         + (measRows ? '<h2>Bảng số đo thực nghiệm (' + p.measurements.length + ' lần)</h2><table><thead><tr><th>#</th><th>Hình</th><th>Độ dài cạnh</th><th>Số đo góc</th><th>Đường chéo</th></tr></thead><tbody>' + measRows + '</tbody></table>' : "")
         + '<h2>Nội dung Nhật kí khám phá của học sinh</h2>'
@@ -267,13 +275,13 @@
       state.ai_logs = (state.ai_logs || []).concat([logEntry]).slice(-80);
       persistProgress();
       persistJournal();
-      if (stu) {
-        sbRpc("geolab_log_ai", {
-          p_token: stu.token, p_topic_id: curTopicId, p_step_no: curStep,
-          p_level: data.scaffoldingLevel, p_mode: logEntry.mode,
-          p_prompt: logEntry.student_prompt, p_reply: data.reply,
-          p_provider: logEntry.provider, p_misconception: logEntry.misconception_detected,
-          p_flags: data.guardrailFlags || [],
+      if (!isTeacher) {
+        apiData("log_ai", {
+          topic_id: curTopicId, step_no: curStep,
+          level: data.scaffoldingLevel, mode: logEntry.mode,
+          prompt: logEntry.student_prompt, reply: data.reply,
+          provider: logEntry.provider, misconception: logEntry.misconception_detected,
+          flags: data.guardrailFlags || [],
         }).catch(function () { });
       }
       return data;
@@ -281,24 +289,26 @@
 
     function renderTopStatus() {
       var doneTopics = DATA.TOPICS.filter(function (t) { return (getProg(t.id).completed_steps || []).length >= 8; }).length;
-      var anon = (state.consent && state.consent.anon_code) || (stu ? "Đang đồng bộ…" : "Khách");
-      var consentHtml = "";
-      if (stu && state.consent && !state.consent.consented) {
-        consentHtml = '<div class="gl-consent">'
-          + '<div><b>Đồng ý tham gia nghiên cứu ẩn danh:</b> Mã nghiên cứu của em là <code>' + esc(anon) + '</code>. Dữ liệu chỉ dùng nghiên cứu giáo dục, không chia sẻ họ tên và không dùng huấn luyện AI.</div>'
-          + '<button type="button" class="gl-btn ok sm" id="glConsentBtn">Đồng ý tham gia</button></div>';
+      if (isTeacher) {
+        return '<div class="gl-status-bar">'
+          + '<div class="gl-tabs" role="tablist">'
+          + '<button type="button" class="gl-tab' + (activeTab === "teacher" ? " on" : "") + '" data-tab="teacher">' + IC.teacher + '<span>Quản lí &amp; Báo cáo Nghiên cứu</span></button>'
+          + '<button type="button" class="gl-tab' + (activeTab === "lab" ? " on" : "") + '" data-tab="lab">' + IC.lab + '<span>Xem thử phòng Học sinh</span></button>'
+          + '<button type="button" class="gl-tab' + (activeTab === "assess" ? " on" : "") + '" data-tab="assess">' + IC.assess + '<span>Đề Pre/Post &amp; Rubric</span></button>'
+          + '</div>'
+          + '<div class="gl-status-r">'
+          + '<span class="gl-pill ok">Vai trò: Giáo viên / Nghiên cứu sinh</span>'
+          + '</div></div>';
       }
-      return consentHtml + '<div class="gl-status-bar">'
+      return '<div class="gl-status-bar">'
         + '<div class="gl-tabs" role="tablist">'
         + '<button type="button" class="gl-tab' + (activeTab === "lab" ? " on" : "") + '" data-tab="lab">' + IC.lab + '<span>Phòng khám phá</span></button>'
-        + '<button type="button" class="gl-tab' + (activeTab === "assess" ? " on" : "") + '" data-tab="assess">' + IC.assess + '<span>Kiểm tra &amp; Rubric</span></button>'
-        + '<button type="button" class="gl-tab' + (activeTab === "teacher" ? " on" : "") + '" data-tab="teacher">' + IC.teacher + '<span>Góc Giáo viên' + (hasTeacherSess() ? " ✓" : "") + '</span></button>'
+        + '<button type="button" class="gl-tab' + (activeTab === "assess" ? " on" : "") + '" data-tab="assess">' + IC.assess + '<span>Kiểm tra Trước / Sau &amp; Rubric</span></button>'
         + '</div>'
         + '<div class="gl-status-r">'
         + '<span class="gl-pill">Tiến độ: ' + doneTopics + '/9 bài</span>'
-        + (stu
-          ? '<span class="gl-pill ok">' + esc(stu.name || stu.code) + ' · ' + esc(anon) + '</span>'
-          : '<a class="gl-pill soft" href="/?dn=1" style="text-decoration:none" title="Đăng nhập để đồng bộ kết quả vào tài khoản học sinh">Chế độ khách · Đăng nhập ↗</a>')
+        + '<span class="gl-pill ok">' + esc(sess.name) + ' · ' + esc(sess.anonCode) + '</span>'
+        + '<span class="gl-pill soft" id="glSyncPill">' + esc(syncStatus) + '</span>'
         + '</div></div>';
     }
 
@@ -313,7 +323,10 @@
       var measCount = (prog.measurements || []).length;
       var applyRec = (state.assessments || []).find(function (a) { return a.topic_id === curTopicId && a.kind === "apply"; });
 
-      // Cột trái: Lộ trình 9 bài thân thiện
+      var previewBanner = isTeacher
+        ? '<div class="gl-consent" style="background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a"><div><b>Chế độ xem thử của Giáo viên:</b> Thầy có thể chiếu thử giao diện này trên lớp để minh hoạ. Thao tác ở đây KHÔNG ghi lẫn vào dữ liệu nghiên cứu của học sinh.</div></div>'
+        : "";
+
       var pathHtml = '<aside class="gl-card gl-path">'
         + '<div class="gl-card-h"><h2>' + IC.book + 'Lộ trình 9 bài học</h2></div>'
         + '<p class="gl-path-sub">Chọn một bài để khám phá theo 8 bước</p>'
@@ -333,7 +346,6 @@
             + '</span></button></li>';
         }).join("") + '</ul></aside>';
 
-      // Thanh 8 bước tinh gọn
       var stepperHtml = '<div class="gl-stepper" role="tablist" aria-label="8 bước khám phá">'
         + DATA.BRUNER_STEPS.map(function (s) {
           var done = doneSet.has(s.no);
@@ -341,7 +353,6 @@
           return '<button type="button" class="gl-st' + cls + '" data-step="' + s.no + '" title="Bước ' + s.no + ': ' + esc(s.name) + '"><b>' + (done ? "✓" : s.no) + '</b><span>' + s.short + '</span></button>';
         }).join("") + '</div>';
 
-      // Thẻ nhiệm vụ bước hiện tại (ngắn gọn, đi thẳng vào việc cần làm)
       var taskHtml = '<div class="gl-mission" id="glTaskBox">'
         + '<div class="gl-mission-top">'
         + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
@@ -362,7 +373,6 @@
         + '</div></details>'
         + '</div>';
 
-      // Phòng thí nghiệm hình học động — Toolbar 2 hàng sạch sẽ
       var presetOpts = Object.keys(ENGINE.PRESETS).map(function (k) {
         return '<option value="' + k + '"' + (k === topic.preset ? " selected" : "") + '>' + ENGINE.PRESETS[k].name + '</option>';
       }).join("");
@@ -400,10 +410,9 @@
         + '<div class="gl-meas-strip" id="glLiveMeas"></div>'
         + '</div>';
 
-      // Ngăn Tab gọn gàng dưới Canvas (Nhật kí | Bảng số đo | Bài tập vận dụng)
       var journalPanelHtml = '<div id="glPaneJournal"' + (drawerTab !== "journal" ? " hidden" : "") + '>'
         + '<div class="gl-jbar">'
-        + '<div style="font-size:13px;color:#475569">Ghi lại quá trình tự khám phá của em — AI không bao giờ tự sửa hay ghi đè nội dung em viết.</div>'
+        + '<div style="font-size:13px;color:#475569">Ghi lại quá trình tự khám phá của em — kết quả được gửi trực tiếp về trang báo cáo của giáo viên.</div>'
         + '<div style="display:flex;gap:6px;flex-wrap:wrap">'
         + '<button type="button" class="gl-btn sm pr" id="glSaveJBtn">' + IC.save + '<span>Lưu Nhật kí</span></button>'
         + '<button type="button" class="gl-btn sm soft-ok" id="glEvalRubricBtn">Chấm sơ bộ Rubric</button>'
@@ -455,7 +464,6 @@
         + '<div class="gl-drawer-body">' + journalPanelHtml + measPanelHtml + quizPanelHtml + '</div>'
         + '</section>';
 
-      // Cột phải: Trợ lý AI gợi mở thân thiện
       var aiHtml = '<aside class="gl-card gl-ai">'
         + '<div class="gl-card-h"><h3>' + IC.spark + 'Trợ lý AI gợi mở</h3><span class="gl-pill" id="glAiUsedPill">M' + (prog.max_ai_level || 0) + ' · ' + (prog.ai_requests || 0) + ' lượt</span></div>'
         + '<p class="gl-ai-head-sub">Chọn mức hỗ trợ vừa đủ — AI chỉ gợi mở, không giải thay em</p>'
@@ -471,13 +479,12 @@
         + '<form class="gl-ai-form" id="glAiForm"><textarea class="gl-ai-in" id="glAiIn" placeholder="Hỏi AI hoặc nêu dự đoán của em…" rows="2"></textarea><button type="submit" class="gl-btn pr" id="glAiSend">' + IC.send + '<span>Gửi</span></button></form>'
         + '</aside>';
 
-      wrap.innerHTML = '<div class="gl-workspace">'
+      wrap.innerHTML = previewBanner + '<div class="gl-workspace">'
         + pathHtml
         + '<div class="gl-center">' + stepperHtml + taskHtml + labHtml + drawerHtml + '</div>'
         + aiHtml
         + '</div>';
 
-      // Khởi tạo Geometry Lab Engine
       if (engine) { engine.destroy(); engine = null; }
       var canvas = wrap.querySelector("#glCanvas");
       var liveMeasEl = wrap.querySelector("#glLiveMeas");
@@ -575,7 +582,6 @@
         b.onclick = function () { switchDrawer(b.dataset.dtab); };
       });
 
-      // Chuyển chủ đề & bước
       wrap.querySelectorAll("[data-topic]").forEach(function (b) {
         b.onclick = function () {
           curTopicId = b.dataset.topic;
@@ -614,7 +620,6 @@
         };
       }
 
-      // Công cụ Geometry Lab
       wrap.querySelector("#glPresetSel").onchange = function (e) {
         var val = e.target.value;
         engine.setPreset(val);
@@ -643,8 +648,7 @@
         logEvent("record_measurement", m);
         persistProgress();
         drawMeasLog();
-        var btn = this;
-        var span = btn.querySelector("span");
+        var span = this.querySelector("span");
         if (span) { span.textContent = "Đã ghi (" + prog.measurements.length + ")"; setTimeout(function () { span.textContent = "Ghi số đo"; }, 1400); }
       };
       wrap.querySelector("#glSnapBtn").onclick = async function () {
@@ -668,7 +672,6 @@
         persistProgress();
       };
 
-      // Điều khiển AI Discovery
       wrap.querySelectorAll("[data-ailvl]").forEach(function (b) {
         b.onclick = function () {
           curAiLevel = Number(b.dataset.ailvl);
@@ -701,7 +704,6 @@
         b.onclick = function () { sendAiPrompt(b.dataset.qprompt); };
       });
 
-      // Nhật kí & chèn ký hiệu Toán 1 chạm
       var jMap = { jObs: "observations", jHyp: "hypothesis", jVer: "verification_method", jRes: "survey_results", jExp: "explanation", jCon: "conclusion", jDif: "difficulties" };
       Object.keys(jMap).forEach(function (id) {
         var ta = wrap.querySelector("#" + id);
@@ -772,7 +774,6 @@
         btn.disabled = false;
       };
 
-      // Bài tập vận dụng (Bước 8)
       wrap.querySelector("#glSubmitApply").onclick = async function () {
         var right = 0, ans = {};
         topic.applyQuiz.forEach(function (q, qi) {
@@ -861,7 +862,7 @@
           });
           var sc = Math.round((right * 100) / items.length) / 10;
           await persistAssessment(kind === "pretest" ? "pre" : "post", kind, sc, ans, null);
-          alert("Đã ghi nhận điểm " + (kind === "pretest" ? "Pre-test" : "Post-test") + ": " + sc + "/10 (" + right + "/" + items.length + " câu đúng).");
+          alert("Đã ghi nhận điểm " + (kind === "pretest" ? "Pre-test" : "Post-test") + ": " + sc + "/10 (" + right + "/" + items.length + " câu đúng). Kết quả đã được gửi về báo cáo Giáo viên!");
           render();
         };
       });
@@ -870,18 +871,6 @@
 
     function render() {
       root.innerHTML = renderTopStatus() + '<div id="glBody"></div>';
-      var cBtn = root.querySelector("#glConsentBtn");
-      if (cBtn) {
-        cBtn.onclick = async function () {
-          cBtn.disabled = true;
-          try {
-            var res = await sbRpc("geolab_save_consent", { p_token: stu.token, p_consented: true, p_guardian_note: "Học sinh xác nhận tham gia ẩn danh trên AI-GeoLab" });
-            state.consent = Object.assign(state.consent || {}, { consented: true, anon_code: res.anon_code });
-            saveLocal(state);
-            render();
-          } catch (e) { cBtn.disabled = false; }
-        };
-      }
       root.querySelectorAll("[data-tab]").forEach(function (b) {
         b.onclick = function () { activeTab = b.dataset.tab; render(); };
       });
@@ -891,18 +880,20 @@
       else if (global.KHGeoLabAnalytics) global.KHGeoLabAnalytics.render(body);
     }
 
-    if (stu) {
-      sbRpc("geolab_student_state", { p_token: stu.token }).then(function (remote) {
-        if (remote && typeof remote === "object") {
+    // Học sinh: tải trạng thái đã lưu từ Supabase ngay khi mở
+    if (!isTeacher) {
+      apiData("student_state", {}).then(function (remote) {
+        if (remote && remote.progress) {
           state = {
             consent: remote.consent || state.consent,
-            progress: Object.assign({}, state.progress, remote.progress || {}),
-            journals: Object.assign({}, state.journals, remote.journals || {}),
-            assessments: remote.assessments || state.assessments || [],
-            ai_logs: remote.ai_logs || state.ai_logs || [],
+            progress: remote.progress || {},
+            journals: remote.journals || {},
+            assessments: remote.assessments || [],
+            ai_logs: remote.ai_logs || [],
           };
-          saveLocal(state);
+          saveCache(state);
           curStep = getProg(curTopicId).current_step || 1;
+          syncStatus = "Đã đồng bộ GV ✓";
           render();
         }
       }).catch(function () { render(); });

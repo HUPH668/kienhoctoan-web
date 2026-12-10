@@ -1,11 +1,10 @@
-/* MODULE 6: TEACHER ANALYTICS & RESEARCH EXPORT — Dashboard Giáo viên & Nhà nghiên cứu
-   Chỉ hiển thị dữ liệu học sinh THẬT từ Supabase (t_geolab_analytics / t_geolab_export).
-   Không tạo dữ liệu giả; hỗ trợ chấm/điều chỉnh Rubric 8 tiêu chí và xuất CSV ẩn danh chuẩn nghiên cứu. */
+/* Module 6 — Teacher Analytics & Research Paper Command Center (v2)
+   Dành riêng cho Giáo viên / Nghiên cứu sinh (truy cập trực tiếp bằng khoá 123456).
+   Hiển thị 100% dữ liệu thực từ Supabase, tính thống kê APA/SPSS (Mean, SD, Paired t, Cohen's d, Hake <g>),
+   6 biểu đồ, bảng quản lí học sinh (có nút bật/tắt ẩn danh), chấm Rubric 8 tiêu chí, sao chép bảng Word,
+   in báo cáo PDF A4 và xuất 5 bộ CSV chuẩn SPSS/Excel. */
 (function (global) {
   "use strict";
-
-  var SB_URL = (global.KHT_CONFIG && global.KHT_CONFIG.SUPABASE_URL) || "https://zzsmzgapalhlnynkxidk.supabase.co";
-  var SB_KEY = (global.KHT_CONFIG && global.KHT_CONFIG.SUPABASE_KEY) || "sb_publishable_6lESbRO15TZ3Ew3H5QiV8g_8NGzjDEc";
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -13,305 +12,497 @@
     });
   }
 
-  function getTeacherToken() {
-    try {
-      var raw = localStorage.getItem("kt_teacher_sess");
-      var s = raw ? JSON.parse(raw) : null;
-      return s && s.access_token ? s.access_token : "";
-    } catch (e) { return ""; }
+  function mean(arr) {
+    if (!arr.length) return 0;
+    return arr.reduce(function (s, x) { return s + x; }, 0) / arr.length;
   }
 
-  async function teacherRpc(fn, args) {
-    var tok = getTeacherToken();
-    if (!tok) throw new Error("Chưa đăng nhập tài khoản Giáo viên.");
-    var r = await fetch(SB_URL + "/rest/v1/rpc/" + fn, {
+  function sd(arr) {
+    if (arr.length < 2) return 0;
+    var m = mean(arr);
+    var v = arr.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (arr.length - 1);
+    return Math.sqrt(v);
+  }
+
+  function fmt(n, d) {
+    if (n == null || isNaN(n)) return "—";
+    return Number(n).toFixed(d == null ? 2 : d);
+  }
+
+  // Thống kê ghép cặp Trước–Sau chuẩn bài báo khoa học (Mean, SD, Δ, paired t, Cohen's d, Hake <g>)
+  function calcResearchStats(students, paired) {
+    var preAll = students.filter(function (s) { return s.pre_score != null; }).map(function (s) { return Number(s.pre_score); });
+    var postAll = students.filter(function (s) { return s.post_score != null; }).map(function (s) { return Number(s.post_score); });
+    var pPre = (paired || []).map(function (p) { return Number(p.pre); });
+    var pPost = (paired || []).map(function (p) { return Number(p.post); });
+    var diffs = (paired || []).map(function (p) { return Number(p.post) - Number(p.pre); });
+
+    var mPre = preAll.length ? mean(preAll) : null;
+    var sdPre = preAll.length >= 2 ? sd(preAll) : null;
+    var mPost = postAll.length ? mean(postAll) : null;
+    var sdPost = postAll.length >= 2 ? sd(postAll) : null;
+
+    var mDiff = diffs.length ? mean(diffs) : null;
+    var sdDiff = diffs.length >= 2 ? sd(diffs) : null;
+    var tStat = (diffs.length >= 2 && sdDiff > 0) ? (mDiff / (sdDiff / Math.sqrt(diffs.length))) : null;
+    var cohenD = (diffs.length >= 2 && sdDiff > 0) ? (mDiff / sdDiff) : null;
+    var effectLabel = cohenD == null ? "Cần ≥ 2 HS có đủ Pre & Post"
+      : (Math.abs(cohenD) >= 0.8 ? "Ảnh hưởng RẤT LỚN (d ≥ 0.8)"
+        : (Math.abs(cohenD) >= 0.5 ? "Ảnh hưởng TRUNG BÌNH (0.5 ≤ d < 0.8)"
+          : (Math.abs(cohenD) >= 0.2 ? "Ảnh hưởng NHỎ (0.2 ≤ d < 0.5)" : "Không đáng kể (d < 0.2)")));
+    var hakeG = (pPre.length && mean(pPre) < 10) ? ((mean(pPost) - mean(pPre)) / (10 - mean(pPre))) : null;
+
+    var aiArr = students.map(function (s) { return Number(s.avg_ai_level || 0); });
+    var totalDone = students.reduce(function (s, x) { return s + (x.topics_done || 0); }, 0);
+    var totalIndep = students.reduce(function (s, x) { return s + (x.independent_topics || 0); }, 0);
+    var totalRev = students.reduce(function (s, x) { return s + (x.hypothesis_revisions || 0); }, 0);
+    var totalEvents = students.reduce(function (s, x) { return s + (x.event_count || 0); }, 0);
+    var totalAiReq = students.reduce(function (s, x) { return s + (x.ai_requests || 0); }, 0);
+    var totalJournals = students.reduce(function (s, x) { return s + (x.journal_count || 0); }, 0);
+
+    return {
+      nTotal: students.length,
+      nPre: preAll.length,
+      nPost: postAll.length,
+      nPaired: diffs.length,
+      mPre: mPre, sdPre: sdPre, minPre: preAll.length ? Math.min.apply(null, preAll) : null, maxPre: preAll.length ? Math.max.apply(null, preAll) : null,
+      mPost: mPost, sdPost: sdPost, minPost: postAll.length ? Math.min.apply(null, postAll) : null, maxPost: postAll.length ? Math.max.apply(null, postAll) : null,
+      mDiff: mDiff, sdDiff: sdDiff, tStat: tStat, cohenD: cohenD, effectLabel: effectLabel, hakeG: hakeG,
+      mAi: students.length ? mean(aiArr) : 0, sdAi: students.length >= 2 ? sd(aiArr) : 0,
+      totalDone: totalDone, totalIndep: totalIndep,
+      indepRate: totalDone ? Math.round((totalIndep * 100) / totalDone) : 0,
+      totalRev: totalRev, totalEvents: totalEvents, totalAiReq: totalAiReq, totalJournals: totalJournals,
+    };
+  }
+
+  async function api(action, payload) {
+    var r = await fetch("/api/geolab-data", {
       method: "POST",
-      headers: { apikey: SB_KEY, Authorization: "Bearer " + tok, "Content-Type": "application/json" },
-      body: JSON.stringify(args || {}),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.assign({ action: action }, payload || {})),
     });
     if (!r.ok) {
-      var t = await r.text();
-      throw new Error("Không tải được dữ liệu giáo viên (" + r.status + "): " + t.slice(0, 140));
+      var err = await r.json().catch(function () { return {}; });
+      throw new Error(err.error || ("HTTP " + r.status));
     }
     return r.json();
   }
 
   function downloadCsv(filename, rows) {
     if (!rows || !rows.length) {
-      alert("Chưa có dữ liệu thật nào trong tập này để xuất CSV.");
+      alert("Chưa có dữ liệu thực tế cho tập xuất này.");
       return;
     }
-    var cols = Object.keys(rows[0]);
-    var cell = function (v) {
-      var s = v == null ? "" : (typeof v === "object" ? JSON.stringify(v) : String(v));
-      if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
-      return s;
+    var keys = Object.keys(rows[0]);
+    var csvEscape = function (v) {
+      var s = v == null ? "" : String(v);
+      return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     };
-    var lines = [cols.map(cell).join(",")].concat(rows.map(function (r) {
-      return cols.map(function (c) { return cell(r[c]); }).join(",");
+    var lines = [keys.join(",")].concat(rows.map(function (row) {
+      return keys.map(function (k) { return csvEscape(row[k]); }).join(",");
     }));
     var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
+    a.href = url;
     a.download = filename;
     document.body.appendChild(a);
     a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 400);
   }
 
-  // Biểu đồ Radar 8 tiêu chí năng lực (SVG thuần, nhẹ và chuẩn xác)
-  function radarSvg(rubrics, criteria) {
-    var sums = {}, cnts = {};
-    criteria.forEach(function (c) { sums[c.id] = 0; cnts[c.id] = 0; });
-    (rubrics || []).forEach(function (r) {
-      var sc = (r.rubric && (r.rubric.scores || r.rubric)) || {};
-      criteria.forEach(function (c) {
-        var v = Number(sc[c.id]);
-        if (v >= 1 && v <= 4) { sums[c.id] += v; cnts[c.id] += 1; }
-      });
-    });
-    var avgs = criteria.map(function (c) { return cnts[c.id] ? +(sums[c.id] / cnts[c.id]).toFixed(2) : 0; });
-    var hasAny = avgs.some(function (v) { return v > 0; });
-    if (!hasAny) return '<p class="muted" style="font-size:13px;margin:8px 0">Chưa có bản đánh giá Rubric nào để vẽ biểu đồ Radar.</p>';
-
-    var cx = 155, cy = 128, R = 88, n = criteria.length;
-    var pt = function (i, val) {
-      var ang = -Math.PI / 2 + (2 * Math.PI * i) / n;
-      var r = (val / 4) * R;
-      return [cx + r * Math.cos(ang), cy + r * Math.sin(ang)];
-    };
+  function renderRadarSvg(means, labels) {
+    var cx = 148, cy = 128, R = 88, n = labels.length;
     var rings = [1, 2, 3, 4].map(function (lv) {
-      var pts = criteria.map(function (_, i) { return pt(i, lv).map(function (x) { return x.toFixed(1); }).join(","); }).join(" ");
-      return '<polygon points="' + pts + '" fill="none" stroke="#e2e8f0" stroke-width="1"/>';
+      var pts = labels.map(function (_, i) {
+        var ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+        var r = (R * lv) / 4;
+        return (cx + r * Math.cos(ang)).toFixed(1) + "," + (cy + r * Math.sin(ang)).toFixed(1);
+      }).join(" ");
+      return '<polygon points="' + pts + '" fill="none" stroke="#dbe2f0" stroke-width="1"/>';
     }).join("");
-    var axes = criteria.map(function (c, i) {
-      var p = pt(i, 4);
-      var lp = pt(i, 4.75);
-      return '<line x1="' + cx + '" y1="' + cy + '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="#cbd5e1" stroke-width="1"/>'
-        + '<text x="' + lp[0].toFixed(1) + '" y="' + lp[1].toFixed(1) + '" text-anchor="middle" dominant-baseline="middle" font-size="10.5" font-weight="700" fill="#334155">TC' + (i + 1) + ' (' + avgs[i] + ')</text>';
+    var axes = labels.map(function (lb, i) {
+      var ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+      var x2 = cx + R * Math.cos(ang), y2 = cy + R * Math.sin(ang);
+      var lx = cx + (R + 20) * Math.cos(ang), ly = cy + (R + 15) * Math.sin(ang);
+      return '<line x1="' + cx + '" y1="' + cy + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="#e2e8f0"/>'
+        + '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" dominant-baseline="middle" font-size="10.5" font-weight="700" fill="#334155">' + esc(lb) + '</text>';
     }).join("");
-    var polyPts = avgs.map(function (v, i) { return pt(i, v).map(function (x) { return x.toFixed(1); }).join(","); }).join(" ");
-    return '<svg viewBox="0 0 310 256" style="width:100%;max-width:320px;display:block;margin:0 auto" role="img" aria-label="Biểu đồ radar 8 tiêu chí năng lực">'
+    var polyPts = labels.map(function (_, i) {
+      var ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+      var val = Math.max(0, Math.min(4, Number(means["c" + (i + 1)] || 0)));
+      var r = (R * val) / 4;
+      return (cx + r * Math.cos(ang)).toFixed(1) + "," + (cy + r * Math.sin(ang)).toFixed(1);
+    }).join(" ");
+    return '<svg viewBox="0 0 296 256" style="width:100%;max-width:305px;display:block;margin:0 auto" aria-label="Biểu đồ radar 8 tiêu chí Rubric">'
       + rings + axes
-      + '<polygon points="' + polyPts + '" fill="rgba(37,99,235,0.22)" stroke="#2563eb" stroke-width="2.2"/>'
-      + avgs.map(function (v, i) { var p = pt(i, v); return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3.5" fill="#1d4ed8"/>'; }).join("")
+      + '<polygon points="' + polyPts + '" fill="rgba(69,39,160,0.20)" stroke="#4527a0" stroke-width="2.4"/>'
       + '</svg>';
   }
 
-  function prePostChart(students) {
-    var paired = (students || []).filter(function (s) { return s.pre_score != null || s.post_score != null; });
-    if (!paired.length) return '<p class="muted" style="font-size:13px;margin:8px 0">Chưa có học sinh nào làm bài Pre-test / Post-test.</p>';
-    var preList = paired.filter(function (s) { return s.pre_score != null; }).map(function (s) { return +s.pre_score; });
-    var postList = paired.filter(function (s) { return s.post_score != null; }).map(function (s) { return +s.post_score; });
-    var avgPre = preList.length ? (preList.reduce(function (a, b) { return a + b; }, 0) / preList.length) : 0;
-    var avgPost = postList.length ? (postList.reduce(function (a, b) { return a + b; }, 0) / postList.length) : 0;
-    var row = function (lbl, val, n, col) {
-      return '<div class="gl-bar-row"><span>' + lbl + ' (' + n + ')</span><div class="gl-bar-tr"><i style="width:' + Math.min(100, val * 10) + '%;background:' + col + '"></i></div><b>' + val.toFixed(2) + '</b></div>';
-    };
-    return row("Trước học (Pre)", avgPre, preList.length, "#64748b")
-      + row("Sau học (Post)", avgPost, postList.length, "#059669")
-      + (preList.length && postList.length ? '<p style="font-size:12.5px;color:#0f172a;margin:8px 0 0">Chênh lệch trung bình (Post − Pre): <b style="color:' + (avgPost >= avgPre ? "#059669" : "#dc2626") + '">' + (avgPost - avgPre >= 0 ? "+" : "") + (avgPost - avgPre).toFixed(2) + ' điểm</b></p>' : "");
+  function renderPrePostSvg(st) {
+    var pre = st.mPre != null ? st.mPre : 0;
+    var post = st.mPost != null ? st.mPost : 0;
+    var hPre = Math.round((pre / 10) * 140), hPost = Math.round((post / 10) * 140);
+    return '<svg viewBox="0 0 280 205" style="width:100%;max-width:290px;display:block;margin:0 auto">'
+      + '<line x1="36" y1="168" x2="250" y2="168" stroke="#cbd5e1" stroke-width="1.5"/>'
+      + '<rect x="66" y="' + (168 - hPre) + '" width="54" height="' + hPre + '" rx="7" fill="#94a3b8"/>'
+      + '<text x="93" y="' + (159 - hPre) + '" text-anchor="middle" font-size="12.5" font-weight="800" fill="#334155">' + (st.mPre != null ? fmt(pre, 2) : "—") + '</text>'
+      + '<text x="93" y="186" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">Trước (n=' + st.nPre + ')</text>'
+      + '<rect x="160" y="' + (168 - hPost) + '" width="54" height="' + hPost + '" rx="7" fill="#4527a0"/>'
+      + '<text x="187" y="' + (159 - hPost) + '" text-anchor="middle" font-size="12.5" font-weight="800" fill="#312e81">' + (st.mPost != null ? fmt(post, 2) : "—") + '</text>'
+      + '<text x="187" y="186" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">Sau (n=' + st.nPost + ')</text>'
+      + '</svg>';
   }
 
-  function openRubricModal(item, criteria, onSaved) {
-    var cur = (item.rubric_teacher && (item.rubric_teacher.scores || item.rubric_teacher))
-      || (item.rubric_ai && (item.rubric_ai.scores || item.rubric_ai)) || {};
-    var ov = document.createElement("div");
-    ov.className = "gl-modal-ov";
-    ov.innerHTML = '<div class="gl-modal">'
-      + '<div class="gl-card-h"><h3>Đánh giá &amp; Hiệu chỉnh Rubric · ' + esc(item.anon_code) + ' (' + esc(item.topic_id.toUpperCase()) + ')</h3><button type="button" class="gl-btn sm" data-x>Đóng</button></div>'
-      + '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;font-size:13px;margin-bottom:12px">'
-      + '<div><b>Quan sát:</b> ' + esc(item.observations || "—") + '</div>'
-      + '<div><b>Giả thuyết:</b> ' + esc(item.hypothesis || "—") + '</div>'
-      + '<div><b>Kết luận:</b> ' + esc(item.conclusion || "—") + '</div>'
-      + '<div><b>Lập luận:</b> ' + esc(item.explanation || "—") + '</div>'
-      + '<div><b>Mức AI đã dùng:</b> Mức ' + (item.ai_level_used || 0) + ' · Số lần sửa giả thuyết: ' + (item.revisions || 0) + '</div>'
-      + '</div>'
-      + '<table class="gl-rubric-tbl"><thead><tr><th>Tiêu chí</th><th style="width:120px">Mức (1–4)</th><th>Mô tả hành vi tương ứng</th></tr></thead><tbody>'
-      + criteria.map(function (c, idx) {
-        var v = Number(cur[c.id]) || 2;
-        return '<tr><td><b>TC' + (idx + 1) + '.</b> ' + esc(c.name) + '</td>'
-          + '<td><select class="gl-sel" data-cid="' + c.id + '">' + [1, 2, 3, 4].map(function (lv) {
-            return '<option value="' + lv + '"' + (lv === v ? " selected" : "") + '>Mức ' + lv + '</option>';
-          }).join("") + '</select></td>'
-          + '<td data-desc="' + c.id + '" style="font-size:12px;color:#475569">' + esc(c.levels[v - 1]) + '</td></tr>';
-      }).join("")
+  function openPaperReportPdf(data, st, clsLabel) {
+    var DATA = global.KHGeoLabData;
+    var w = window.open("", "_blank", "width=960,height=1000");
+    if (!w) { alert("Trình duyệt đang chặn cửa sổ bật lên — thầy vui lòng cho phép pop-up để in báo cáo PDF."); return; }
+    var students = data.students || [];
+    var rub = data.rubric_means || {};
+    var topicMap = {};
+    (data.topic_stats || []).forEach(function (t) { topicMap[t.topic_id] = t; });
+
+    var htmlDoc = '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Báo cáo Thực nghiệm AI-GeoLab</title>'
+      + '<style>body{font-family:"Be Vietnam Pro",system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 18px;color:#0f172a;line-height:1.55}h1{font-size:20px;color:#1e1b4b;margin:0 0 4px}h2{font-size:15px;color:#4527a0;border-bottom:1.5px solid #cbd5e1;padding-bottom:4px;margin:18px 0 8px}.meta{font-size:12.5px;color:#475569;margin-bottom:14px}table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:12px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}th{background:#f1f5f9;font-weight:700}.num{text-align:right;font-variant-numeric:tabular-nums}@media print{.noprint{display:none}}</style>'
+      + '</head><body>'
+      + '<div class="noprint" style="text-align:right;margin-bottom:10px"><button onclick="window.print()" style="padding:8px 16px;background:#4527a0;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer">In / Lưu Báo cáo PDF (A4)</button></div>'
+      + '<h1>BÁO CÁO KẾT QUẢ THỰC NGHIỆM SƯ PHẠM — AI-GEOLAB (CHƯƠNG TỨ GIÁC TOÁN 8)</h1>'
+      + '<div class="meta">Phạm vi: <b>' + esc(clsLabel) + '</b> · Cỡ mẫu thực nghiệm: <b>N = ' + st.nTotal + ' học sinh</b> · Ngày xuất báo cáo: ' + new Date().toLocaleString("vi-VN") + '</div>'
+      + '<h2>Bảng 1. Thống kê mô tả và so sánh kết quả Trước – Sau thực nghiệm (Chuẩn APA)</h2>'
+      + '<table><thead><tr><th>Chỉ số nghiên cứu</th><th class="num">Giá trị</th><th>Ghi chú / Diễn giải</th></tr></thead><tbody>'
+      + '<tr><td>Cỡ mẫu học sinh tham gia (N)</td><td class="num">' + st.nTotal + '</td><td>HS đăng nhập thực nghiệm có mã ẩn danh GL-XXXXXX</td></tr>'
+      + '<tr><td>Điểm Pre-test (Mean ± SD)</td><td class="num">' + (st.mPre != null ? fmt(st.mPre) + ' ± ' + fmt(st.sdPre || 0) : '—') + '</td><td>n = ' + st.nPre + (st.minPre != null ? ' (Min ' + st.minPre + ' – Max ' + st.maxPre + ')' : '') + '</td></tr>'
+      + '<tr><td>Điểm Post-test (Mean ± SD)</td><td class="num">' + (st.mPost != null ? fmt(st.mPost) + ' ± ' + fmt(st.sdPost || 0) : '—') + '</td><td>n = ' + st.nPost + (st.minPost != null ? ' (Min ' + st.minPost + ' – Max ' + st.maxPost + ')' : '') + '</td></tr>'
+      + '<tr><td>Độ tăng trung bình Δ (Sau − Trước, ghép cặp)</td><td class="num">' + (st.mDiff != null ? (st.mDiff >= 0 ? '+' : '') + fmt(st.mDiff) + ' ± ' + fmt(st.sdDiff || 0) : '—') + '</td><td>n ghép cặp = ' + st.nPaired + '</td></tr>'
+      + '<tr><td>Kiểm định t ghép cặp / Hiệu lực Cohen\'s d</td><td class="num">' + (st.tStat != null ? 't = ' + fmt(st.tStat) + ' | d = ' + fmt(st.cohenD) : '—') + '</td><td>' + esc(st.effectLabel) + '</td></tr>'
+      + '<tr><td>Hệ số tiến bộ chuẩn hoá Hake &lt;g&gt;</td><td class="num">' + (st.hakeG != null ? fmt(st.hakeG, 3) : '—') + '</td><td>&lt;g&gt; = (Sau − Trước) / (10 − Trước)</td></tr>'
+      + '<tr><td>Mức hỗ trợ giàn giáo AI trung bình (0–5)</td><td class="num">' + fmt(st.mAi) + ' ± ' + fmt(st.sdAi) + '</td><td>Tổng ' + st.totalAiReq + ' lượt hỏi AI · Tỉ lệ độc lập: ' + st.indepRate + '%</td></tr>'
+      + '<tr><td>Mức độ tham gia khám phá (Nhật kí / Giả thuyết / Thao tác)</td><td class="num">' + st.totalJournals + ' / ' + st.totalRev + ' / ' + st.totalEvents + '</td><td>Số nhật kí đã viết / Lần chỉnh sửa giả thuyết / Thao tác hình học</td></tr>'
       + '</tbody></table>'
-      + '<div class="gl-jf" style="margin-top:10px"><label for="glTNote">Nhận xét sư phạm của giáo viên</label><textarea id="glTNote" rows="2" placeholder="Ghi nhận điểm mạnh, sai lầm cần khắc phục…">' + esc(item.teacher_note || "") + '</textarea></div>'
-      + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button type="button" class="gl-btn" data-x>Huỷ</button><button type="button" class="gl-btn pr" data-save>Lưu đánh giá chính thức</button></div>'
-      + '</div>';
-    document.body.appendChild(ov);
-    ov.querySelectorAll("[data-x]").forEach(function (b) { b.onclick = function () { ov.remove(); }; });
-    ov.querySelectorAll("select[data-cid]").forEach(function (sel) {
-      sel.onchange = function () {
-        var c = criteria.find(function (x) { return x.id === sel.dataset.cid; });
-        var td = ov.querySelector('[data-desc="' + sel.dataset.cid + '"]');
-        if (c && td) td.textContent = c.levels[Number(sel.value) - 1] || "";
-      };
-    });
-    ov.querySelector("[data-save]").onclick = async function () {
-      var btn = this;
-      btn.disabled = true;
-      var scores = {};
-      ov.querySelectorAll("select[data-cid]").forEach(function (sel) { scores[sel.dataset.cid] = Number(sel.value); });
-      var note = ov.querySelector("#glTNote").value.trim();
-      try {
-        await teacherRpc("t_geolab_grade_rubric", {
-          p_student_id: item.student_id,
-          p_topic_id: item.topic_id,
-          p_rubric_teacher: { scores: scores },
-          p_teacher_note: note,
-        });
-        ov.remove();
-        if (onSaved) onSaved();
-      } catch (e) {
-        alert("Lỗi khi lưu Rubric: " + e.message);
-        btn.disabled = false;
-      }
-    };
+      + '<h2>Bảng 2. Điểm trung bình 8 tiêu chí Rubric năng lực khám phá (thang 1–4, n = ' + (rub.n || 0) + ' lượt đánh giá)</h2>'
+      + '<table><thead><tr><th>Mã</th><th>Tiêu chí năng lực</th><th class="num">Điểm TB (1–4)</th></tr></thead><tbody>'
+      + DATA.RUBRIC.map(function (c, i) {
+        return '<tr><td>TC' + (i + 1) + '</td><td>' + esc(c.name) + '</td><td class="num"><b>' + fmt(rub["c" + (i + 1)] || 0, 2) + '</b></td></tr>';
+      }).join("") + '</tbody></table>'
+      + '<h2>Bảng 3. Mức độ hoàn thành và mức hỗ trợ AI theo 9 chủ đề chương Tứ giác</h2>'
+      + '<table><thead><tr><th>Bài</th><th>Chủ đề</th><th class="num">HS tham gia</th><th class="num">Hoàn thành 8/8</th><th class="num">Bước TB</th><th class="num">Mức AI TB</th></tr></thead><tbody>'
+      + DATA.TOPICS.map(function (t) {
+        var ts = topicMap[t.id] || { participants: 0, completed: 0, avg_steps: 0, avg_ai: 0 };
+        return '<tr><td>Bài ' + t.order + '</td><td>' + esc(t.title) + '</td><td class="num">' + ts.participants + '</td><td class="num">' + ts.completed + '</td><td class="num">' + ts.avg_steps + '/8</td><td class="num">M' + ts.avg_ai + '</td></tr>';
+      }).join("") + '</tbody></table>'
+      + '<h2>Bảng 4. Danh sách học sinh ẩn danh phục vụ phụ lục nghiên cứu (N = ' + students.length + ')</h2>'
+      + '<table><thead><tr><th>Mã ẩn danh</th><th>Lớp</th><th class="num">Bài xong</th><th class="num">Pre</th><th class="num">Post</th><th class="num">Δ</th><th class="num">AI TB</th><th class="num">Rubric TB</th></tr></thead><tbody>'
+      + students.map(function (s) {
+        return '<tr><td><b>' + esc(s.anon_code) + '</b></td><td>' + esc(s.class_name) + '</td><td class="num">' + s.topics_done + '/9</td><td class="num">' + (s.pre_score != null ? s.pre_score : '—') + '</td><td class="num">' + (s.post_score != null ? s.post_score : '—') + '</td><td class="num">' + (s.gain != null ? (s.gain >= 0 ? '+' : '') + s.gain : '—') + '</td><td class="num">M' + s.avg_ai_level + '</td><td class="num">' + (s.rubric_avg != null ? s.rubric_avg : '—') + '</td></tr>';
+      }).join("") + '</tbody></table>'
+      + '</body></html>';
+    w.document.open(); w.document.write(htmlDoc); w.document.close();
   }
 
-  async function renderAnalytics(host) {
-    var dataLib = global.KHGeoLabData;
-    var tok = getTeacherToken();
-    if (!tok) {
-      host.innerHTML = '<div class="gl-card" style="max-width:680px;margin:18px auto;text-align:center;padding:28px">'
-        + '<h2 style="margin:0 0 8px;color:#1e293b">Khu vực Quản trị &amp; Phân tích Nghiên cứu (Dành cho Giáo viên)</h2>'
-        + '<p style="color:#475569;font-size:14px;margin:0 0 16px">Để bảo mật dữ liệu học sinh và mã nghiên cứu ẩn danh, bảng phân tích chỉ mở sau khi thầy cô đăng nhập bằng tài khoản Giáo viên Kiến Học Toán.</p>'
-        + '<a class="gl-btn pr" href="/giaovien.html" style="text-decoration:none;display:inline-block">Đăng nhập tài khoản Giáo viên ↗</a>'
-        + '</div>';
-      return;
-    }
-
+  async function renderTeacherDashboard(container) {
+    var DATA = global.KHGeoLabData;
     var selectedClass = "";
-    var consentedOnly = false;
+    var searchQ = "";
+    var maskNames = false; // Mặc định hiện tên thật để thầy quản lí lớp; 1 chạm bật ẩn danh GL-XXXXXX khi chụp đưa bài báo!
+    var lastData = null;
 
-    async function load() {
-      host.innerHTML = '<div class="gl-card"><p style="margin:0;color:#64748b">Đang tải dữ liệu thực tế từ Supabase…</p></div>';
-      var d;
+    async function loadAndDraw() {
+      container.innerHTML = '<div class="gl-card" style="text-align:center;padding:34px;color:#475569"><b>Đang tổng hợp dữ liệu nghiên cứu thực tế từ Supabase…</b></div>';
       try {
-        d = await teacherRpc("t_geolab_analytics", { p_class_id: selectedClass ? Number(selectedClass) : null });
-      } catch (e) {
-        host.innerHTML = '<div class="gl-card"><p style="color:#dc2626;margin:0">' + esc(e.message) + '</p></div>';
-        return;
+        var data = await api("teacher_analytics", { className: selectedClass || null });
+        lastData = data;
+        draw(data);
+      } catch (err) {
+        container.innerHTML = '<div class="gl-card" style="border-color:#fecaca;background:#fef2f2;color:#991b1b"><b>Không tải được dữ liệu:</b> ' + esc(err.message) + '</div>';
       }
+    }
 
-      var students = d.students || [];
-      var topics = dataLib.TOPICS;
-      var tMap = {};
-      (d.topic_stats || []).forEach(function (x) { tMap[x.topic_id] = x; });
-      var totalStu = students.length;
-      var consentedN = students.filter(function (s) { return s.consented; }).length;
-      var totalAi = students.reduce(function (a, s) { return a + (s.ai_requests || 0); }, 0);
-      var avgAiLvl = totalStu ? (students.reduce(function (a, s) { return a + Number(s.avg_ai_level || 0); }, 0) / totalStu).toFixed(2) : "0";
-      var avgInd = totalStu ? (students.reduce(function (a, s) { return a + Number(s.independent_rate || 0); }, 0) / totalStu).toFixed(1) : "0";
+    function draw(data) {
+      var students = data.students || [];
+      var filtered = students.filter(function (s) {
+        if (!searchQ) return true;
+        var q = searchQ.toLowerCase();
+        return String(s.full_name || "").toLowerCase().includes(q)
+          || String(s.anon_code || "").toLowerCase().includes(q)
+          || String(s.class_name || "").toLowerCase().includes(q);
+      });
+      var st = calcResearchStats(students, data.paired_scores || []);
+      var rub = data.rubric_means || {};
+      var topicMap = {};
+      (data.topic_stats || []).forEach(function (t) { topicMap[t.topic_id] = t; });
+      var aiDist = data.ai_level_dist || {};
+      var vhDist = data.van_hiele_dist || {};
+      var maxAiCnt = Math.max(1, Number(aiDist[1] || 0), Number(aiDist[2] || 0), Number(aiDist[3] || 0), Number(aiDist[4] || 0), Number(aiDist[5] || 0));
+      var maxVhCnt = Math.max(1, Number(vhDist[1] || 0), Number(vhDist[2] || 0), Number(vhDist[3] || 0));
 
-      // Van Hiele distribution
-      var vhCnt = { 1: 0, 2: 0, 3: 0 };
-      students.forEach(function (s) { var v = Math.min(3, Math.max(1, s.van_hiele || 1)); vhCnt[v]++; });
-      var aiDistMap = {};
-      (d.ai_level_dist || []).forEach(function (x) { aiDistMap[x.level] = x.n; });
-      var maxAiDist = Math.max(1, ...(Object.values(aiDistMap).concat([1])));
+      var classOpts = '<option value="">Tất cả lớp (' + (data.classes || []).length + ' lớp)</option>'
+        + (data.classes || []).map(function (c) {
+          return '<option value="' + esc(c) + '"' + (c === selectedClass ? " selected" : "") + '>' + esc(c) + '</option>';
+        }).join("");
 
-      host.innerHTML = '<div class="gl-card" style="margin-bottom:14px">'
-        + '<div class="gl-card-h" style="flex-wrap:wrap">'
-        + '<h2>Dashboard Phân tích &amp; Nghiên cứu Khoa học (AI-GeoLab)</h2>'
-        + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
-        + '<select class="gl-sel" id="glAnCls"><option value="">Tất cả lớp (' + (d.classes || []).length + ')</option>'
-        + (d.classes || []).map(function (c) { return '<option value="' + c.id + '"' + (String(c.id) === String(selectedClass) ? " selected" : "") + '>' + esc(c.name) + '</option>'; }).join("")
-        + '</select>'
-        + '<label style="font-size:12.5px;display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="glExpCons"' + (consentedOnly ? " checked" : "") + '>Chỉ xuất HS đã đồng ý NC</label>'
-        + '<button type="button" class="gl-btn sm" data-exp="summary">Xuất CSV Tiến độ</button>'
-        + '<button type="button" class="gl-btn sm" data-exp="journals">Xuất CSV Nhật kí</button>'
-        + '<button type="button" class="gl-btn sm" data-exp="rubrics">Xuất CSV Rubric</button>'
-        + '<button type="button" class="gl-btn sm" data-exp="ai_logs">Xuất CSV Hỗ trợ AI</button>'
-        + '<button type="button" class="gl-btn sm" data-exp="events">Xuất CSV Tương tác</button>'
-        + '</div></div>'
-        + '<p style="margin:0;font-size:12.5px;color:#64748b">Mọi chỉ số hiển thị từ dữ liệu thực tế trên Supabase với mã ẩn danh <code>GL-XXXXXX</code>; không suy luận năng lực chỉ từ thời gian hay số lần bấm chuột.</p>'
+      container.innerHTML = ''
+        // Thanh công cụ quản lí & viết bài báo
+        + '<div class="gl-card" style="margin-bottom:14px">'
+        + '<div class="gl-lab-bar" style="margin-bottom:0">'
+        + '<div class="gl-lab-bar-l">'
+        + '<select class="gl-sel" id="glClsFilter" aria-label="Lọc theo lớp">' + classOpts + '</select>'
+        + '<input type="search" id="glStuSearch" value="' + esc(searchQ) + '" placeholder="Tìm theo tên hoặc mã GL-…" style="border:1.5px solid #cbd5e1;border-radius:9px;padding:6px 10px;font:inherit;font-size:13px;min-width:200px">'
+        + '<button type="button" class="gl-btn sm' + (maskNames ? " pr" : "") + '" id="glToggleAnon">' + (maskNames ? "Đang ẩn tên (Chế độ bài báo)" : "Ẩn tên HS thành GL-XXXXXX") + '</button>'
         + '</div>'
+        + '<div class="gl-lab-bar-r">'
+        + '<button type="button" class="gl-btn sm soft-pr" id="glCopyApa">Sao chép Bảng APA (Word)</button>'
+        + '<button type="button" class="gl-btn sm pr" id="glPdfReport">Xuất Báo cáo PDF (A4)</button>'
+        + '<button type="button" class="gl-btn sm" id="glRefreshAn">Làm mới</button>'
+        + '</div></div></div>'
+
+        // 5 KPI trọng tâm viết bài báo
         + '<div class="gl-an-kpis">'
-        + '<div class="gl-kpi"><b>' + totalStu + '</b><span>Học sinh tham gia AI-GeoLab</span></div>'
-        + '<div class="gl-kpi"><b>' + consentedN + '/' + totalStu + '</b><span>Đã đồng ý tham gia nghiên cứu</span></div>'
-        + '<div class="gl-kpi"><b>' + totalAi + '</b><span>Tổng lượt yêu cầu gợi ý AI</span></div>'
-        + '<div class="gl-kpi"><b>' + avgAiLvl + ' / 5</b><span>Mức hỗ trợ AI trung bình</span></div>'
-        + '<div class="gl-kpi"><b>' + avgInd + '%</b><span>Tỉ lệ hoàn thành độc lập</span></div>'
+        + '<div class="gl-kpi"><b>' + st.nTotal + '</b><span>Học sinh tham gia (N)</span></div>'
+        + '<div class="gl-kpi"><b>' + (st.mPre != null ? fmt(st.mPre) : "—") + '</b><span>Pre-test TB (SD=' + (st.sdPre != null ? fmt(st.sdPre) : "—") + ')</span></div>'
+        + '<div class="gl-kpi"><b>' + (st.mPost != null ? fmt(st.mPost) : "—") + '</b><span>Post-test TB (SD=' + (st.sdPost != null ? fmt(st.sdPost) : "—") + ')</span></div>'
+        + '<div class="gl-kpi"><b>' + (st.mDiff != null ? (st.mDiff >= 0 ? "+" : "") + fmt(st.mDiff) : "—") + '</b><span>Độ tăng Δ · Cohen\'s d = ' + (st.cohenD != null ? fmt(st.cohenD) : "—") + '</span></div>'
+        + '<div class="gl-kpi"><b>M' + fmt(st.mAi, 2) + '</b><span>Mức AI TB · Độc lập ' + st.indepRate + '%</span></div>'
         + '</div>'
-        + '<div class="gl-charts">'
-        + '<div class="gl-chart-box"><h3>1. Biểu đồ Radar 8 tiêu chí năng lực</h3>' + radarSvg(d.rubrics, dataLib.RUBRIC) + '</div>'
-        + '<div class="gl-chart-box"><h3>2. So sánh Trước – Sau học tập (Pre / Post)</h3>' + prePostChart(students)
-        + '<h3 style="margin-top:16px">3. Phân bố mức tư duy Van Hiele</h3>'
-        + [1, 2, 3].map(function (lv) {
-          var w = totalStu ? Math.round((vhCnt[lv] * 100) / totalStu) : 0;
-          return '<div class="gl-bar-row"><span>Mức ' + lv + '</span><div class="gl-bar-tr"><i style="width:' + w + '%;background:' + dataLib.VAN_HIELE[lv].color + '"></i></div><b>' + vhCnt[lv] + ' HS</b></div>';
-        }).join("") + '</div>'
-        + '<div class="gl-chart-box"><h3>4. Heatmap mức độ khó khăn theo 9 chủ đề</h3><div class="gl-hm-grid">'
-        + topics.map(function (t) {
-          var st = tMap[t.id] || { started: 0, completed: 0, avg_ai_level: 0 };
-          var lvl = Number(st.avg_ai_level || 0);
-          var bg = !st.started ? "#f8fafc" : (lvl >= 3.5 ? "#fee2e2" : (lvl >= 2 ? "#fef3c7" : "#dcfce7"));
-          return '<div class="gl-hm-cell" style="background:' + bg + '"><b>' + t.order + '. ' + esc(t.title) + '</b><div style="color:#475569;margin-top:3px">HT: ' + st.completed + '/' + st.started + ' · AI: ' + lvl.toFixed(1) + '</div></div>';
-        }).join("") + '</div></div>'
-        + '<div class="gl-chart-box"><h3>5. Thống kê mức hỗ trợ giàn giáo AI (1–5)</h3>'
-        + [1, 2, 3, 4, 5].map(function (lv) {
-          var n = aiDistMap[lv] || 0;
-          return '<div class="gl-bar-row"><span>Mức ' + lv + '</span><div class="gl-bar-tr"><i style="width:' + Math.round((n * 100) / maxAiDist) + '%"></i></div><b>' + n + '</b></div>';
-        }).join("")
-        + '<h3 style="margin-top:14px">6. Sai lầm hình học thường gặp</h3>'
-        + ((d.misconceptions && d.misconceptions.length)
-          ? '<ul style="margin:0;padding-left:18px;font-size:12.5px;color:#334155">' + d.misconceptions.map(function (m) { return '<li>' + esc(m.name) + ' (<b>' + m.n + '</b> lượt)</li>'; }).join("") + '</ul>'
-          : '<p class="muted" style="font-size:12.5px;margin:0">Chưa ghi nhận sai lầm điển hình nào.</p>')
-        + '</div></div>'
-        + '<div class="gl-card" style="margin-bottom:14px"><div class="gl-card-h"><h3>Danh sách học sinh theo mã nghiên cứu ẩn danh (' + totalStu + ')</h3></div>'
-        + (totalStu ? '<div style="overflow:auto"><table class="gl-tbl"><thead><tr><th>Mã NC</th><th>Lớp</th><th>Đồng ý NC</th><th>Chủ đề HT</th><th>Van Hiele</th><th>Pre → Post</th><th>Lượt AI</th><th>Mức AI TB</th><th>Độc lập</th></tr></thead><tbody>'
-          + students.map(function (s) {
-            return '<tr><td><b>' + esc(s.anon_code) + '</b></td><td>' + esc(s.class_name) + '</td><td>' + (s.consented ? '<span class="gl-pill ok">Đã đồng ý</span>' : '<span class="gl-pill warn">Chưa</span>') + '</td>'
-              + '<td>' + s.topics_done + ' / 9</td><td>Mức ' + s.van_hiele + '</td>'
-              + '<td>' + (s.pre_score != null ? s.pre_score : "—") + ' → ' + (s.post_score != null ? s.post_score : "—") + '</td>'
-              + '<td>' + s.ai_requests + '</td><td>' + s.avg_ai_level + '</td><td>' + s.independent_rate + '%</td></tr>';
-          }).join("") + '</tbody></table></div>'
-          : '<p class="muted" style="font-size:13.5px;margin:0">Chưa có học sinh nào thực hiện nhiệm vụ trên AI-GeoLab. Khi học sinh đăng nhập và khám phá, dữ liệu thực tế sẽ xuất hiện ngay tại đây.</p>')
-        + '</div>'
-        + '<div class="gl-card"><div class="gl-card-h"><h3>Nhật kí khám phá &amp; Hiệu chỉnh Rubric (' + (d.journals || []).length + ')</h3></div>'
-        + ((d.journals && d.journals.length) ? '<div style="overflow:auto"><table class="gl-tbl"><thead><tr><th>Mã NC</th><th>Chủ đề</th><th>Giả thuyết &amp; Kết luận</th><th>Mức AI</th><th>Trạng thái Rubric</th><th>Thao tác</th></tr></thead><tbody>'
-          + d.journals.map(function (j, idx) {
-            var verified = !!j.rubric_teacher;
-            return '<tr><td><b>' + esc(j.anon_code) + '</b><div style="font-size:11px;color:#64748b">' + esc(j.class_name) + '</div></td>'
-              + '<td>' + esc(j.topic_id.toUpperCase()) + '</td>'
-              + '<td><div style="font-size:12.5px"><b>GT:</b> ' + esc((j.hypothesis || "—").slice(0, 95)) + '</div><div style="font-size:12px;color:#475569"><b>KL:</b> ' + esc((j.conclusion || "—").slice(0, 95)) + '</div></td>'
-              + '<td>Mức ' + (j.ai_level_used || 0) + '</td>'
-              + '<td>' + (verified ? '<span class="gl-pill ok">GV đã xác nhận</span>' : (j.rubric_ai ? '<span class="gl-pill warn">AI sơ bộ</span>' : '<span class="gl-pill">Chưa chấm</span>')) + '</td>'
-              + '<td><button type="button" class="gl-btn sm pr" data-grade="' + idx + '">Chấm / Sửa Rubric</button></td></tr>';
-          }).join("") + '</tbody></table></div>'
-          : '<p class="muted" style="font-size:13.5px;margin:0">Chưa có Nhật kí khám phá nào từ học sinh.</p>')
-        + '</div>';
 
-      host.querySelector("#glAnCls").onchange = function () { selectedClass = this.value; load(); };
-      host.querySelector("#glExpCons").onchange = function () { consentedOnly = this.checked; };
-      host.querySelectorAll("[data-exp]").forEach(function (btn) {
-        btn.onclick = async function () {
-          var ds = btn.dataset.exp;
-          btn.disabled = true;
+        // Bảng 1 APA chuẩn bài báo
+        + '<div class="gl-card" style="margin-bottom:14px">'
+        + '<div class="gl-card-h"><h3>Bảng thống kê chuẩn bài báo khoa học (APA / SPSS)</h3><span class="gl-pill">' + esc(st.effectLabel) + '</span></div>'
+        + '<div style="overflow:auto"><table class="gl-tbl"><thead><tr><th>Chỉ số phân tích</th><th>Kết quả định lượng</th><th>Diễn giải phục vụ báo cáo</th></tr></thead><tbody>'
+        + '<tr><td><b>Pre-test vs Post-test</b></td><td>Trước: <b>' + (st.mPre != null ? fmt(st.mPre) + ' ± ' + fmt(st.sdPre || 0) : '—') + '</b> (n=' + st.nPre + ') → Sau: <b>' + (st.mPost != null ? fmt(st.mPost) + ' ± ' + fmt(st.sdPost || 0) : '—') + '</b> (n=' + st.nPost + ')</td><td>Chênh lệch ghép cặp (n=' + st.nPaired + '): <b>Δ = ' + (st.mDiff != null ? (st.mDiff >= 0 ? '+' : '') + fmt(st.mDiff) : '—') + '</b></td></tr>'
+        + '<tr><td><b>Kiểm định t &amp; Mức ảnh hưởng</b></td><td><b>t = ' + (st.tStat != null ? fmt(st.tStat) : '—') + '</b> · <b>Cohen\'s d = ' + (st.cohenD != null ? fmt(st.cohenD) : '—') + '</b> · <b>Hake &lt;g&gt; = ' + (st.hakeG != null ? fmt(st.hakeG, 3) : '—') + '</b></td><td>' + esc(st.effectLabel) + '</td></tr>'
+        + '<tr><td><b>Mức độ tự chủ &amp; Giàn giáo AI</b></td><td>Mức AI TB: <b>' + fmt(st.mAi) + ' ± ' + fmt(st.sdAi) + '</b> (thang 0–5) · Tổng <b>' + st.totalAiReq + '</b> lượt hỏi</td><td>Hoàn thành <b>' + st.totalDone + '</b> bài, trong đó <b>' + st.totalIndep + '</b> bài độc lập (' + st.indepRate + '%)</td></tr>'
+        + '<tr><td><b>Bằng chứng khám phá thực nghiệm</b></td><td><b>' + st.totalJournals + '</b> Nhật kí · <b>' + st.totalRev + '</b> lần sửa giả thuyết · <b>' + st.totalEvents + '</b> thao tác hình học</td><td>Dữ liệu có dấu thời gian thực, không suy luận năng lực chỉ từ số lần nhấp</td></tr>'
+        + '</tbody></table></div></div>'
+
+        // 6 Biểu đồ trực quan
+        + '<div class="gl-charts">'
+        + '<div class="gl-chart-box"><h3>1. Biểu đồ Radar 8 tiêu chí Rubric (n=' + (rub.n || 0) + ')</h3>' + renderRadarSvg(rub, ["TC1", "TC2", "TC3", "TC4", "TC5", "TC6", "TC7", "TC8"]) + '</div>'
+        + '<div class="gl-chart-box"><h3>2. So sánh điểm Trước – Sau học tập</h3>' + renderPrePostSvg(st) + '</div>'
+        + '<div class="gl-chart-box"><h3>3. Phân bố mức tư duy Van Hiele</h3>'
+        + [1, 2, 3].map(function (lv) {
+          var c = Number(vhDist[lv] || 0);
+          var pct = Math.round((c * 100) / maxVhCnt);
+          return '<div class="gl-bar-row"><span>' + esc(DATA.VAN_HIELE[lv].short) + '</span><div class="gl-bar-tr"><i style="width:' + pct + '%;background:' + DATA.VAN_HIELE[lv].color + '"></i></div><b>' + c + ' HS</b></div>';
+        }).join("") + '</div>'
+        + '<div class="gl-chart-box"><h3>4. Heatmap 9 chủ đề Tứ giác (Độ khó &amp; AI)</h3><div class="gl-hm-grid">'
+        + DATA.TOPICS.map(function (t) {
+          var ts = topicMap[t.id] || { participants: 0, completed: 0, avg_ai: 0 };
+          var bg = ts.avg_ai >= 3.2 ? "#fee2e2" : (ts.avg_ai >= 2 ? "#fef3c7" : (ts.participants ? "#ecfdf5" : "#f8fafc"));
+          return '<div class="gl-hm-cell" style="background:' + bg + '"><b>Bài ' + t.order + '. ' + esc(t.title) + '</b><div style="color:#475569;margin-top:3px">Xong: ' + ts.completed + '/' + ts.participants + ' · AI: M' + ts.avg_ai + '</div></div>';
+        }).join("") + '</div></div>'
+        + '<div class="gl-chart-box"><h3>5. Phân bố mức giàn giáo AI Vygotsky</h3>'
+        + [1, 2, 3, 4, 5].map(function (lv) {
+          var c = Number(aiDist[lv] || 0);
+          var pct = Math.round((c * 100) / maxAiCnt);
+          return '<div class="gl-bar-row"><span>Mức ' + lv + '</span><div class="gl-bar-tr"><i style="width:' + pct + '%"></i></div><b>' + c + ' lượt</b></div>';
+        }).join("") + '</div>'
+        + '<div class="gl-chart-box"><h3>6. Sai lầm hình học điển hình phát hiện</h3>'
+        + ((data.misconceptions || []).length
+          ? '<ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.6">' + data.misconceptions.map(function (m) { return '<li><b>' + esc(m.label) + ':</b> ' + m.count + ' lượt</li>'; }).join("") + '</ul>'
+          : '<p style="font-size:13px;color:#64748b;margin:0">Chưa ghi nhận sai lầm điển hình nào từ học sinh.</p>')
+        + '</div></div>'
+
+        // Bảng quản lí học sinh chi tiết
+        + '<div class="gl-card" style="margin-bottom:14px">'
+        + '<div class="gl-card-h"><h3>Danh sách học sinh tham gia (' + filtered.length + '/' + students.length + ' HS)</h3>'
+        + '<span style="font-size:12.5px;color:#64748b">Bấm <b>Xem bài &amp; Chấm</b> để đọc Nhật kí, ảnh hình học và xác nhận điểm Rubric</span></div>'
+        + (filtered.length
+          ? '<div style="overflow:auto"><table class="gl-tbl"><thead><tr><th>Mã NC</th><th>Họ tên học sinh</th><th>Lớp</th><th>Tiến độ</th><th>Pre → Post (Δ)</th><th>AI TB</th><th>Nhật kí</th><th>Rubric TB</th><th>Thao tác</th></tr></thead><tbody>'
+            + filtered.map(function (s) {
+              var displayName = maskNames ? ("<i>(Đã ẩn danh)</i>") : ('<b>' + esc(s.full_name) + '</b>');
+              var gainBadge = s.gain != null ? (' <span class="gl-pill ' + (s.gain >= 0 ? "ok" : "warn") + '">' + (s.gain >= 0 ? "+" : "") + s.gain + '</span>') : "";
+              return '<tr>'
+                + '<td><code>' + esc(s.anon_code) + '</code></td>'
+                + '<td>' + displayName + '</td>'
+                + '<td>' + esc(s.class_name) + '</td>'
+                + '<td><b>' + s.topics_done + '/9</b> bài <span style="color:#64748b">(' + s.steps_done + ' bước)</span></td>'
+                + '<td>' + (s.pre_score != null ? s.pre_score : "—") + ' → ' + (s.post_score != null ? s.post_score : "—") + gainBadge + '</td>'
+                + '<td>M' + s.avg_ai_level + ' <span style="color:#64748b">(' + s.ai_requests + ')</span></td>'
+                + '<td>' + s.journal_count + ' bài</td>'
+                + '<td>' + (s.rubric_avg != null ? ('<b>' + s.rubric_avg + '/4</b> ' + (s.teacher_graded ? '<span class="gl-pill ok">GV ✓</span>' : '<span class="gl-pill soft">AI</span>')) : "—") + '</td>'
+                + '<td style="white-space:nowrap">'
+                + '<button type="button" class="gl-btn sm soft-pr" data-openstu="' + esc(s.student_id) + '">Xem bài &amp; Chấm</button> '
+                + '<button type="button" class="gl-btn sm ghost" data-delstu="' + esc(s.student_id) + '" data-stuname="' + esc(s.full_name) + '" title="Xoá bản ghi thử nghiệm này">Xoá</button>'
+                + '</td></tr>';
+            }).join("") + '</tbody></table></div>'
+          : '<div style="padding:24px;text-align:center;color:#64748b;font-size:14px">Chưa có học sinh nào tham gia thực nghiệm. Khi học sinh vào <b>/ai-geolab</b>, chọn mục <b>Học sinh</b>, nhập tên và khoá <code>123456</code> rồi thao tác, kết quả sẽ lập tức hiện tại đây!</div>')
+        + '</div>'
+
+        // Xuất dữ liệu nghiên cứu (5 CSV chuẩn SPSS/Excel)
+        + '<div class="gl-card">'
+        + '<div class="gl-card-h"><h3>Xuất dữ liệu nghiên cứu (CSV ẩn danh GL-XXXXXX · UTF-8 mở thẳng Excel / SPSS / R)</h3></div>'
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap">'
+        + '<button type="button" class="gl-btn sm pr" data-exp="summary">1. Tổng hợp HS (SPSS/Excel)</button>'
+        + '<button type="button" class="gl-btn sm soft-pr" data-exp="journals">2. Nhật kí &amp; Giả thuyết</button>'
+        + '<button type="button" class="gl-btn sm soft-pr" data-exp="rubrics">3. Điểm Rubric 8 tiêu chí</button>'
+        + '<button type="button" class="gl-btn sm" data-exp="ai_logs">4. Nhật kí hội thoại AI</button>'
+        + '<button type="button" class="gl-btn sm" data-exp="events">5. Nhật kí thao tác hình học</button>'
+        + '</div></div>';
+
+      // Wire events
+      container.querySelector("#glClsFilter").onchange = function (e) { selectedClass = e.target.value; loadAndDraw(); };
+      container.querySelector("#glStuSearch").oninput = function (e) { searchQ = e.target.value; draw(lastData); };
+      container.querySelector("#glToggleAnon").onclick = function () { maskNames = !maskNames; draw(lastData); };
+      container.querySelector("#glRefreshAn").onclick = loadAndDraw;
+      container.querySelector("#glPdfReport").onclick = function () { openPaperReportPdf(lastData, st, selectedClass || "Tất cả các lớp thực nghiệm"); };
+
+      container.querySelector("#glCopyApa").onclick = function () {
+        var btn = this;
+        var tsv = [
+          "Chỉ số nghiên cứu\tGiá trị\tGhi chú",
+          "Cỡ mẫu (N)\t" + st.nTotal + "\tHọc sinh tham gia AI-GeoLab",
+          "Điểm Pre-test (Mean ± SD)\t" + (st.mPre != null ? fmt(st.mPre) + " ± " + fmt(st.sdPre || 0) : "—") + "\tn=" + st.nPre,
+          "Điểm Post-test (Mean ± SD)\t" + (st.mPost != null ? fmt(st.mPost) + " ± " + fmt(st.sdPost || 0) : "—") + "\tn=" + st.nPost,
+          "Độ tăng Δ (ghép cặp)\t" + (st.mDiff != null ? fmt(st.mDiff) + " ± " + fmt(st.sdDiff || 0) : "—") + "\tn=" + st.nPaired,
+          "Kiểm định t ghép cặp\t" + (st.tStat != null ? fmt(st.tStat) : "—") + "\t",
+          "Cohen's d\t" + (st.cohenD != null ? fmt(st.cohenD) : "—") + "\t" + st.effectLabel,
+          "Hake <g>\t" + (st.hakeG != null ? fmt(st.hakeG, 3) : "—") + "\t",
+          "Mức hỗ trợ AI TB (0-5)\t" + fmt(st.mAi) + " ± " + fmt(st.sdAi) + "\tĐộc lập: " + st.indepRate + "%",
+        ].join("\n");
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(tsv).then(function () {
+            btn.textContent = "✓ Đã chép bảng (dán vào Word/Excel)";
+            setTimeout(function () { btn.textContent = "Sao chép Bảng APA (Word)"; }, 2200);
+          });
+        } else {
+          prompt("Sao chép bảng thống kê bên dưới:", tsv);
+        }
+      };
+
+      container.querySelectorAll("[data-exp]").forEach(function (b) {
+        b.onclick = async function () {
+          var ds = b.dataset.exp;
+          var old = b.textContent;
+          b.disabled = true; b.textContent = "Đang xuất…";
           try {
-            var rows = await teacherRpc("t_geolab_export", {
-              p_dataset: ds,
-              p_class_id: selectedClass ? Number(selectedClass) : null,
-              p_consented_only: consentedOnly,
-            });
-            downloadCsv("ai-geolab-" + ds + "-" + new Date().toISOString().slice(0, 10) + ".csv", rows);
+            var res = await api("teacher_export", { dataset: ds, className: selectedClass || null });
+            downloadCsv("ai-geolab-" + ds + "-" + new Date().toISOString().slice(0, 10) + ".csv", res.rows || []);
           } catch (ex) { alert("Lỗi xuất CSV: " + ex.message); }
-          btn.disabled = false;
+          b.disabled = false; b.textContent = old;
         };
       });
-      host.querySelectorAll("[data-grade]").forEach(function (btn) {
-        btn.onclick = function () {
-          var item = d.journals[Number(btn.dataset.grade)];
-          if (item) openRubricModal(item, dataLib.RUBRIC, load);
+
+      container.querySelectorAll("[data-delstu]").forEach(function (b) {
+        b.onclick = async function () {
+          if (!confirm("Thầy có chắc muốn xoá toàn bộ dữ liệu thực nghiệm của học sinh \"" + b.dataset.stuname + "\"? (Hữu ích để xoá bản ghi thử nghiệm trước khi thu thập số liệu thật.)")) return;
+          try {
+            await api("teacher_delete_participant", { studentId: b.dataset.delstu });
+            loadAndDraw();
+          } catch (ex) { alert("Lỗi xoá: " + ex.message); }
         };
+      });
+
+      container.querySelectorAll("[data-openstu]").forEach(function (b) {
+        b.onclick = function () { openStudentModal(b.dataset.openstu); };
       });
     }
 
-    await load();
+    async function openStudentModal(studentId) {
+      var ov = document.createElement("div");
+      ov.className = "gl-modal-ov";
+      ov.innerHTML = '<div class="gl-modal"><p style="text-align:center;color:#475569">Đang tải hồ sơ chi tiết học sinh…</p></div>';
+      document.body.appendChild(ov);
+      ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
+
+      try {
+        var detail = await api("teacher_student_detail", { studentId: studentId });
+        var p = detail.participant;
+        var jByTopic = {};
+        (detail.journals || []).forEach(function (j) { jByTopic[j.topic_id] = j; });
+        var rubByTopic = {};
+        (detail.assessments || []).forEach(function (a) { if (a.kind === "rubric") rubByTopic[a.topic_id] = a; });
+        var progByTopic = {};
+        (detail.progress || []).forEach(function (pr) { progByTopic[pr.topic_id] = pr; });
+
+        var firstTopic = (detail.journals && detail.journals.length) ? detail.journals[0].topic_id
+          : ((detail.progress && detail.progress.length) ? detail.progress[0].topic_id : "t4");
+        var selTopic = firstTopic;
+
+        function drawModal() {
+          var j = jByTopic[selTopic] || null;
+          var rRec = rubByTopic[selTopic] || null;
+          var pr = progByTopic[selTopic] || null;
+          var scores = (rRec && rRec.rubric_teacher) || (rRec && rRec.rubric_ai && rRec.rubric_ai.scores) || {};
+          var topicLogs = (detail.ai_logs || []).filter(function (l) { return l.topic_id === selTopic; });
+
+          var tOpts = DATA.TOPICS.map(function (t) {
+            var hasJ = !!jByTopic[t.id], hasR = !!(rubByTopic[t.id] && rubByTopic[t.id].rubric_teacher);
+            return '<option value="' + t.id + '"' + (t.id === selTopic ? " selected" : "") + '>Bài ' + t.order + ': ' + esc(t.title) + (hasJ ? " [Có Nhật kí]" : "") + (hasR ? " [GV đã chấm]" : "") + '</option>';
+          }).join("");
+
+          ov.innerHTML = '<div class="gl-modal">'
+            + '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">'
+            + '<div><h3 style="margin:0;font-size:17px;color:#1e1b4b">' + (maskNames ? esc(p.anon_code) : esc(p.full_name)) + ' <code style="font-size:13px">' + esc(p.anon_code) + '</code></h3>'
+            + '<div style="font-size:12.5px;color:#64748b">Lớp: ' + esc(p.class_name) + ' · Hoạt động gần nhất: ' + new Date(p.last_active_at).toLocaleString("vi-VN") + '</div></div>'
+            + '<button type="button" class="gl-btn sm" id="glCloseMod">Đóng ✕</button></div>'
+            + '<div style="margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
+            + '<label for="glModTopic" style="font-size:13px;font-weight:700">Chọn bài học:</label>'
+            + '<select id="glModTopic" class="gl-sel">' + tOpts + '</select>'
+            + (pr ? '<span class="gl-pill">Đã xong ' + (pr.completed_steps || []).length + '/8 bước · Mức AI: M' + (pr.max_ai_level || 0) + '</span>' : '<span class="gl-pill soft">Chưa mở bài này</span>')
+            + '</div>'
+            + (j && j.snapshot_data ? '<div class="gl-snap-box" style="margin-bottom:12px"><div style="font-size:12px;font-weight:700;margin-bottom:5px">Ảnh sản phẩm hình học học sinh chụp:</div><img src="' + j.snapshot_data + '" alt="Ảnh hình học"></div>' : "")
+            + (j ? '<div style="background:#f8faff;border:1px solid #e2e8f0;border-radius:11px;padding:12px;margin-bottom:12px;font-size:13px;line-height:1.55">'
+              + '<div><b>1. Quan sát:</b> ' + esc(j.observations || "(Trống)") + '</div>'
+              + '<div><b>2. Giả thuyết:</b> ' + esc(j.hypothesis || "(Trống)") + '</div>'
+              + '<div><b>3. Cách kiểm chứng:</b> ' + esc(j.verification_method || "(Trống)") + '</div>'
+              + '<div><b>4. Kết quả khảo sát:</b> ' + esc(j.survey_results || "(Trống)") + '</div>'
+              + '<div><b>5. Lập luận:</b> ' + esc(j.explanation || "(Trống)") + '</div>'
+              + '<div><b>6. Kết luận:</b> ' + esc(j.conclusion || "(Trống)") + '</div>'
+              + '<div><b>7. Khó khăn:</b> ' + esc(j.difficulties || "(Không)") + '</div>'
+              + ((j.hypothesis_history || []).length ? '<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700;color:#4527a0">Lịch sử sửa giả thuyết (' + j.hypothesis_history.length + ' lần)</summary><ol style="margin:4px 0 0;padding-left:18px">' + j.hypothesis_history.map(function (h) { return '<li>' + esc(h.text) + '</li>'; }).join("") + '</ol></details>' : "")
+              + '</div>'
+              : '<p style="font-size:13px;color:#64748b;margin:0 0 12px">Học sinh chưa ghi Nhật kí khám phá cho bài này.</p>')
+            + (topicLogs.length ? '<details style="margin-bottom:12px;font-size:12.5px"><summary style="cursor:pointer;font-weight:700;color:#4527a0">Xem lịch sử hỏi Trợ lý AI (' + topicLogs.length + ' lượt)</summary><div style="margin-top:6px;display:flex;flex-direction:column;gap:6px">'
+              + topicLogs.map(function (l) {
+                return '<div style="padding:7px 9px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px"><b>Bước ' + l.step_no + ' · Mức ' + l.scaffolding_level + ':</b> ' + esc(l.student_prompt) + (l.misconception_detected ? ' <span class="gl-pill warn">' + esc(l.misconception_detected) + '</span>' : "") + '</div>';
+              }).join("") + '</div></details>' : "")
+            + '<div style="border-top:1.5px solid #e2e8f0;padding-top:12px">'
+            + '<h4 style="margin:0 0 8px;font-size:14.5px;color:#1e1b4b">Chấm / Xác nhận điểm Rubric 8 tiêu chí (Giáo viên)</h4>'
+            + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">'
+            + DATA.RUBRIC.map(function (c, i) {
+              var cur = Number(scores[c.id] || 0);
+              return '<div style="border:1px solid #e2e8f0;border-radius:9px;padding:7px 9px"><div style="font-size:12px;font-weight:700;margin-bottom:4px">TC' + (i + 1) + '. ' + esc(c.name) + '</div>'
+                + '<select class="gl-sel" data-rc="' + c.id + '" style="width:100%;font-size:12.5px">'
+                + [1, 2, 3, 4].map(function (lv) {
+                  return '<option value="' + lv + '"' + (cur === lv ? " selected" : "") + '>Mức ' + lv + ' — ' + ["", "Chưa đạt", "Đạt một phần", "Đạt yêu cầu", "Thành thạo"][lv] + '</option>';
+                }).join("") + '</select></div>';
+            }).join("") + '</div>'
+            + '<textarea id="glModNote" rows="2" placeholder="Nhận xét chuyên môn của giáo viên…" style="width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:8px 10px;font:inherit;font-size:13px;margin-bottom:10px">' + esc((rRec && rRec.teacher_note) || "") + '</textarea>'
+            + '<div style="display:flex;justify-content:flex-end;gap:8px">'
+            + '<button type="button" class="gl-btn pr" id="glSaveRubricBtn">Lưu điểm Rubric Giáo viên</button>'
+            + '</div></div></div>';
+
+          ov.querySelector("#glCloseMod").onclick = function () { ov.remove(); };
+          ov.querySelector("#glModTopic").onchange = function (e) { selTopic = e.target.value; drawModal(); };
+          ov.querySelector("#glSaveRubricBtn").onclick = async function () {
+            var btn = this;
+            btn.disabled = true; btn.textContent = "Đang lưu…";
+            var rubricObj = {};
+            ov.querySelectorAll("[data-rc]").forEach(function (sel) { rubricObj[sel.dataset.rc] = Number(sel.value); });
+            var note = ov.querySelector("#glModNote").value.trim();
+            try {
+              await api("teacher_grade_rubric", { studentId: studentId, topicId: selTopic, rubric: rubricObj, note: note });
+              rubByTopic[selTopic] = Object.assign({}, rubByTopic[selTopic] || {}, { rubric_teacher: rubricObj, teacher_note: note });
+              btn.textContent = "✓ Đã lưu đánh giá Giáo viên";
+              setTimeout(function () { ov.remove(); loadAndDraw(); }, 700);
+            } catch (ex) {
+              alert("Lỗi lưu Rubric: " + ex.message);
+              btn.disabled = false; btn.textContent = "Lưu điểm Rubric Giáo viên";
+            }
+          };
+        }
+        drawModal();
+      } catch (err) {
+        ov.querySelector(".gl-modal").innerHTML = '<p style="color:#b91c1c">Lỗi tải hồ sơ: ' + esc(err.message) + '</p><button class="gl-btn sm" onclick="this.closest(\'.gl-modal-ov\').remove()">Đóng</button>';
+      }
+    }
+
+    await loadAndDraw();
   }
 
-  global.KHGeoLabAnalytics = { render: renderAnalytics };
+  global.KHGeoLabAnalytics = {
+    render: renderTeacherDashboard,
+  };
 })(window);

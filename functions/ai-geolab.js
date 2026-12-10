@@ -1,11 +1,15 @@
 // /ai-geolab : AI-GeoLab – Phòng thí nghiệm khám phá hình học thông minh (Chương III Tứ giác – Toán 8)
-// Được bảo vệ bằng mật khẩu truy cập phục vụ nghiên cứu luận án nghiên cứu sinh (mặc định 123456 hoặc env.GEOLAB_PASSCODE).
-import { siteOrigin, oldHost, breadcrumbLd, BRAND, esc } from "./_lib.js";
+// Cổng truy cập 2 vai trò:
+//  - Học sinh: Nhập Họ tên + (Lớp) + Khoá 123456 -> vào trực tiếp phòng khám phá, tự động lưu mọi hoạt động về báo cáo Giáo viên.
+//  - Giáo viên: Nhập Khoá 123456 -> vào trực tiếp trang Quản lí & Báo cáo Nghiên cứu (phục vụ viết bài báo / luận án).
+import { siteOrigin, oldHost, breadcrumbLd, BRAND, esc, env } from "./_lib.js";
 import { page } from "./_ui.js";
-import { isGeolabUnlocked, verifyPasscode, buildAuthCookie } from "./_geolab-auth.js";
+import { getGeolabSession, verifyPasscode, buildSessionCookie, getGeolabPasscode } from "./_geolab-auth.js";
 
 const IC_BACK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const IC_LOCK = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16" r="1.4" fill="currentColor"/></svg>`;
+const IC_STU = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L2 9l10 5 10-5-10-5zM6 11.5v4.5c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const IC_TEA = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M7 15v-4M12 15V7M17 15v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 
 function privateHtml(s, status = 200, extraHeaders = {}) {
   return new Response(s, {
@@ -17,57 +21,132 @@ function privateHtml(s, status = 200, extraHeaders = {}) {
   });
 }
 
-function renderGatePage(origin, errMsg = "") {
+async function joinParticipant(context, fullName, className) {
+  const { url, key } = env(context);
+  const r = await fetch(`${url}/rest/v1/rpc/geolab_r_join`, {
+    method: "POST",
+    headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      p_key: getGeolabPasscode(context),
+      p_name: fullName,
+      p_class: className || "Lớp thực nghiệm",
+    }),
+  });
+  if (!r.ok) {
+    const t = await r.text().catch(() => "");
+    throw new Error("Không tạo được hồ sơ học sinh: " + t.slice(0, 120));
+  }
+  return r.json();
+}
+
+function renderGatePage(origin, opt = {}) {
   const path = "/ai-geolab";
-  const title = `AI-GeoLab – Xác thực truy cập nghiên cứu | ${BRAND.name}`;
+  const errMsg = opt.errMsg || "";
+  const activeRole = opt.role === "teacher" ? "teacher" : "student";
+  const prevName = opt.name || "";
+  const prevClass = opt.className || "";
+  const title = `AI-GeoLab – Đăng nhập thực nghiệm (Học sinh / Giáo viên) | ${BRAND.name}`;
   const desc = `Phòng thí nghiệm khám phá hình học thông minh AI-GeoLab (Chương Tứ giác – Toán 8) phục vụ thực nghiệm nghiên cứu khoa học giáo dục.`;
 
   const body = `<section class="lh"><div class="w">
   <nav class="crumb" aria-label="Đường dẫn"><a href="/">Trang chủ</a><span aria-hidden="true">/</span><a href="/tien-ich">Tiện ích</a><span aria-hidden="true">/</span><span aria-current="page">AI-GeoLab</span></nav>
   <div class="ut-top">
     <div>
-      <h1>AI-GeoLab – Phòng thí nghiệm khám phá hình học thông minh</h1>
-      <p>Môi trường dạy học khám phá chương Tứ giác (Toán 8) phục vụ nghiên cứu luận án nghiên cứu sinh.</p>
+      <h1>AI-GeoLab · Phòng thí nghiệm khám phá Tứ giác (Toán 8)</h1>
+      <p>Chọn vai trò <b>Học sinh</b> hoặc <b>Giáo viên</b> và nhập khoá truy cập để bắt đầu.</p>
     </div>
     <div class="ut-bact">
       <a class="b-gh sm" href="/tien-ich">${IC_BACK}<span>Tất cả tiện ích</span></a>
     </div>
   </div>
 </div></section>
-<section class="w" style="padding:36px 16px 64px">
-  <div style="max-width:460px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:28px 26px;box-shadow:0 16px 40px -18px rgba(30,41,59,.18)">
-    <div style="width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#eff6ff,#ede9fe);border:1px solid #c7d2fe;color:#1d4ed8;display:flex;align-items:center;justify-content:center;margin:0 auto 14px">
-      <span style="width:26px;height:26px;display:inline-flex">${IC_LOCK}</span>
+<section class="w" style="padding:28px 16px 64px">
+  <div style="max-width:500px;margin:0 auto;background:#fff;border:1px solid #e4e7f5;border-radius:20px;padding:24px 24px 26px;box-shadow:0 18px 44px -22px rgba(30,27,75,.22)">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:5px;background:#f1f4fb;border-radius:14px;margin-bottom:20px" role="tablist" aria-label="Chọn vai trò truy cập">
+      <button type="button" id="glRoleBtnStu" role="tab" aria-selected="${activeRole === "student"}"
+        style="display:flex;align-items:center;justify-content:center;gap:7px;padding:11px 12px;border:0;border-radius:10px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;transition:all .15s;${activeRole === "student" ? "background:#4527a0;color:#fff;box-shadow:0 6px 14px -6px rgba(69,39,160,.65)" : "background:transparent;color:#475569"}">
+        <span style="width:18px;height:18px;display:inline-flex">${IC_STU}</span><span>Học sinh</span>
+      </button>
+      <button type="button" id="glRoleBtnTea" role="tab" aria-selected="${activeRole === "teacher"}"
+        style="display:flex;align-items:center;justify-content:center;gap:7px;padding:11px 12px;border:0;border-radius:10px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;transition:all .15s;${activeRole === "teacher" ? "background:#4527a0;color:#fff;box-shadow:0 6px 14px -6px rgba(69,39,160,.65)" : "background:transparent;color:#475569"}">
+        <span style="width:18px;height:18px;display:inline-flex">${IC_TEA}</span><span>Giáo viên</span>
+      </button>
     </div>
-    <h2 style="margin:0 0 8px;text-align:center;font-size:20px;font-weight:800;color:#0f172a">Khu vực thực nghiệm nghiên cứu</h2>
-    <p style="margin:0 0 18px;text-align:center;font-size:14px;color:#475569;line-height:1.55">
-      Tiện ích <b>AI-GeoLab</b> hiện được giới hạn phục vụ thực nghiệm luận án nghiên cứu sinh. Vui lòng nhập mật khẩu truy cập do giáo viên / nghiên cứu sinh cung cấp.
-    </p>
-    ${errMsg ? `<div role="alert" style="margin:0 0 14px;padding:10px 12px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:13.5px;font-weight:600">${esc(errMsg)}</div>` : ""}
-    <form method="post" action="/ai-geolab" autocomplete="off">
-      <label for="glPassInput" style="display:block;font-size:13px;font-weight:700;color:#1e293b;margin-bottom:6px">Mật khẩu truy cập</label>
-      <div style="display:flex;gap:8px;margin-bottom:14px">
-        <input id="glPassInput" name="passcode" type="password" required autofocus placeholder="Nhập mật khẩu…"
-          style="flex:1;min-width:0;padding:11px 13px;border:1.5px solid #cbd5e1;border-radius:10px;font:inherit;font-size:15px;color:#0f172a;background:#f8fafc;outline:none">
-        <button type="button" id="glTogglePass" aria-label="Hiện hoặc ẩn mật khẩu"
-          style="padding:0 12px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#475569;font:inherit;font-size:13px;font-weight:700;cursor:pointer">Hiện</button>
+
+    ${errMsg ? `<div role="alert" style="margin:0 0 16px;padding:10px 13px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:13.5px;font-weight:600">${esc(errMsg)}</div>` : ""}
+
+    <form method="post" action="/ai-geolab" id="glGateForm" autocomplete="off">
+      <input type="hidden" name="role" id="glRoleField" value="${activeRole}">
+
+      <div id="glStuBlock"${activeRole === "teacher" ? " hidden" : ""}>
+        <div style="margin-bottom:14px;padding:11px 13px;border-radius:12px;background:#f5f3ff;border:1px solid #ddd6fe;font-size:13px;color:#3b0764;line-height:1.5">
+          <b>Dành cho Học sinh:</b> Nhập đúng họ tên và khoá lớp để vào phòng thí nghiệm. Toàn bộ bài khám phá, số đo và kết quả của em sẽ tự động lưu gửi về trang báo cáo của thầy/cô.
+        </div>
+        <div style="margin-bottom:12px">
+          <label for="glStuName" style="display:block;font-size:13px;font-weight:700;color:#1e293b;margin-bottom:5px">Họ và tên học sinh <span style="color:#dc2626">*</span></label>
+          <input id="glStuName" name="student_name" type="text" value="${esc(prevName)}" maxlength="80" placeholder="VD: Nguyễn Minh Anh" ${activeRole === "student" ? "required autofocus" : ""}
+            style="width:100%;box-sizing:border-box;padding:11px 13px;border:1.5px solid #cbd5e1;border-radius:10px;font:inherit;font-size:15px;color:#0f172a;background:#f8fafc">
+        </div>
+        <div style="margin-bottom:12px">
+          <label for="glStuClass" style="display:block;font-size:13px;font-weight:700;color:#1e293b;margin-bottom:5px">Lớp <span style="font-weight:500;color:#64748b">(không bắt buộc, giúp thầy thống kê theo lớp)</span></label>
+          <input id="glStuClass" name="class_name" type="text" value="${esc(prevClass)}" maxlength="30" placeholder="VD: 8A1"
+            style="width:100%;box-sizing:border-box;padding:10px 13px;border:1.5px solid #cbd5e1;border-radius:10px;font:inherit;font-size:14.5px;color:#0f172a;background:#f8fafc">
+        </div>
       </div>
-      <button type="submit" class="b-pr" style="width:100%;justify-content:center;padding:11px 16px;font-size:14.5px">Mở khoá vào AI-GeoLab</button>
+
+      <div id="glTeaBlock"${activeRole === "student" ? " hidden" : ""}>
+        <div style="margin-bottom:14px;padding:11px 13px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;font-size:13px;color:#1e3a8a;line-height:1.5">
+          <b>Dành cho Giáo viên / Nghiên cứu sinh:</b> Chỉ cần nhập khoá truy cập để mở ngay bảng tổng hợp kết quả học sinh, thống kê APA/SPSS (Pre–Post, Cohen's d, Rubric 8 tiêu chí) và xuất CSV/PDF viết bài báo.
+        </div>
+      </div>
+
+      <div style="margin-bottom:16px">
+        <label for="glPassInput" style="display:block;font-size:13px;font-weight:700;color:#1e293b;margin-bottom:5px">Khoá truy cập <span style="color:#dc2626">*</span></label>
+        <div style="display:flex;gap:8px">
+          <input id="glPassInput" name="passcode" type="password" required placeholder="Nhập khoá truy cập…" ${activeRole === "teacher" ? "autofocus" : ""}
+            style="flex:1;min-width:0;padding:11px 13px;border:1.5px solid #cbd5e1;border-radius:10px;font:inherit;font-size:15px;color:#0f172a;background:#f8fafc">
+          <button type="button" id="glTogglePass" aria-label="Hiện hoặc ẩn khoá"
+            style="padding:0 13px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;color:#475569;font:inherit;font-size:13px;font-weight:700;cursor:pointer">Hiện</button>
+        </div>
+      </div>
+
+      <button type="submit" id="glGateSubmit" class="b-pr" style="width:100%;justify-content:center;padding:12px 16px;font-size:15px">
+        ${activeRole === "teacher" ? "Vào trang Quản lí &amp; Nghiên cứu Giáo viên" : "Vào phòng thí nghiệm AI-GeoLab"}
+      </button>
     </form>
-    <p style="margin:14px 0 0;text-align:center;font-size:12.5px;color:#64748b">
-      Sau khi mở khoá, phiên truy cập sẽ được duy trì trong 12 giờ trên trình duyệt này.
-    </p>
   </div>
 </section>
 <script>
 (function(){
-  var inp=document.getElementById("glPassInput"), btn=document.getElementById("glTogglePass");
-  if(!inp||!btn) return;
-  btn.addEventListener("click",function(){
-    var show = inp.type === "password";
-    inp.type = show ? "text" : "password";
-    btn.textContent = show ? "Ẩn" : "Hiện";
-    inp.focus();
+  var bStu=document.getElementById("glRoleBtnStu"), bTea=document.getElementById("glRoleBtnTea");
+  var stuBox=document.getElementById("glStuBlock"), teaBox=document.getElementById("glTeaBlock");
+  var roleIn=document.getElementById("glRoleField"), nameIn=document.getElementById("glStuName");
+  var passIn=document.getElementById("glPassInput"), subBtn=document.getElementById("glGateSubmit");
+  var tog=document.getElementById("glTogglePass");
+  function setRole(r){
+    var isT = r === "teacher";
+    roleIn.value = r;
+    stuBox.hidden = isT;
+    teaBox.hidden = !isT;
+    nameIn.required = !isT;
+    bStu.setAttribute("aria-selected", String(!isT));
+    bTea.setAttribute("aria-selected", String(isT));
+    bStu.style.background = !isT ? "#4527a0" : "transparent";
+    bStu.style.color = !isT ? "#fff" : "#475569";
+    bStu.style.boxShadow = !isT ? "0 6px 14px -6px rgba(69,39,160,.65)" : "none";
+    bTea.style.background = isT ? "#4527a0" : "transparent";
+    bTea.style.color = isT ? "#fff" : "#475569";
+    bTea.style.boxShadow = isT ? "0 6px 14px -6px rgba(69,39,160,.65)" : "none";
+    subBtn.textContent = isT ? "Vào trang Quản lí & Nghiên cứu Giáo viên" : "Vào phòng thí nghiệm AI-GeoLab";
+    (isT ? passIn : nameIn).focus();
+  }
+  bStu.addEventListener("click", function(){ setRole("student"); });
+  bTea.addEventListener("click", function(){ setRole("teacher"); });
+  tog.addEventListener("click", function(){
+    var s = passIn.type === "password";
+    passIn.type = s ? "text" : "password";
+    tog.textContent = s ? "Ẩn" : "Hiện";
+    passIn.focus();
   });
 })();
 </script>`;
@@ -78,84 +157,59 @@ function renderGatePage(origin, errMsg = "") {
   }), errMsg ? 401 : 200);
 }
 
-function renderLabPage(origin) {
+function renderWorkspacePage(origin, sess) {
   const path = "/ai-geolab";
-  const title = `AI-GeoLab – Phòng thí nghiệm khám phá hình học Tứ giác Toán 8 | ${BRAND.name}`;
-  const desc = `Môi trường dạy học khám phá chương Tứ giác (Toán 8 – GDPT 2018) tích hợp hình học động có ràng buộc, Trợ lý AI sư phạm theo vùng phát triển gần (Vygotsky), Nhật kí khám phá LaTeX, Rubric 8 tiêu chí và Dashboard phân tích nghiên cứu giáo dục.`;
+  const isTeacher = sess.role === "teacher";
+  const title = (isTeacher ? "AI-GeoLab – Trang Quản lí & Nghiên cứu Giáo viên" : "AI-GeoLab – Phòng thí nghiệm khám phá Tứ giác (Toán 8)") + ` | ${BRAND.name}`;
+  const desc = `Phòng thí nghiệm khám phá hình học thông minh AI-GeoLab (Chương III: Tứ giác – Toán 8).`;
 
-  const faqs = [
-    [
-      "AI-GeoLab khác gì với chatbot giải Toán thông thường?",
-      "AI-GeoLab được xây dựng dựa trên Lí thuyết kiến tạo, chu trình khám phá 8 bước của Bruner, mô hình tư duy hình học Van Hiele và giàn giáo hỗ trợ 5 mức của Vygotsky. Trợ lý AI không giải hộ mà đặt câu hỏi gợi mở, hướng dẫn đo đạc và phát hiện sai lầm phổ biến dựa trên số đo trực tiếp từ hình học động."
-    ],
-    [
-      "Hình học động trong AI-GeoLab có giữ nguyên tính chất toán học khi kéo thả không?",
-      "Có. Các hình tứ giác đặc biệt (Hình thang, Hình thang cân, Hình bình hành, Hình chữ nhật, Hình thoi, Hình vuông) đều được dựng bằng ràng buộc toán học thực sự. Khi học sinh kéo các đỉnh, các bất biến như hai cặp cạnh đối song song/bằng nhau, góc vuông hay hai đường chéo vuông góc vẫn được bảo toàn."
-    ],
-    [
-      "Giáo viên và nhà nghiên cứu thu thập dữ liệu trên AI-GeoLab như thế nào?",
-      "Khi học sinh đăng nhập và đồng ý tham gia nghiên cứu, hệ thống cấp mã định danh ẩn danh (GL-XXXXXX), ghi nhận tiến độ, giả thuyết, lịch sử gợi ý AI và bài kiểm tra Trước/Sau. Trong tab Phân tích Giáo viên, thầy cô có thể chấm/hiệu chỉnh Rubric 8 tiêu chí và xuất dữ liệu CSV ẩn danh (UTF-8) để phân tích thống kê."
-    ]
-  ];
-
-  const jsonld = [
-    breadcrumbLd(origin, [["Trang chủ", "/"], ["Tiện ích", "/tien-ich"], ["AI-GeoLab", path]]),
-    {
-      "@context": "https://schema.org",
-      "@type": "WebApplication",
-      name: "AI-GeoLab – Phòng thí nghiệm khám phá hình học thông minh",
-      description: desc,
-      url: origin + path,
-      applicationCategory: "EducationalApplication",
-      operatingSystem: "All",
-      inLanguage: "vi",
-      isAccessibleForFree: true,
-      offers: { "@type": "Offer", price: "0", priceCurrency: "VND" },
-      provider: { "@type": "EducationalOrganization", name: BRAND.name, url: origin + "/" },
-    },
-  ];
+  const clientSession = {
+    role: sess.role,
+    name: sess.name || "",
+    className: sess.className || "",
+    anonCode: sess.anonCode || "",
+  };
 
   const body = `<section class="gl-hero">
   <div class="w gl-hero-in">
     <div class="gl-hero-l">
       <nav class="crumb" aria-label="Đường dẫn"><a href="/">Trang chủ</a><span aria-hidden="true">/</span><a href="/tien-ich">Tiện ích</a><span aria-hidden="true">/</span><span aria-current="page">AI-GeoLab</span></nav>
-      <h1>AI-GeoLab · Phòng thí nghiệm khám phá Tứ giác (Toán 8)</h1>
-      <p>Kéo thả hình học động, quan sát bất biến và khám phá kiến thức cùng Trợ lý AI gợi mở</p>
+      <h1>${isTeacher ? "AI-GeoLab · Quản lí kết quả &amp; Báo cáo Nghiên cứu" : "AI-GeoLab · Phòng thí nghiệm khám phá Tứ giác (Toán 8)"}</h1>
+      <p>${isTeacher
+        ? "Theo dõi hoạt động học sinh, phân tích thống kê APA/SPSS (Pre–Post, Cohen's d, Rubric 8 tiêu chí) và xuất dữ liệu viết bài báo"
+        : `Xin chào <b>${esc(sess.name)}</b> (${esc(sess.className)} · Mã NC: <code>${esc(sess.anonCode)}</code>) — Kết quả khám phá của em được tự động lưu gửi về giáo viên`}</p>
     </div>
     <div class="gl-top-bar">
       <a class="b-gh sm" href="/tien-ich">${IC_BACK}<span>Tiện ích</span></a>
       <form method="post" action="/ai-geolab" style="margin:0;display:inline">
         <input type="hidden" name="action" value="lock">
-        <button type="submit" class="b-gh sm" title="Khoá lại yêu cầu nhập mật khẩu">${IC_LOCK}<span>Khoá lại</span></button>
+        <button type="submit" class="b-gh sm" title="Đăng xuất / Đổi vai trò">${IC_LOCK}<span>Đổi vai trò / Khoá lại</span></button>
       </form>
     </div>
   </div>
 </section>
+<script>window.KHT_GEOLAB_SESSION = ${JSON.stringify(clientSession).replace(/</g, "\\u003c")};</script>
 <section class="gl-shell">
   <div id="glAppRoot" aria-live="polite">
     <div class="gl-card" style="text-align:center;padding:36px 20px;color:#475569">
-      <b>Đang khởi tạo AI-GeoLab…</b>
-      <p style="margin:6px 0 0;font-size:13.5px">Vui lòng đợi giây lát trong khi tải Phòng thí nghiệm hình học động và Bộ học liệu chương Tứ giác.</p>
+      <b>Đang tải AI-GeoLab…</b>
+      <p style="margin:6px 0 0;font-size:13.5px">Vui lòng đợi giây lát để đồng bộ dữ liệu phiên làm việc.</p>
     </div>
   </div>
-  <noscript><div class="gl-card">Em hãy bật JavaScript trên trình duyệt để sử dụng phòng thí nghiệm hình học động AI-GeoLab nhé.</div></noscript>
-</section>
-<section class="w seo-faq" aria-label="Câu hỏi thường gặp về AI-GeoLab">
-  <h2>Câu hỏi thường gặp về AI-GeoLab</h2>
-  <div class="seo-faq-g">${faqs.map(([q, a]) => `<details class="seo-qa"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
+  <noscript><div class="gl-card">Vui lòng bật JavaScript để sử dụng AI-GeoLab.</div></noscript>
 </section>`;
 
   return privateHtml(page({
-    title, desc, path, origin, body, jsonld, noindex: true, katex: true, geolab: true, active: "tools",
+    title, desc, path, origin, body, noindex: true, katex: true, geolab: true, active: "tools",
   }), 200);
 }
 
 export async function onRequestGet(context) {
   const moved = await oldHost(context); if (moved) return moved;
   const origin = siteOrigin(context);
-  const unlocked = await isGeolabUnlocked(context);
-  if (!unlocked) return renderGatePage(origin);
-  return renderLabPage(origin);
+  const sess = await getGeolabSession(context);
+  if (!sess) return renderGatePage(origin);
+  return renderWorkspacePage(origin, sess);
 }
 
 export async function onRequestPost(context) {
@@ -166,29 +220,58 @@ export async function onRequestPost(context) {
 
   const action = String(form.get("action") || "");
   if (action === "lock") {
-    const clearCookie = await buildAuthCookie(context, true);
+    const clearCookie = await buildSessionCookie(context, null, true);
     return new Response(null, {
       status: 303,
-      headers: {
-        "Location": origin + "/ai-geolab",
-        "Set-Cookie": clearCookie,
-        "Cache-Control": "private, no-store",
-      },
+      headers: { "Location": origin + "/ai-geolab", "Set-Cookie": clearCookie, "Cache-Control": "private, no-store" },
     });
   }
 
+  const role = String(form.get("role") || "student") === "teacher" ? "teacher" : "student";
   const passcode = String(form.get("passcode") || "");
-  if (await verifyPasscode(context, passcode)) {
-    const authCookie = await buildAuthCookie(context, false);
-    return new Response(null, {
-      status: 303,
-      headers: {
-        "Location": origin + "/ai-geolab",
-        "Set-Cookie": authCookie,
-        "Cache-Control": "private, no-store",
-      },
+  const name = String(form.get("student_name") || "").replace(/\s+/g, " ").trim();
+  const className = String(form.get("class_name") || "").replace(/\s+/g, " ").trim();
+
+  if (!(await verifyPasscode(context, passcode, role))) {
+    return renderGatePage(origin, {
+      role, name, className,
+      errMsg: "Khoá truy cập không đúng. Vui lòng nhập lại khoá do giáo viên cung cấp.",
     });
   }
 
-  return renderGatePage(origin, "Mật khẩu truy cập không đúng. Vui lòng kiểm tra lại và thử lại.");
+  if (role === "teacher") {
+    const cookie = await buildSessionCookie(context, { role: "teacher" }, false);
+    return new Response(null, {
+      status: 303,
+      headers: { "Location": origin + "/ai-geolab", "Set-Cookie": cookie, "Cache-Control": "private, no-store" },
+    });
+  }
+
+  // Học sinh: bắt buộc nhập họ tên
+  if (name.length < 2) {
+    return renderGatePage(origin, {
+      role: "student", name, className,
+      errMsg: "Em vui lòng nhập đầy đủ họ và tên (ít nhất 2 ký tự) trước khi vào phòng thí nghiệm.",
+    });
+  }
+
+  try {
+    const p = await joinParticipant(context, name, className || "Lớp thực nghiệm");
+    const cookie = await buildSessionCookie(context, {
+      role: "student",
+      pid: p.id,
+      name: p.full_name,
+      className: p.class_name,
+      anonCode: p.anon_code,
+    }, false);
+    return new Response(null, {
+      status: 303,
+      headers: { "Location": origin + "/ai-geolab", "Set-Cookie": cookie, "Cache-Control": "private, no-store" },
+    });
+  } catch (err) {
+    return renderGatePage(origin, {
+      role: "student", name, className,
+      errMsg: "Không thể khởi tạo phiên học sinh lúc này: " + String((err && err.message) || err),
+    });
+  }
 }
