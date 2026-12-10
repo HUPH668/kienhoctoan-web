@@ -325,6 +325,27 @@ body:has(#glAppRoot) .ct-fab{right:10px;bottom:10px;transform:scale(.82);transfo
 .gl-ai-ov[hidden]{display:none}
 .gl-ai-panel{width:min(400px,94vw);height:100%;background:#fff;box-shadow:-12px 0 36px -12px rgba(15,23,42,.3);display:flex;flex-direction:column;padding:16px;box-sizing:border-box}
 
+/* 4. Video tình huống mở đầu có phụ đề đồng bộ (Bước 1 · Khởi động) */
+.gl-vid-card{border-radius:16px;overflow:hidden;border:1.5px solid #cbd5e1;background:#0f172a;box-shadow:0 16px 36px -22px rgba(15,23,42,.45);margin-bottom:14px}
+.gl-vid-stage{position:relative;width:100%;aspect-ratio:16/8.2;min-height:270px;max-height:420px;background:#0f172a;overflow:hidden}
+.gl-vid-canvas{display:block;width:100%;height:100%}
+.gl-vid-top{position:absolute;top:10px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none;flex-wrap:wrap}
+.gl-vid-pill,.gl-vid-scene{background:rgba(15,23,42,.78);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.18);color:#f8fafc;font-size:12px;font-weight:700;padding:4px 11px;border-radius:999px}
+.gl-vid-scene{color:#ffd23f}
+.gl-vid-sub-wrap{position:absolute;left:16px;right:16px;bottom:14px;display:flex;justify-content:center;pointer-events:none}
+.gl-vid-sub-wrap[hidden]{display:none}
+.gl-vid-sub{max-width:740px;background:rgba(10,15,32,.88);border:1px solid rgba(255,255,255,.16);color:#fff;font-size:14.5px;font-weight:600;line-height:1.5;padding:9px 16px;border-radius:12px;text-align:center;box-shadow:0 8px 24px -8px rgba(0,0,0,.6)}
+.gl-vid-ctrl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;background:#162039;border-top:1px solid rgba(255,255,255,.1)}
+.gl-vid-btn{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#e2e8f0;font:inherit;font-size:12.5px;font-weight:700;padding:6px 11px;border-radius:8px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.gl-vid-btn:hover{background:rgba(255,255,255,.18);color:#fff}
+.gl-vid-btn.pr{background:#4f46e5;border-color:#6366f1;color:#fff}
+.gl-vid-btn.pr:hover{background:#4338ca}
+.gl-vid-btn.on{background:rgba(255,210,63,.2);border-color:#ffd23f;color:#ffd23f}
+.gl-vid-track-wrap{flex:1;min-width:140px;display:flex;align-items:center;gap:9px}
+.gl-vid-track{flex:1;height:8px;background:rgba(255,255,255,.16);border-radius:999px;cursor:pointer;overflow:hidden;position:relative}
+.gl-vid-fill{height:100%;width:0;background:linear-gradient(90deg,#ffd23f,#38bdf8);border-radius:999px;transition:width .08s linear}
+.gl-vid-time{font-size:12px;font-weight:700;color:#cbd5e1;font-variant-numeric:tabular-nums;white-space:nowrap}
+
 /* Responsive */
 @media (max-width:1200px){
   .gl-workspace{grid-template-columns:232px minmax(0,1fr)}
@@ -349,6 +370,11 @@ body:has(#glAppRoot) .ct-fab{right:10px;bottom:10px;transform:scale(.82);transfo
   .gl-shell{padding:10px 10px 76px}
   .gl-lesson-grid{grid-template-columns:1fr}
   .gl-step-stage{padding:14px 13px}
+  .gl-step-foot .gl-btn{white-space:normal;text-align:center;line-height:1.35}
+  .gl-vid-stage{min-height:220px;aspect-ratio:16/10}
+  .gl-vid-sub{font-size:12.5px;padding:7px 11px}
+  .gl-vid-ctrl{gap:6px;padding:8px 10px}
+  .gl-vid-track-wrap{min-width:100%;order:10}
   .gl-status-bar{padding:8px}
   .gl-tabs{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
   .gl-tab{font-size:12px;padding:7px 4px;justify-content:center;text-align:center}

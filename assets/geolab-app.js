@@ -138,6 +138,7 @@
     var curAiLevel = 1;
     var aiDrawerOpen = false;
     var engine = null;
+    var videoPlayer = null;
     var lastMeas = null;
     var draggedInStep = false;
     var syncStatus = isTeacher ? "Chế độ Giáo viên" : "Đã đồng bộ GV ✓";
@@ -516,9 +517,14 @@
         + '</div></div>';
     }
 
+    function stopMedia() {
+      if (engine) { engine.destroy(); engine = null; }
+      if (videoPlayer) { videoPlayer.destroy(); videoPlayer = null; }
+    }
+
     // MÀN HÌNH 1: BẢN ĐỒ HÀNH TRÌNH HỌC TẬP (Đăng nhập xong biết ngay phải làm gì!)
     function renderStudentHome(wrap) {
-      if (engine) { engine.destroy(); engine = null; }
+      stopMedia();
       var preRec = getAssess("pretest");
       var postRec = getAssess("posttest");
       var doneCount = DATA.TOPICS.filter(function (t) { return (getProg(t.id).completed_steps || []).length >= 8; }).length;
@@ -659,19 +665,18 @@
       var footRight = "";
 
       if (curStep === 1) {
-        stageBody = '<div class="gl-step-head"><div><span class="gl-step-badge">Bước 1 / 8 · Khởi động</span><h3>Tình huống khám phá: ' + esc(topic.title) + '</h3></div></div>'
-          + '<div class="gl-story-card">'
-          + '<div class="gl-story-illus">' + (SHAPE_SVG[topic.id] || SHAPE_SVG.t4) + '</div>'
-          + '<div class="gl-story-text"><p>' + mdInline(topic.situation) + '</p>'
-          + '<p style="margin-bottom:0;font-size:14px;color:#4527a0"><b>Nhiệm vụ đầu tiên:</b> ' + mdInline(topic.stepGuides[1]) + '</p></div>'
-          + '</div>'
-          + '<details class="gl-mission-more" open><summary>Mục tiêu &amp; sản phẩm sau bài học này</summary>'
+        stageBody = '<div class="gl-step-head"><div><span class="gl-step-badge">Bước 1 / 8 · Khởi động · Video tình huống</span><h3>Xem video tình huống: ' + esc(topic.title) + '</h3>'
+          + '<p class="gl-step-lead">Xem đoạn video hoạt hình có phụ đề bên dưới để nắm rõ tình huống thực tế và câu hỏi khám phá của bài học.</p></div></div>'
+          + '<div id="glIntroVideoHost"></div>'
+          + '<div class="gl-recap" style="margin-bottom:12px"><b>Nhiệm vụ bước 1:</b> ' + mdInline(topic.stepGuides[1]) + '</div>'
+          + '<details class="gl-mission-more"><summary>Xem mục tiêu bài học, kiến thức nền &amp; yêu cầu sản phẩm</summary>'
           + '<div class="gl-mission-more-body">'
+          + '<p><b>Tóm tắt tình huống:</b> ' + mdInline(topic.situation) + '</p>'
           + '<ul>' + topic.objectives.map(function (o) { return "<li>" + mdInline(o) + "</li>"; }).join("") + '</ul>'
           + '<p><b>Kiến thức nền:</b> ' + mdInline(topic.prerequisites) + '</p>'
           + '<p style="margin-bottom:0"><b>Sản phẩm em sẽ hoàn thành:</b> ' + mdInline(topic.productReq) + '</p>'
           + '</div></details>';
-        footRight = '<button type="button" class="gl-btn pr" id="glStepNext" style="padding:10px 18px;font-size:14px">Em đã hiểu — Bắt đầu kéo thả hình động →</button>';
+        footRight = '<button type="button" class="gl-btn pr" id="glStepNext" style="padding:10px 18px;font-size:14px">Em đã hiểu tình huống — Bắt đầu kéo thả hình động →</button>';
 
       } else if (curStep === 2) {
         var mCnt = (prog.measurements || []).length;
@@ -799,8 +804,16 @@
         b.onclick = function () { openAiDrawer(Number(b.dataset.openai) || 1); };
       });
 
-      // Gắn Geometry Lab nếu bước hiện tại có canvas (Bước 2, 3, 5)
-      if (curStep === 2 || curStep === 3 || curStep === 5) {
+      // Dừng media cũ rồi gắn Video tình huống (Bước 1) hoặc Geometry Lab (Bước 2, 3, 5)
+      stopMedia();
+      if (curStep === 1 && global.KHGeoLabVideo) {
+        var vHost = wrap.querySelector("#glIntroVideoHost");
+        if (vHost) {
+          videoPlayer = global.KHGeoLabVideo.create(vHost, topic.id, {
+            onComplete: function () { logEvent("watch_intro_video", { topic: topic.id }); },
+          });
+        }
+      } else if (curStep === 2 || curStep === 3 || curStep === 5) {
         wireGeometryLab(wrap, topic, function () {
           if (curStep === 2) {
             var chk = wrap.querySelector("#glStep2Chk");
@@ -822,8 +835,6 @@
             }
           }
         });
-      } else if (engine) {
-        engine.destroy(); engine = null;
       }
 
       // Gắn các ô Nhật kí theo đúng bước
@@ -930,7 +941,7 @@
 
     // MÀN HÌNH 3: KHẢO SÁT ĐẦU VÀO / ĐÁNH GIÁ CUỐI / RUBRIC
     function renderAssessScreen(wrap, mode) {
-      if (engine) { engine.destroy(); engine = null; }
+      stopMedia();
       var preRec = getAssess("pretest");
       var postRec = getAssess("posttest");
 
@@ -1103,7 +1114,7 @@
         };
       });
       var body = root.querySelector("#glBody");
-      if (activeTab === "teacher" && global.KHGeoLabAnalytics) global.KHGeoLabAnalytics.render(body);
+      if (activeTab === "teacher" && global.KHGeoLabAnalytics) { stopMedia(); global.KHGeoLabAnalytics.render(body); }
       else if (activeTab === "home") renderStudentHome(body);
       else if (activeTab === "lesson") renderLessonStep(body);
       else renderAssessScreen(body, activeTab);
