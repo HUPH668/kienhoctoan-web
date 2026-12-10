@@ -247,6 +247,20 @@ body:not(.in) > header.top,body:not(.in) > .site-foot{display:none}
 .cat-b small{font-size:13.5px;color:var(--ink-2);line-height:1.4;margin:2px 0 4px}
 .cat-b em{font-style:normal;font-size:12.5px;font-weight:700;color:var(--blue)}
 
+/* ---------- danh sách nằm ngang cuộn mượt (trang chủ) ---------- */
+.rail-wrap{position:relative}
+.rail{list-style:none;margin:0;padding:8px 2px 16px;display:flex;gap:18px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scroll-behavior:smooth;scrollbar-width:none;-ms-overflow-style:none}
+.rail::-webkit-scrollbar{display:none}
+.rail > li{flex:none;scroll-snap-align:start}
+.rail-hc > li{width:356px}
+.rail-bk > li{width:216px}
+.rail-btn{position:absolute;top:44%;transform:translateY(-50%);z-index:4;width:40px;height:40px;border-radius:50%;border:1px solid var(--line-2);background:rgba(255,255,255,.95);color:var(--navy);font-size:24px;line-height:1;cursor:pointer;display:grid;place-items:center;box-shadow:var(--s2);transition:background .16s,color .16s,transform .16s,opacity .16s}
+.rail-btn:hover{background:var(--blue);border-color:var(--blue);color:#fff;transform:translateY(-50%) scale(1.06)}
+.rail-btn:disabled{opacity:0;pointer-events:none}
+.rail-prev{left:-10px}
+.rail-next{right:-10px}
+@media (max-width:1280px){.rail-prev{left:6px}.rail-next{right:6px}}
+
 /* ---------- bộ đề & chủ đề hot công khai ---------- */
 .hc-c-purple{--hcc:#5b3fd0}.hc-c-gold{--hcc:#c48400}.hc-c-rose{--hcc:#be185d}.hc-c-teal{--hcc:#0f766e}.hc-c-indigo{--hcc:#1d4ed8}.hc-c-emerald{--hcc:#047857}
 .hc-grid{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:18px}
@@ -712,6 +726,10 @@ body.auth-open{overflow:hidden}
   .cats{grid-template-columns:1fr}
   .cols{grid-template-columns:1fr}
   .hc-grid{grid-template-columns:1fr;gap:14px}
+  .rail{gap:12px;padding-bottom:10px}
+  .rail-hc > li{width:min(84vw,310px)}
+  .rail-bk > li{width:168px}
+  .rail-btn{display:none}
   .hc-card{padding:15px 14px 15px 18px;gap:14px}
   .hc-st{width:88px;height:106px}.hc-st .cv{width:62px}
   .hc-st .cv:nth-child(2){left:13px}.hc-st .cv:nth-child(3){left:26px}

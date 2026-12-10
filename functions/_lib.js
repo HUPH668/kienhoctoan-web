@@ -46,7 +46,7 @@ export function siteOrigin(context) {
 }
 // địa chỉ cũ (kienhoctoan.pages.dev, www.) -> chuyển hẳn (301) sang tên miền chính, chỉ khi tên miền chính đã chạy
 // mã phiên bản (commit) gắn vào đường dẫn css/js để trình duyệt luôn lấy bản mới sau mỗi lần deploy
-const BUILD = "20261210a";   // đổi mỗi lần deploy giao diện (dự phòng khi không có CF_PAGES_COMMIT_SHA)
+const BUILD = "20261210b";   // đổi mỗi lần deploy giao diện (dự phòng khi không có CF_PAGES_COMMIT_SHA)
 export let VER = BUILD;
 export const bust = (html) => html.replace(/((?:href|src)=")(\/?assets\/[^"?#]+\.(?:css|js))"/g, (m, a, f) => `${a}${f}?v=${VER}"`);
 export async function oldHost(context) {
@@ -122,13 +122,19 @@ export const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u0
 // toàn bộ danh sách đề (nặng): nhớ 10 phút trong bộ nhớ đệm của Cloudflare
 let memAll = null, memAt = 0;
 export async function allPapers(context) {
-  if (memAll && Date.now() - memAt < 600000) return memAll;
-  const key = new Request("https://cache.kienhoctoan.vn/pub_papers_v3");
+  if (memAll && memAll.length && Date.now() - memAt < 600000) return memAll;
+  const key = new Request("https://cache.kienhoctoan.vn/pub_papers_v4");
   const cache = globalThis.caches && globalThis.caches.default;
-  if (cache) { try { const hit = await cache.match(key); if (hit) { memAll = await hit.json(); memAt = Date.now(); return memAll; } } catch (e) { } }
-  const list = (await rpc(context, "pub_papers", {})).filter((p) => !isJunk(p));
-  memAll = list; memAt = Date.now();
-  if (cache) { try { const put = cache.put(key, new Response(JSON.stringify(list), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=600" } })); if (context.waitUntil) context.waitUntil(put); else await put; } catch (e) { } }
+  if (cache) { try { const hit = await cache.match(key); if (hit) { const arr = await hit.json(); if (Array.isArray(arr) && arr.length) { memAll = arr; memAt = Date.now(); return memAll; } } } catch (e) { } }
+  let raw = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try { raw = await rpc(context, "pub_papers", {}); if (Array.isArray(raw)) break; } catch (e) { if (attempt === 1) throw e; }
+  }
+  const list = (Array.isArray(raw) ? raw : []).filter((p) => !isJunk(p));
+  if (list.length) {
+    memAll = list; memAt = Date.now();
+    if (cache) { try { const put = cache.put(key, new Response(JSON.stringify(list), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=600" } })); if (context.waitUntil) context.waitUntil(put); else await put; } catch (e) { } }
+  }
   return list;
 }
 // danh sách banner quảng cáo trang chủ (nhớ 60 giây để quản trị sửa là thấy sớm)

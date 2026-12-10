@@ -1,6 +1,6 @@
 // "/" : trang chủ công khai (banner quảng cáo + tìm kiếm + các đề thi mới tải lên). Lấy index.html tĩnh rồi chèn phần công khai.
 import { oldHost, bust, allPapers, allBanners, allCollections, papersInCollection, newest, GRADES, esc, kindPath } from "./_lib.js";
-import { siteHeader, siteFooter, bookGrid, cover, secHead, KIND_SHORT, I } from "./_ui.js";
+import { siteHeader, siteFooter, bookCard, cover, secHead, KIND_SHORT, I } from "./_ui.js";
 
 const safeImg = (s) => /^(?:https?:\/\/|\/|data:image\/(?:png|jpeg|jpg|webp|gif);base64,)/i.test(String(s || "").trim());
 const safeLink = (s) => /^(?:https?:\/\/|\/|tel:)/i.test(String(s || "").trim());
@@ -17,7 +17,7 @@ export async function onRequestGet(context) {
     allCollections(context).catch(() => []),
   ]);
   const main = home(papers, banners, cols);
-  page = page.replace("<!--PORTAL_HEAD-->", siteHeader("home")).replace("<!--PORTAL_MAIN-->", main).replace("<!--PORTAL_FOOT-->", siteFooter());
+  page = page.replace("<!--PORTAL_HEAD-->", siteHeader("home")).replace("<!--PORTAL_MAIN-->", main).replace("<!--PORTAL_FOOT-->", siteFooter({ noCta: true }));
   page = bust(page);
   return new Response(page, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
 }
@@ -41,13 +41,25 @@ function bannerBlock(banners) {
   return `<section class="bn-sec" aria-label="Quảng cáo và thông báo"><div class="w"><div class="bn-wrap"${multi ? ' data-bn="1"' : ""}><div class="bn-track">${slides}</div>${nav}</div></div></section>`;
 }
 
+function railWrap(listHtml, cls) {
+  return `<div class="rail-wrap" data-rail>
+    <button type="button" class="rail-btn rail-prev" data-rail-prev aria-label="Cuộn sang trái">‹</button>
+    <ul class="rail ${cls}" data-rail-track>${listHtml}</ul>
+    <button type="button" class="rail-btn rail-next" data-rail-next aria-label="Cuộn sang phải">›</button>
+  </div>`;
+}
+
 function collectionsBlock(cols, all) {
-  const shown = (cols || []).filter((c) => c.show_home);
-  if (!shown.length) return "";
-  const cards = shown.map((c) => {
+  const cards = [];
+  const usedHref = new Set();
+
+  // 1) Ưu tiên các Bộ đề & Chủ đề hot do Quản trị tự tạo
+  (cols || []).filter((c) => c.show_home).forEach((c) => {
     const items = papersInCollection(c, all);
+    const href = "/bo-de/" + c.slug;
+    usedHref.add(href);
     const stack = items.slice(0, 3).map((p) => cover(p)).join("");
-    return `<li><a class="hc-card hc-c-${esc(c.color || "purple")}" href="/bo-de/${esc(c.slug)}">
+    cards.push(`<li><a class="hc-card hc-c-${esc(c.color || "purple")}" href="${esc(href)}">
       ${stack ? `<span class="hc-st" aria-hidden="true">${stack}</span>` : `<span class="hc-ico" aria-hidden="true">★</span>`}
       <span class="hc-b">
         <span class="hc-bd">${esc(c.badge || "Chủ đề hot")}</span>
@@ -55,9 +67,48 @@ function collectionsBlock(cols, all) {
         ${c.subtitle ? `<small>${esc(c.subtitle)}</small>` : ""}
         <span class="hc-f"><em>${items.length} đề thi</em><span class="hc-go">Xem bộ đề ${I.arrow}</span></span>
       </span>
-    </a></li>`;
-  }).join("");
-  return `<section class="sec w">${secHead("Bộ đề & Chủ đề hot", "Các chuyên mục ôn thi và bộ đề nổi bật được tuyển chọn theo mùa thi.", ["/thu-vien", "Mở thư viện"])}<ul class="hc-grid">${cards}</ul></section>`;
+    </a></li>`);
+  });
+
+  // 2) Bổ sung các Chủ đề nổi bật thật từ kho đề để hàng ngang luôn đầy đặn, hấp dẫn ngay cả khi chưa tạo thêm bộ đề
+  const AUTO_COLORS = { TNTHPT: "rose", DGNL: "rose", TS10: "gold", TS6: "teal", HSG: "emerald", CHK1: "purple", CHK2: "indigo", GHK1: "teal", GHK2: "emerald" };
+  const AUTO_PRI = { TNTHPT: 1, DGNL: 2, TS10: 3, TS6: 4, HSG: 5, CHK1: 6, CHK2: 7, GHK1: 8, GHK2: 9 };
+  const autoSets = [];
+  for (const g of GRADES) {
+    for (const k of ["TNTHPT", "DGNL", "TS10", "TS6", "HSG", "CHK1", "CHK2", "GHK1", "GHK2"]) {
+      const items = all.filter((p) => p.g === g && p.kind === k);
+      if (items.length < 3) continue;
+      autoSets.push({ g, k, items, pri: AUTO_PRI[k] || 10 });
+    }
+  }
+  autoSets.sort((a, b) => (a.pri - b.pri) || (b.items.length - a.items.length));
+
+  for (const s of autoSets) {
+    if (cards.length >= 8) break;
+    const href = kindPath(s.g, s.k);
+    if (usedHref.has(href)) continue;
+    usedHref.add(href);
+    const title = s.k === "TNTHPT" ? "Thi thử Tốt nghiệp THPT Toán 12"
+      : (s.k === "DGNL" ? "Thi thử Đánh giá năng lực"
+      : (s.k === "TS10" ? "Tuyển sinh vào lớp 10"
+      : (s.k === "TS6" ? "Tuyển sinh vào lớp 6"
+      : `${KIND_SHORT[s.k] || "Đề thi"} Toán ${s.g}`)));
+    const sub = `Tuyển tập ${s.items.length} đề chọn lọc có đáp án, lời giải chi tiết và tải file PDF miễn phí.`;
+    const stack = newest(s.items, 3).map((p) => cover(p)).join("");
+    const color = AUTO_COLORS[s.k] || "purple";
+    cards.push(`<li><a class="hc-card hc-c-${color}" href="${esc(href)}">
+      ${stack ? `<span class="hc-st" aria-hidden="true">${stack}</span>` : `<span class="hc-ico" aria-hidden="true">★</span>`}
+      <span class="hc-b">
+        <span class="hc-bd">${esc(KIND_SHORT[s.k] || "Chủ đề hot")}</span>
+        <b>${esc(title)}</b>
+        <small>${esc(sub)}</small>
+        <span class="hc-f"><em>${s.items.length} đề thi</em><span class="hc-go">Xem bộ đề ${I.arrow}</span></span>
+      </span>
+    </a></li>`);
+  }
+
+  if (!cards.length) return "";
+  return `<section class="sec w">${secHead("Chủ đề hot & Bộ đề nổi bật", "Các bộ đề trọng tâm theo kỳ thi — bấm xem đề, tải PDF hoặc thi thử ngay.", ["/thu-vien", "Mở thư viện"])}${railWrap(cards.join(""), "rail-hc")}</section>`;
 }
 
 function home(all, banners, cols) {
@@ -74,6 +125,9 @@ function home(all, banners, cols) {
   ${hot ? `<div class="hx-hot"><span>Tìm nhiều:</span>${hot}</div>` : ""}
 </div></section>`;
   const hotCols = collectionsBlock(cols, all);
-  const fresh = all.length ? `<section class="sec w">${secHead("Đề thi mới tải lên", "Những đề thi, đề kiểm tra vừa được thêm hoặc cập nhật gần đây.", ["/thu-vien?sx=moi", "Xem tất cả"])}${bookGrid(newest(all, 12))}</section>` : "";
+  const freshItems = newest(all, 12);
+  const fresh = freshItems.length
+    ? `<section class="sec w">${secHead("Đề thi mới tải lên", "Những đề thi, đề kiểm tra vừa được thêm hoặc cập nhật gần đây.", ["/thu-vien?sx=moi", "Xem tất cả"])}${railWrap(freshItems.map(bookCard).join(""), "rail-bk")}</section>`
+    : "";
   return ad + search + hotCols + fresh;
 }

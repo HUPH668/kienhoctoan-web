@@ -135,6 +135,24 @@
     reset();
   });
 
+  /* ---- thanh cuộn ngang danh sách Chủ đề hot & Đề mới (trang chủ) ---- */
+  $$("[data-rail]").forEach(function (wrap) {
+    var track = $("[data-rail-track]", wrap);
+    var prev = $("[data-rail-prev]", wrap), next = $("[data-rail-next]", wrap);
+    if (!track || (!prev && !next)) return;
+    function sync() {
+      var max = track.scrollWidth - track.clientWidth - 4;
+      if (prev) prev.disabled = track.scrollLeft <= 4;
+      if (next) next.disabled = track.scrollLeft >= max;
+    }
+    var step = function () { return Math.max(260, Math.round(track.clientWidth * 0.78)); };
+    if (prev) prev.addEventListener("click", function () { track.scrollBy({ left: -step(), behavior: "smooth" }); });
+    if (next) next.addEventListener("click", function () { track.scrollBy({ left: step(), behavior: "smooth" }); });
+    track.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync, { passive: true });
+    sync();
+  });
+
   /* ---- ghi nhận lượt xem web thật (bỏ qua localhost và bot) ---- */
   (function () {
     try {
