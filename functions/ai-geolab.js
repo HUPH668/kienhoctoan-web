@@ -117,13 +117,13 @@ function renderLabPage(origin) {
 
   const body = `<section class="gl-hero">
   <div class="w gl-hero-in">
-    <div>
+    <div class="gl-hero-l">
       <nav class="crumb" aria-label="Đường dẫn"><a href="/">Trang chủ</a><span aria-hidden="true">/</span><a href="/tien-ich">Tiện ích</a><span aria-hidden="true">/</span><span aria-current="page">AI-GeoLab</span></nav>
-      <h1>AI-GeoLab – Phòng thí nghiệm khám phá hình học thông minh</h1>
-      <p>Chương III: Tứ giác (Toán 8 · GDPT 2018 – Kết nối tri thức) · Hình học động có ràng buộc · Giàn giáo AI Vygotsky · Chu trình khám phá Bruner · Van Hiele 1–3</p>
+      <h1>AI-GeoLab · Phòng thí nghiệm khám phá Tứ giác (Toán 8)</h1>
+      <p>Kéo thả hình học động, quan sát bất biến và khám phá kiến thức cùng Trợ lý AI gợi mở</p>
     </div>
     <div class="gl-top-bar">
-      <a class="b-gh sm" href="/tien-ich">${IC_BACK}<span>Tất cả tiện ích</span></a>
+      <a class="b-gh sm" href="/tien-ich">${IC_BACK}<span>Tiện ích</span></a>
       <form method="post" action="/ai-geolab" style="margin:0;display:inline">
         <input type="hidden" name="action" value="lock">
         <button type="submit" class="b-gh sm" title="Khoá lại yêu cầu nhập mật khẩu">${IC_LOCK}<span>Khoá lại</span></button>
