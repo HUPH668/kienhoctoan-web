@@ -532,6 +532,9 @@ a.ut-tile:hover .ut-go svg{transform:translateX(3px)}
 .ut-tip{margin-top:16px!important;padding:12px 14px;background:var(--blue-soft);border-left:3px solid var(--blue);border-radius:0 8px 8px 0;color:var(--ink)!important;font-size:14px!important}
 .ut-soon{border-style:dashed;border-color:var(--line-2);background:linear-gradient(180deg,var(--surface),var(--surface-2))}
 
+@font-face{font-family:'TieuHocNetDeu';font-style:normal;font-weight:400;font-display:swap;src:url('/assets/fonts/tieuhoc-netdeu.woff2') format('woff2')}
+@font-face{font-family:'TieuHocThanhDam';font-style:normal;font-weight:400;font-display:swap;src:url('/assets/fonts/tieuhoc-thanhdam.woff2') format('woff2')}
+@font-face{font-family:'TieuHocTapDo';font-style:normal;font-weight:400;font-display:swap;src:url('/assets/fonts/tieuhoc-tapdo.woff2') format('woff2')}
 @font-face{font-family:'Playwrite VN';font-style:normal;font-weight:200 400;font-display:swap;src:url('/assets/fonts/playwrite-vn.woff2') format('woff2')}
 /* ---------- CÔNG CỤ TẠO PHIẾU RÈN CHỮ TIỂU HỌC ---------- */
 .lw-top{background:radial-gradient(45% 120% at 96% 0%,rgba(106,75,224,.11),transparent 65%),radial-gradient(40% 100% at 4% 100%,rgba(255,210,63,.16),transparent 65%),var(--surface);border-bottom:1px solid var(--line);padding:14px 0 16px}
@@ -555,9 +558,9 @@ a.ut-tile:hover .ut-go svg{transform:translateX(3px)}
 .lw-input-row{display:flex;align-items:center;gap:12px}
 .lw-in,.lw-ta{width:100%;box-sizing:border-box;font:inherit;font-size:14.5px;color:var(--ink);background:var(--surface-2);border:1.5px solid var(--line-2);border-radius:11px;padding:9px 12px;transition:border-color .15s,background .15s,box-shadow .15s}
 .lw-in:focus,.lw-ta:focus{outline:none;border-color:var(--blue-2);background:var(--surface);box-shadow:var(--ring)}
-.lw-in-big{flex:none;width:92px;height:62px;font-family:'Playwrite VN',var(--font);font-size:30px;font-weight:300;padding:4px 8px;text-align:center;background:#fff;border-color:#c8baf6;color:var(--navy);box-shadow:inset 0 2px 6px rgba(69,39,160,.06);transition:transform .18s}
-.lw-in-big.is-slant{font-style:italic;transform:skewX(-10deg)}
-.lw-in-big.is-cal{font-weight:400;text-shadow:.8px -.5px 0 currentColor}
+.lw-in-big{flex:none;width:92px;height:62px;font-family:'TieuHocNetDeu','Playwrite VN',serif;font-size:38px;font-weight:400;padding:4px 8px;text-align:center;background:#fff;border-color:#c8baf6;color:var(--navy);box-shadow:inset 0 2px 6px rgba(69,39,160,.06);transition:transform .18s}
+.lw-in-big.is-slant{transform:skewX(-12deg)}
+.lw-in-big.is-cal{font-family:'TieuHocThanhDam','TieuHocNetDeu',serif}
 .lw-input-hint{font-size:12.8px;color:var(--ink-2);line-height:1.45}
 .lw-input-hint b{color:var(--navy)}
 .lw-alpha-tabs{display:flex;gap:6px;margin:12px 0 8px;flex-wrap:wrap}
@@ -586,14 +589,14 @@ a.ut-tile:hover .ut-go svg{transform:translateX(3px)}
 .lw-sg.on small{color:var(--blue)}
 .lw-st-btn{justify-content:flex-start;text-align:left;gap:10px;padding:8px 11px;flex-wrap:nowrap}
 .lw-st-btn > span:last-child{min-width:0}
-.lw-st-ex{flex:none;width:34px;height:34px;border-radius:8px;background:var(--surface-2);border:1px solid var(--line);display:grid;place-items:center;font-family:'Playwrite VN',serif;font-size:19px;font-weight:300;color:var(--navy);line-height:1}
+.lw-st-ex{flex:none;width:36px;height:36px;border-radius:8px;background:var(--surface-2);border:1px solid var(--line);display:grid;place-items:center;font-family:'TieuHocNetDeu',serif;font-size:24px;font-weight:400;color:var(--navy);line-height:1}
 .lw-sg.on .lw-st-ex{background:#fff;border-color:#c8baf6}
 .lw-st-le{transform:skewX(-15deg)}
-.lw-st-sc{font-weight:200;text-shadow:1.1px -.7px 0 currentColor,.5px -.3px 0 currentColor}
-.lw-st-lc{font-weight:200;transform:skewX(-15deg);text-shadow:1.1px -.7px 0 currentColor,.5px -.3px 0 currentColor}
-.lw-ex{font-family:'Playwrite VN',serif;font-size:18px;line-height:1;display:inline-block}
+.lw-st-sc{font-family:'TieuHocThanhDam','TieuHocNetDeu',serif}
+.lw-st-lc{font-family:'TieuHocThanhDam','TieuHocNetDeu',serif;transform:skewX(-15deg)}
+.lw-ex{font-family:'TieuHocThanhDam','TieuHocNetDeu',serif;font-size:22px;line-height:1;display:inline-block}
 .lw-ex-solid{color:#8c93a3}
-.lw-ex-dot{color:#6f7789;opacity:.85;text-decoration:underline dotted;text-underline-offset:2px}
+.lw-ex-dot{font-family:'TieuHocTapDo','TieuHocNetDeu',serif;color:#555d6e}
 .lw-dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none;border:1px solid rgba(0,0,0,.15)}
 .lw-dot-g{background:#9aa0ae}
 .lw-dot-b{background:#6ea6dc}

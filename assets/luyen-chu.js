@@ -7,7 +7,10 @@
   var H = 2339;           // A4 cao ở 200 DPI (297mm)
   var PDF_W = 595.28;     // A4 rộng (pt)
   var PDF_H = 841.89;     // A4 cao (pt)
-  var FONT_FAM = '"Playwrite VN", "Times New Roman", serif';
+  var FONT_EVEN = '"TieuHocNetDeu", "Playwrite VN", serif';
+  var FONT_CAL  = '"TieuHocThanhDam", "TieuHocNetDeu", serif';
+  var FONT_DOT  = '"TieuHocTapDo", "TieuHocNetDeu", serif';
+  var FONT_FAM  = FONT_CAL;
 
   var GRID_COLS_U = 40;   // 10 ô ly lớn (4x4 ly nhỏ) theo chiều ngang
   var GRID_ROWS_U = 60;   // 15 ô ly lớn theo chiều dọc
@@ -17,8 +20,7 @@
   var GRID_X = Math.round((W - GRID_W) / 2); // 197px
   var GRID_Y = 342;       // vừa khít dưới tiêu đề và trên viền ngôi sao dưới
 
-  var metrics = null;     // cache đo chiều cao x-height / baseline thực tế của Playwrite VN
-  var dotPatternCanvas = null;
+  var metricsCache = {};  // cache đo chiều cao x-height / baseline thực tế theo từng họ font Tiểu học
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -30,33 +32,40 @@
     return "phieu-luyen-chu" + (base ? "-" + base : "") + ".pdf";
   }
 
-  /* Đợi tải font Playwrite VN cục bộ từ /assets/fonts/playwrite-vn.woff2 */
+  /* Đợi tải đủ 3 bộ font chữ Tiểu học chuẩn (Nét đều, Thanh đậm, Tập đồ chấm đứt) */
   function ensureFont() {
     if (!document.fonts || !document.fonts.load) return Promise.resolve();
     return Promise.all([
-      document.fonts.load('200 48px "Playwrite VN"', "Phiếu Luyện Chữ Aăâđêôơư"),
-      document.fonts.load('300 48px "Playwrite VN"', "Phiếu Luyện Chữ Aăâđêôơư"),
-      document.fonts.load('400 48px "Playwrite VN"', "Họ tên Lớp A")
+      document.fonts.load('400 48px "TieuHocNetDeu"', "Phiếu Luyện Chữ AăâđêôơưMNBP"),
+      document.fonts.load('400 48px "TieuHocThanhDam"', "Phiếu Luyện Chữ AăâđêôơưMNBP"),
+      document.fonts.load('400 48px "TieuHocTapDo"', "Phiếu Luyện Chữ AăâđêôơưMNBP")
     ]).then(function () { return document.fonts.ready; }, function () { });
   }
 
-  /* Đo chính xác chiều cao thân chữ thường ('o') và độ lệch đường cơ sở của Playwrite VN
+  function pickFontFamily(fontStyle, isSample, traceStyle) {
+    if (!isSample && traceStyle === "dotted") return FONT_DOT;
+    var isCalli = fontStyle === "stand-cal" || fontStyle === "slant-cal";
+    return isCalli ? FONT_CAL : FONT_EVEN;
+  }
+
+  /* Đo chính xác chiều cao thân chữ thường ('o') và độ lệch đường cơ sở của từng font Tiểu học
      để chữ đặt khít tuyệt đối lên đường kẻ ngang đậm của vở 4 ô ly */
-  function measureFontMetrics() {
-    if (metrics) return metrics;
-    var size = 100;
-    var baseY = 150;
+  function measureFontMetrics(fam) {
+    fam = fam || FONT_CAL;
+    if (metricsCache[fam]) return metricsCache[fam];
+    var size = 120;
+    var baseY = 180;
     var cv = document.createElement("canvas");
-    cv.width = 260;
-    cv.height = 240;
+    cv.width = 280;
+    cv.height = 280;
     var ctx = cv.getContext("2d");
 
     function bounds(ch) {
       ctx.clearRect(0, 0, cv.width, cv.height);
       ctx.fillStyle = "#000000";
-      ctx.font = "300 " + size + "px " + FONT_FAM;
+      ctx.font = "400 " + size + "px " + fam;
       ctx.textBaseline = "alphabetic";
-      ctx.fillText(ch, 40, baseY);
+      ctx.fillText(ch, 50, baseY);
       var data = ctx.getImageData(0, 0, cv.width, cv.height).data;
       var top = cv.height, bot = 0;
       for (var y = 0; y < cv.height; y++) {
@@ -74,30 +83,12 @@
     var bo = bounds("o") || { top: baseY - 36, bot: baseY, h: 36 };
     var bA = bounds("A") || { top: baseY - 90, bot: baseY, h: 90 };
 
-    metrics = {
-      xRatio: Math.max(0.2, bo.h / size),
-      capRatio: Math.max(0.5, bA.h / size),
+    metricsCache[fam] = {
+      xRatio: Math.max(0.12, bo.h / size),
+      capRatio: Math.max(0.35, bA.h / size),
       baseShift: (bo.bot - baseY) / size
     };
-    return metrics;
-  }
-
-  /* Tạo mẫu chấm mờ để tạo hiệu ứng nét chấm đứt cho bé tô chữ */
-  function getDotMask() {
-    if (dotPatternCanvas) return dotPatternCanvas;
-    var p = document.createElement("canvas");
-    p.width = 7;
-    p.height = 7;
-    var c = p.getContext("2d");
-    c.fillStyle = "#000000";
-    c.beginPath();
-    c.arc(2.2, 2.2, 1.55, 0, Math.PI * 2);
-    c.fill();
-    c.beginPath();
-    c.arc(5.7, 5.7, 1.45, 0, Math.PI * 2);
-    c.fill();
-    dotPatternCanvas = p;
-    return p;
+    return metricsCache[fam];
   }
 
   /* Vẽ 1 ngôi sao 5 cánh đều */
@@ -164,7 +155,7 @@
       var infoY = 166;
       var leftX = GRID_X + 76;
       var rightX = GRID_X + GRID_W - 60;
-      ctx.font = "300 35px " + FONT_FAM;
+      ctx.font = "400 68px " + FONT_CAL;
       ctx.textAlign = "left";
       ctx.fillText("Họ tên:", leftX, infoY);
       var wName = ctx.measureText("Họ tên:").width;
@@ -192,7 +183,7 @@
 
     var title = (cfg.title || "").trim();
     if (title) {
-      ctx.font = "300 54px " + FONT_FAM;
+      ctx.font = "400 108px " + FONT_CAL;
       ctx.textAlign = "center";
       ctx.fillText(title, W / 2, titleY);
     }
@@ -248,123 +239,44 @@
     ctx.restore();
   }
 
-  /* Vẽ 1 chuỗi chữ với 4 kiểu chữ (đứng/nghiêng × nét đều/nét thanh đậm)
-     và 2 kiểu tô mờ (nét liền xám mờ / nét chấm đứt) lên đúng đường cơ sở 4 ô ly */
+  /* Vẽ 1 chuỗi chữ với bộ font Tiểu học chuẩn Bộ GD&ĐT (Nét đều / Thanh đậm / Tập đồ chấm đứt)
+     và tuỳ chọn chữ đứng hoặc chữ nghiêng 15° đặt khít đường cơ sở 4 ô ly */
   var SLANT_SKEW = -0.26795; // nghiêng phải chuẩn 15° (-tan 15°)
 
-  function drawStrokeText(ctx, text, fs, isSlant, isCalli) {
-    var weight = isCalli ? "200 " : "300 ";
-    ctx.font = weight + fs.toFixed(1) + "px " + FONT_FAM;
-    ctx.textBaseline = "alphabetic";
-    ctx.textAlign = "left";
-
-    if (!isCalli) {
-      if (isSlant) ctx.transform(1, 0, SLANT_SKEW, 1, 0, 0);
-      ctx.fillText(text, 0, 0);
-      return;
-    }
-
-    // Nét thanh đậm: mô phỏng ngòi bút máy lá tre nghiêng ~36°
-    // - Nét đưa lên (xéo phải lên) trùng hướng ngòi -> giữ nét thanh mảnh (weight 200)
-    // - Nét sổ xuống / cong xuống vuông góc hướng ngòi -> mở đậm sắc nét, không rơi khỏi đường cơ sở
-    var nibLen = Math.max(2.6, fs * (isSlant ? 0.068 : 0.064));
-    var ang = (isSlant ? 34 : 36) * Math.PI / 180;
-    var ux = Math.cos(ang);
-    var uy = -Math.sin(ang);
-    var steps = Math.max(8, Math.ceil(nibLen * 2.2));
-
-    for (var i = 0; i <= steps; i++) {
-      var d = (i / steps) * nibLen;
-      ctx.save();
-      ctx.translate(ux * d, uy * d);
-      if (isSlant) ctx.transform(1, 0, SLANT_SKEW, 1, 0, 0);
-      ctx.fillText(text, 0, 0);
-      ctx.restore();
-    }
-  }
-
-  function drawGlyphText(ctx, text, x, baselineY, fontSize, isSample, traceStyle, maxWidth, fontStyle) {
+  function drawGlyphText(ctx, text, x, baselineY, targetXHeight, isSample, traceStyle, maxWidth, fontStyle) {
     if (!text) return;
-    var m = measureFontMetrics();
     var isSlant = fontStyle === "slant-even" || fontStyle === "slant-cal";
-    var isCalli = fontStyle === "stand-cal" || fontStyle === "slant-cal";
-    var fs = fontSize;
+    var fam = pickFontFamily(fontStyle, isSample, traceStyle);
+    var m = measureFontMetrics(fam);
+    var fs = targetXHeight / m.xRatio;
 
     ctx.save();
-    ctx.font = (isCalli ? "200 " : "300 ") + fs.toFixed(1) + "px " + FONT_FAM;
+    ctx.font = "400 " + fs.toFixed(1) + "px " + fam;
     ctx.textBaseline = "alphabetic";
     ctx.textAlign = "left";
 
     // Nếu cụm từ dài hơn bề rộng cho phép -> thu nhẹ cỡ chữ để không tràn lưới
-    var extraRight = (isSlant ? fs * 0.45 : 0) + (isCalli ? fs * 0.08 : 0);
+    var extraRight = isSlant ? fs * 0.35 : 0;
     var measured = ctx.measureText(text).width + extraRight;
     if (maxWidth && measured > maxWidth) {
-      fs = Math.max(18, fs * (maxWidth / measured));
-      ctx.font = (isCalli ? "200 " : "300 ") + fs.toFixed(1) + "px " + FONT_FAM;
-      measured = ctx.measureText(text).width + extraRight;
+      fs = Math.max(20, fs * (maxWidth / measured));
+      ctx.font = "400 " + fs.toFixed(1) + "px " + fam;
     }
 
     var drawY = baselineY - m.baseShift * fs;
-    var color = isSample ? "#191c26" : (traceStyle === "dotted" ? "#777e8e" : "#a0a6b3");
-
-    if (!isSample && traceStyle === "dotted") {
-      // Vẽ lên canvas phụ (đầy đủ kiểu đứng/nghiêng & thanh đậm) rồi tạo hiệu ứng nét chấm đứt
-      var padL = Math.ceil(fs * 0.8);
-      var padR = Math.ceil(fs * 1.1);
-      var padTop = Math.ceil(fs * 2.3);
-      var padBot = Math.ceil(fs * 1.2);
-      var cw = Math.ceil(measured + padL + padR);
-      var ch = padTop + padBot;
-      var off = document.createElement("canvas");
-      off.width = Math.max(12, cw);
-      off.height = Math.max(12, ch);
-      var oc = off.getContext("2d");
-      oc.fillStyle = color;
-      oc.save();
-      oc.translate(padL, padTop);
-      drawStrokeText(oc, text, fs, isSlant, isCalli);
-      oc.restore();
-      oc.globalCompositeOperation = "destination-in";
-      oc.fillStyle = oc.createPattern(getDotMask(), "repeat");
-      oc.fillRect(0, 0, off.width, off.height);
-      ctx.drawImage(off, x - padL, drawY - padTop);
-      ctx.restore();
-      return;
-    }
-
-    // Với chữ tô mờ + nét thanh đậm: vẽ vào canvas phụ trước để không bị chồng đậm phần giao giữa các nét
-    if (!isSample && isCalli) {
-      var pL = Math.ceil(fs * 0.8);
-      var pR = Math.ceil(fs * 1.1);
-      var pT = Math.ceil(fs * 2.3);
-      var pB = Math.ceil(fs * 1.2);
-      var off2 = document.createElement("canvas");
-      off2.width = Math.max(12, Math.ceil(measured + pL + pR));
-      off2.height = Math.max(12, pT + pB);
-      var oc2 = off2.getContext("2d");
-      oc2.fillStyle = "#191c26";
-      oc2.save();
-      oc2.translate(pL, pT);
-      drawStrokeText(oc2, text, fs, isSlant, true);
-      oc2.restore();
-      // Đổi toàn bộ nét sang màu xám mờ đồng nhất
-      oc2.globalCompositeOperation = "source-in";
-      oc2.fillStyle = color;
-      oc2.fillRect(0, 0, off2.width, off2.height);
-      ctx.drawImage(off2, x - pL, drawY - pT);
-      ctx.restore();
-      return;
-    }
+    var color = isSample ? "#141720" : (traceStyle === "dotted" ? "#5f6676" : "#a3a9b6");
 
     ctx.fillStyle = color;
     ctx.translate(x, drawY);
-    drawStrokeText(ctx, text, fs, isSlant, isCalli);
+    if (isSlant) ctx.transform(1, 0, SLANT_SKEW, 1, 0, 0);
+    ctx.fillText(text, 0, 0);
     ctx.restore();
   }
 
   /* Tính danh sách các dòng sẽ vẽ theo chế độ 1 chữ cái hoặc cụm từ / nhiều dòng */
   function buildPagesPlan(cfg) {
-    var m = measureFontMetrics();
+    var baseFam = pickFontFamily(cfg.fontStyle, true, cfg.traceStyle);
+    var m = measureFontMetrics(baseFam);
     var isSmall = cfg.size === "small";
     var targetXHeight = (isSmall ? 1.0 : 2.0) * U;
     var fontSize = targetXHeight / m.xRatio;
@@ -378,7 +290,7 @@
 
     // Dùng canvas tạm đo chiều rộng văn bản
     var probe = document.createElement("canvas").getContext("2d");
-    probe.font = "300 " + fontSize.toFixed(1) + "px " + FONT_FAM;
+    probe.font = "400 " + fontSize.toFixed(1) + "px " + baseFam;
 
     var blankRows = Math.max(0, Math.min(rowsPerPage - 1, parseInt(cfg.blankRows, 10) || 0));
     var usableRows = Math.max(1, rowsPerPage - blankRows);
@@ -459,6 +371,8 @@
     return {
       pages: pages,
       fontSize: fontSize,
+      targetXHeight: targetXHeight,
+      baseFam: baseFam,
       stepU: stepU,
       firstBaselineU: firstBaselineU
     };
@@ -480,10 +394,11 @@
 
     var rows = plan.pages[pageIdx] || [];
     var fs = plan.fontSize;
+    var targetXH = plan.targetXHeight;
 
     // Đo sẵn bề rộng chữ
     ctx.save();
-    ctx.font = "300 " + fs.toFixed(1) + "px " + FONT_FAM;
+    ctx.font = "400 " + fs.toFixed(1) + "px " + (plan.baseFam || FONT_CAL);
 
     rows.forEach(function (row, idx) {
       if (row.type === "blank") return;
@@ -508,12 +423,12 @@
             var drawW = Math.min(tw, maxW);
             x = GRID_X + c * slotW + Math.max(U * 0.7, (slotW - drawW) / 2);
           }
-          drawGlyphText(ctx, row.text, x, baselineY, fs, isSample, cfg.traceStyle, maxW, cfg.fontStyle);
+          drawGlyphText(ctx, row.text, x, baselineY, targetXH, isSample, cfg.traceStyle, maxW, cfg.fontStyle);
         }
       } else if (row.type === "line") {
         var xLine = GRID_X + 2 * U;
         var maxLineW = GRID_W - 3.5 * U;
-        drawGlyphText(ctx, row.text, xLine, baselineY, fs, row.isSample, cfg.traceStyle, maxLineW, cfg.fontStyle);
+        drawGlyphText(ctx, row.text, xLine, baselineY, targetXH, row.isSample, cfg.traceStyle, maxLineW, cfg.fontStyle);
       }
     });
 
@@ -602,7 +517,7 @@
       phraseText: "Em yêu trường em",
       title: "Phiếu Luyện Chữ",
       showStudent: true,
-      fontStyle: "stand-even",
+      fontStyle: "stand-cal",
       size: "medium",
       traceStyle: "solid",
       cols: "5",
@@ -858,7 +773,7 @@
     syncVisibility();
     syncSetButtons();
     ensureFont().then(function () {
-      metrics = null; // đo lại sau khi font thật đã tải xong
+      metricsCache = {}; // đo lại sau khi font thật đã tải xong
       drawPreview();
     });
   }

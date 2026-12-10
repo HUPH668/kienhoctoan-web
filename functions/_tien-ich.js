@@ -225,10 +225,10 @@ function writeView(faqs) {
   const LOWER = ["a","ă","â","b","c","d","đ","e","ê","g","h","i","k","l","m","n","o","ô","ơ","p","q","r","s","t","u","ư","v","x","y"];
   const DIGITS = ["0","1","2","3","4","5","6","7","8","9"];
   const quickPhrases = [
+    ["Bảng chữ hoa chuẩn", "A M N B P R\\nD Đ C G L S\\nE I K H V T"],
     ["Em yêu trường em", "Em yêu trường em"],
     ["Chăm ngoan học giỏi", "Chăm ngoan học giỏi"],
     ["Con mèo nhỏ", "con mèo nhỏ"],
-    ["Đi học đúng giờ", "Đi học đúng giờ"],
     ["Bộ 7 từ lớp 1", "con cá\\nquả cam\\nđi học\\nbông hoa\\nngôi sao\\nquyển vở\\nbàn học"]
   ];
   const icPrint = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V4h12v5M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v6H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -290,10 +290,10 @@ function writeView(faqs) {
         <div class="lw-grp">
           <span class="lw-lb">Kiểu chữ luyện viết</span>
           <div class="lw-seg lw-seg-2">
-            <button type="button" class="lw-sg lw-st-btn on" data-lw-set="fontStyle" data-lw-val="stand-even"><span class="lw-st-ex lw-st-se">A</span><span><b>Chữ đứng</b><small>Nét đều</small></span></button>
+            <button type="button" class="lw-sg lw-st-btn on" data-lw-set="fontStyle" data-lw-val="stand-cal"><span class="lw-st-ex lw-st-sc">A</span><span><b>Chữ đứng</b><small>Nét thanh đậm (chuẩn)</small></span></button>
+            <button type="button" class="lw-sg lw-st-btn" data-lw-set="fontStyle" data-lw-val="slant-cal"><span class="lw-st-ex lw-st-lc">A</span><span><b>Chữ nghiêng</b><small>Nét thanh đậm (15°)</small></span></button>
+            <button type="button" class="lw-sg lw-st-btn" data-lw-set="fontStyle" data-lw-val="stand-even"><span class="lw-st-ex lw-st-se">A</span><span><b>Chữ đứng</b><small>Nét đều</small></span></button>
             <button type="button" class="lw-sg lw-st-btn" data-lw-set="fontStyle" data-lw-val="slant-even"><span class="lw-st-ex lw-st-le">A</span><span><b>Chữ nghiêng</b><small>Nét đều (15°)</small></span></button>
-            <button type="button" class="lw-sg lw-st-btn" data-lw-set="fontStyle" data-lw-val="stand-cal"><span class="lw-st-ex lw-st-sc">A</span><span><b>Chữ đứng</b><small>Nét thanh đậm</small></span></button>
-            <button type="button" class="lw-sg lw-st-btn" data-lw-set="fontStyle" data-lw-val="slant-cal"><span class="lw-st-ex lw-st-lc">A</span><span><b>Chữ nghiêng</b><small>Nét thanh đậm</small></span></button>
           </div>
         </div>
 
@@ -371,7 +371,7 @@ function writeView(faqs) {
       <div class="lw-bar">
         <div class="lw-bar-meta">
           <span class="lw-badge">A4 · 200 DPI</span>
-          <span class="lw-bar-t" id="lwSummary">1 trang · Chữ đứng nét đều · Cỡ vừa (Lớp 1) · 5 chữ/dòng</span>
+          <span class="lw-bar-t" id="lwSummary">1 trang · Chữ đứng nét thanh đậm · Cỡ vừa (Lớp 1) · 5 chữ/dòng</span>
         </div>
         <div class="lw-pager" id="lwPager" hidden>
           <button type="button" class="b-gh sm" id="lwPrevPage" aria-label="Trang trước">‹</button>
