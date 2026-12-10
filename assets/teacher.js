@@ -491,12 +491,21 @@
     DGNL: "Đánh giá năng lực", HSG: "Học sinh giỏi", BAI: "Theo bài", KHAC: "Đề khác",
   };
   const PAPER_ORDER = ["CHK1", "GHK1", "CHK2", "GHK2", "TS6", "TS10", "TNTHPT", "DGNL", "HSG", "BAI", "KHAC"];
-  let pmMode = "list", pmState = { g: "", kind: "", status: "all", q: "", tag: "", offset: 0 };
+  const SCOPE_MAP = { "": "Đề thường / cấp trường", PROVINCE: "Đề chung Sở GD&ĐT", STRUCT: "Cấu trúc / Tham khảo Sở GD" };
+  let pmMode = "list", pmState = { g: "", kind: "", status: "all", q: "", tag: "", province: "", offset: 0 };
 
   async function tabPapers(el) {
     const presets = (window.KHTexImport && window.KHTexImport.HOT_PRESETS) || [
       "Cấu trúc TP.HCM", "Cấu trúc Hà Nội", "Đề Sở GD", "ĐGNL ĐHQG TP.HCM",
       "ĐGNL ĐHQG Hà Nội", "ĐGTD Bách Khoa", "Tuyển sinh lớp 10", "Tuyển sinh lớp 6", "Chuyên Toán",
+    ];
+    const provincesList = (window.KHTexImport && window.KHTexImport.PROVINCES) || [
+      "TP. Hồ Chí Minh", "Hà Nội", "Đà Nẵng", "Hải Phòng", "Cần Thơ", "Huế",
+      "An Giang", "Bắc Ninh", "Cà Mau", "Cao Bằng", "Đắk Lắk", "Điện Biên",
+      "Đồng Nai", "Đồng Tháp", "Gia Lai", "Hà Tĩnh", "Hưng Yên", "Khánh Hoà",
+      "Lai Châu", "Lâm Đồng", "Lạng Sơn", "Lào Cai", "Nghệ An", "Ninh Bình",
+      "Phú Thọ", "Quảng Ngãi", "Quảng Ninh", "Quảng Trị", "Sơn La", "Tây Ninh",
+      "Thái Nguyên", "Thanh Hoá", "Tuyên Quang", "Vĩnh Long",
     ];
     const modeBar = h("div", { class: "pm-tabs" },
       h("button", { type: "button", class: "pm-tab" + (pmMode === "list" ? " on" : ""), onclick: () => { pmMode = "list"; el.innerHTML = ""; tabPapers(el); } }, "Kho đề trên web"),
@@ -522,7 +531,8 @@
         h("option", { value: "" }, "Mọi loại đề"),
         ...PAPER_ORDER.map((k) => h("option", { value: k, selected: pmState.kind === k }, PAPER_KINDS[k])));
       const tSel = h("select", { "aria-label": "Chủ đề hot" }, h("option", { value: "" }, "Mọi chủ đề hot"));
-      filterHost.append(h("div", { class: "pm-frow" }, qIn, gSel, kSel, tSel));
+      const pSel = h("select", { "aria-label": "Tỉnh / Thành phố" }, h("option", { value: "" }, "Mọi Tỉnh / TP"));
+      filterHost.append(h("div", { class: "pm-frow" }, qIn, gSel, kSel, pSel, tSel));
 
       let selected = new Set();
       let curItems = [];
@@ -535,6 +545,10 @@
         const ekSel = h("select", {}, ...PAPER_ORDER.map((k) => h("option", { value: k, selected: p.kind === k }, PAPER_KINDS[k])));
         const minIn = h("input", { type: "number", min: 5, max: 240, value: String(p.minutes || 90) });
         const prIn = h("input", { type: "number", min: 2, max: 500, placeholder: "Bỏ trống = miễn phí", value: p.price ? String(p.price) : "" });
+        const provDl = h("datalist", { id: "pmEditProvList" }, ...provincesList.map((pv) => h("option", { value: pv })));
+        const provIn = h("input", { type: "text", list: "pmEditProvList", placeholder: "VD: TP. Hồ Chí Minh, Hà Nội…", value: p.province || "", maxlength: 60 });
+        const scSel = h("select", {},
+          ...Object.entries(SCOPE_MAP).map(([k, lbl]) => h("option", { value: k, selected: (p.scope || "") === k }, lbl)));
         const actIn = h("input", { type: "checkbox", checked: !!p.active });
         let curTags = Array.isArray(p.tags) ? [...p.tags] : [];
         const tagBox = h("div", { class: "pm-tagpick" });
@@ -573,6 +587,7 @@
               const r = await T("t_paper_update", {
                 p_id: p.id, p_title: titleIn.value, p_g: +egSel.value, p_kind: ekSel.value,
                 p_minutes: parseInt(minIn.value, 10) || 90, p_price: prVal, p_active: actIn.checked, p_tags: curTags,
+                p_province: provIn.value.trim(), p_scope: scSel.value,
               });
               if (r && r.error) { KT.toast(r.error, "bad"); saveBtn.disabled = false; return; }
               KT.toast("Đã lưu thông tin đề thi", "ok");
@@ -590,6 +605,8 @@
             h("div", {}, h("label", {}, "Loại đề"), ekSel),
             h("div", {}, h("label", {}, "Thời gian (phút)"), minIn),
             h("div", {}, h("label", {}, "Điểm đặc biệt (bỏ trống = miễn phí)"), prIn),
+            h("div", {}, h("label", {}, "Tỉnh / Thành phố"), provDl, provIn),
+            h("div", {}, h("label", {}, "Phạm vi ra đề"), scSel),
             h("label", { class: "chk full" }, actIn, "Hiển thị công khai trên trang web"),
             h("div", { class: "full" },
               h("label", {}, "Chủ đề hot / Nhãn tỉnh thành"),
@@ -608,8 +625,13 @@
         const bkKind = h("select", { style: "max-width:170px" },
           h("option", { value: "" }, "Đổi loại đề…"),
           ...PAPER_ORDER.map((k) => h("option", { value: k }, PAPER_KINDS[k])));
-        const bkTag = h("input", { type: "text", list: "pmHotList", placeholder: "Gắn chủ đề hot…", style: "max-width:190px" });
+        const bkTag = h("input", { type: "text", list: "pmHotList", placeholder: "Gắn chủ đề hot…", style: "max-width:170px" });
         const dl = h("datalist", { id: "pmHotList" }, ...[...new Set(allKnownTags)].map((t) => h("option", { value: t })));
+        const bkProv = h("input", { type: "text", list: "pmBulkProvList", placeholder: "Gắn Tỉnh / TP…", style: "max-width:165px" });
+        const dlProv = h("datalist", { id: "pmBulkProvList" }, ...provincesList.map((pv) => h("option", { value: pv })));
+        const bkScope = h("select", { style: "max-width:175px" },
+          h("option", { value: "__none__" }, "Phạm vi đề…"),
+          ...Object.entries(SCOPE_MAP).map(([k, lbl]) => h("option", { value: k }, lbl)));
 
         const runBulk = async (action, val, label) => {
           try {
@@ -626,7 +648,11 @@
           h("button", { type: "button", class: "btn sm", onclick: () => runBulk("activate", null, "Đã bật hiển thị") }, "Bật hiển thị"),
           h("button", { type: "button", class: "btn ghost sm", onclick: () => runBulk("deactivate", null, "Đã ẩn") }, "Ẩn đề"),
           bkKind,
-          h("button", { type: "button", class: "btn ghost sm", onclick: () => { if (!bkKind.value) return KT.toast("Chọn loại đề trước.", "bad"); runBulk("set_kind", bkKind.value, "Đã đổi loại đề"); } }, "Áp dụng loại"),
+          h("button", { type: "button", class: "btn ghost sm", onclick: () => { if (!bkKind.value) return KT.toast("Chọn loại đề trước.", "bad"); runBulk("set_kind", bkKind.value, "Đã đổi loại đề"); } }, "Đổi loại"),
+          dlProv, bkProv,
+          h("button", { type: "button", class: "btn ghost sm", onclick: () => { if (!bkProv.value.trim()) return KT.toast("Chọn hoặc nhập Tỉnh/TP cần gắn.", "bad"); runBulk("set_province", bkProv.value.trim(), "Đã gắn Tỉnh/TP"); } }, "Gắn Tỉnh/TP"),
+          bkScope,
+          h("button", { type: "button", class: "btn ghost sm", onclick: () => { if (bkScope.value === "__none__") return KT.toast("Chọn phạm vi ra đề trước.", "bad"); runBulk("set_scope", bkScope.value, "Đã đặt phạm vi"); } }, "Đặt phạm vi"),
           dl, bkTag,
           h("button", { type: "button", class: "btn ghost sm", onclick: () => { if (!bkTag.value.trim()) return KT.toast("Nhập chủ đề hot cần gắn.", "bad"); runBulk("add_tag", bkTag.value.trim(), "Đã gắn chủ đề"); } }, "Gắn chủ đề"),
           h("button", { type: "button", class: "btn ghost sm", style: "color:var(--bad)", onclick: () => KT.confirm("Xoá " + n + " đề đã chọn?", "Các đề này sẽ bị xoá vĩnh viễn khỏi danh sách đề thi (câu hỏi trong ngân hàng vẫn giữ nguyên).", () => runBulk("delete", null, "Đã xoá")) }, "Xoá"));
@@ -643,6 +669,7 @@
             p_status: pmState.status || "all",
             p_q: pmState.q || null,
             p_tag: pmState.tag || null,
+            p_province: pmState.province || null,
             p_limit: 50,
             p_offset: pmState.offset || 0,
           });
@@ -654,6 +681,10 @@
         tSel.innerHTML = "";
         tSel.append(h("option", { value: "" }, "Mọi chủ đề hot (" + (d.tags || []).length + ")"),
           ...(d.tags || []).map((tg) => h("option", { value: tg, selected: tg === prevTag }, tg)));
+        const prevProv = pmState.province;
+        pSel.innerHTML = "";
+        pSel.append(h("option", { value: "" }, "Mọi Tỉnh / TP (" + (d.provinces || []).length + ")"),
+          ...(d.provinces || []).map((pv) => h("option", { value: pv, selected: pv === prevProv }, pv)));
 
         const stCards = [
           ["all", "Tất cả đề", s.total || 0, ""],
@@ -711,9 +742,12 @@
           const parts = [c.MC ? c.MC + " MC" : "", c.TF ? c.TF + " ĐS" : "", c.SA ? c.SA + " TLN" : "", c.TL ? c.TL + " TL" : ""].filter(Boolean).join(" · ");
           const missing = p.n_src > 0 && p.n < p.n_src;
           const isLive = p.active && !/^LocCauHoiID/i.test(p.title || "");
-          const tagsEl = (p.tags && p.tags.length)
-            ? h("div", { class: "pm-tags" }, ...p.tags.map((tg) => h("span", { class: "pm-tag" }, tg)))
-            : null;
+          const badges = [];
+          if (p.province) badges.push(h("span", { class: "pill", style: "background:#e0f2fe;color:#0369a1;font-size:11.5px" }, p.province));
+          if (p.scope === "PROVINCE") badges.push(h("span", { class: "pill warn", style: "font-size:11.5px" }, "Đề chung Sở GD"));
+          else if (p.scope === "STRUCT") badges.push(h("span", { class: "pill", style: "background:#fef3c7;color:#92400e;font-size:11.5px" }, "Cấu trúc Sở GD"));
+          (p.tags || []).forEach((tg) => badges.push(h("span", { class: "pm-tag" }, tg)));
+          const tagsEl = badges.length ? h("div", { class: "pm-tags" }, ...badges) : null;
 
           tbody.append(h("tr", { class: p.active ? "" : "muted" },
             h("td", {}, cb),
@@ -770,6 +804,7 @@
       });
       gSel.onchange = () => { pmState.g = gSel.value; pmState.offset = 0; loadList(); };
       kSel.onchange = () => { pmState.kind = kSel.value; pmState.offset = 0; loadList(); };
+      pSel.onchange = () => { pmState.province = pSel.value; pmState.offset = 0; loadList(); };
       tSel.onchange = () => { pmState.tag = tSel.value; pmState.offset = 0; loadList(); };
       loadList();
       return;
@@ -853,6 +888,8 @@
               n_src: p.n_src, minutes: parseInt(p.minutes, 10) || 90,
               price: p.price ? parseInt(p.price, 10) : null,
               tags: p.tags || [],
+              province: (p.province || "").trim(),
+              scope: p.scope || "",
               items: p.items.map((q) => q.id),
             }));
             await T("t_import_papers", { p_rows: paperRows });
@@ -876,10 +913,13 @@
           pubBtn,
           h("button", { type: "button", class: "btn ghost sm", onclick: () => { queue = []; drawQueue(); msg.textContent = ""; } }, "Xoá danh sách")));
 
+      listHost.append(h("datalist", { id: "pmUpProvList" }, ...provincesList.map((pv) => h("option", { value: pv }))));
       queue.forEach((item, idx) => {
         const ti = h("input", { type: "text", value: item.title, maxlength: 200, oninput: () => (item.title = ti.value) });
         const gs = h("select", { onchange: () => (item.g = +gs.value) }, ...KT.GRADES.map((g) => h("option", { value: String(g), selected: +item.g === g }, "Toán " + g)));
         const ks = h("select", { onchange: () => (item.kind = ks.value) }, ...PAPER_ORDER.map((k) => h("option", { value: k, selected: item.kind === k }, PAPER_KINDS[k])));
+        const pvi = h("input", { type: "text", list: "pmUpProvList", placeholder: "VD: TP. Hồ Chí Minh, Hà Nội…", value: item.province || "", maxlength: 60, oninput: () => (item.province = pvi.value.trim()) });
+        const scs = h("select", { onchange: () => (item.scope = scs.value) }, ...Object.entries(SCOPE_MAP).map(([k, lbl]) => h("option", { value: k, selected: (item.scope || "") === k }, lbl)));
         const mi = h("input", { type: "number", min: 5, max: 240, value: String(item.minutes || 90), oninput: () => (item.minutes = +mi.value || 90) });
         const pi = h("input", { type: "number", min: 2, max: 500, placeholder: "Miễn phí", value: item.price ? String(item.price) : "", oninput: () => (item.price = pi.value.trim() ? +pi.value : null) });
 
@@ -925,6 +965,8 @@
             h("div", { class: "full" }, h("label", {}, "Tiêu đề đề thi"), ti),
             h("div", {}, h("label", {}, "Khối lớp"), gs),
             h("div", {}, h("label", {}, "Loại đề"), ks),
+            h("div", {}, h("label", {}, "Tỉnh / Thành phố"), pvi),
+            h("div", {}, h("label", {}, "Phạm vi ra đề"), scs),
             h("div", {}, h("label", {}, "Thời gian (phút)"), mi),
             h("div", {}, h("label", {}, "Điểm đặc biệt"), pi),
             h("div", { class: "full" },
@@ -974,10 +1016,11 @@
       ["emerald", "Xanh lá", "#047857"],
     ];
     const QUICK_TEMPLATES = [
-      { label: "+ Mẫu Cấu trúc TP.HCM", title: "Đề kiểm tra cấu trúc TP.HCM", subtitle: "Tuyển chọn đề giữa kì, cuối kì theo cấu trúc Sở GD&ĐT TP.HCM mới nhất, có tải PDF & lời giải.", badge: "Cấu trúc TP.HCM", color: "purple", tag_match: "Cấu trúc TP.HCM", filter_grade: "", filter_kind: "" },
-      { label: "+ Mẫu Tuyển sinh lớp 10", title: "Bộ đề Tuyển sinh vào lớp 10", subtitle: "Tổng hợp đề thi chính thức và đề thi thử vào lớp 10 môn Toán các tỉnh thành, có đáp án chi tiết.", badge: "Tuyển sinh 10", color: "gold", tag_match: "", filter_grade: "9", filter_kind: "TS10" },
-      { label: "+ Mẫu Đánh giá năng lực", title: "Thi thử Đánh giá năng lực (ĐGNL)", subtitle: "Bộ đề luyện tư duy Toán học theo cấu trúc ĐHQG TP.HCM, ĐHQG Hà Nội và ĐGTD Bách Khoa.", badge: "ĐGNL 2026", color: "rose", tag_match: "", filter_grade: "12", filter_kind: "DGNL" },
-      { label: "+ Mẫu Thi thử TN THPT", title: "Bộ đề Thi thử Tốt nghiệp THPT", subtitle: "Tuyển tập đề thi thử tốt nghiệp THPT Toán 12 theo cấu trúc mới (Trắc nghiệm, Đúng/Sai, Trả lời ngắn).", badge: "TN THPT 2026", color: "indigo", tag_match: "", filter_grade: "12", filter_kind: "TNTHPT" },
+      { label: "+ Mẫu Đề Sở GD TP.HCM", title: "Đề chung Sở GD&ĐT TP. Hồ Chí Minh", subtitle: "Tuyển tập đề kiểm tra học kì, đề tham khảo theo cấu trúc chung Sở GD&ĐT TP. Hồ Chí Minh, có tải PDF & lời giải.", badge: "Sở GD TP.HCM", color: "purple", tag_match: "", filter_province: "TP. Hồ Chí Minh", filter_grade: "", filter_kind: "" },
+      { label: "+ Mẫu Đề Sở GD Hà Nội", title: "Đề chung Sở GD&ĐT Hà Nội", subtitle: "Tổng hợp đề thi học kì và khảo sát chất lượng môn Toán của Sở GD&ĐT Hà Nội, có đáp án & tải PDF miễn phí.", badge: "Sở GD Hà Nội", color: "teal", tag_match: "", filter_province: "Hà Nội", filter_grade: "", filter_kind: "" },
+      { label: "+ Mẫu Tuyển sinh lớp 10", title: "Bộ đề Tuyển sinh vào lớp 10", subtitle: "Tổng hợp đề thi chính thức và đề thi thử vào lớp 10 môn Toán các tỉnh thành, có đáp án chi tiết.", badge: "Tuyển sinh 10", color: "gold", tag_match: "", filter_province: "", filter_grade: "9", filter_kind: "TS10" },
+      { label: "+ Mẫu Đánh giá năng lực", title: "Thi thử Đánh giá năng lực (ĐGNL)", subtitle: "Bộ đề luyện tư duy Toán học theo cấu trúc ĐHQG TP.HCM, ĐHQG Hà Nội và ĐGTD Bách Khoa.", badge: "ĐGNL 2026", color: "rose", tag_match: "", filter_province: "", filter_grade: "12", filter_kind: "DGNL" },
+      { label: "+ Mẫu Thi thử TN THPT", title: "Bộ đề Thi thử Tốt nghiệp THPT", subtitle: "Tuyển tập đề thi thử tốt nghiệp THPT Toán 12 theo cấu trúc mới (Trắc nghiệm, Đúng/Sai, Trả lời ngắn).", badge: "TN THPT 2026", color: "indigo", tag_match: "", filter_province: "", filter_grade: "12", filter_kind: "TNTHPT" },
     ];
     const slugVi = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d")
       .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 90);
@@ -985,6 +1028,14 @@
     const presets = (window.KHTexImport && window.KHTexImport.HOT_PRESETS) || [
       "Cấu trúc TP.HCM", "Cấu trúc Hà Nội", "Đề Sở GD", "ĐGNL ĐHQG TP.HCM",
       "ĐGNL ĐHQG Hà Nội", "ĐGTD Bách Khoa", "Tuyển sinh lớp 10", "Tuyển sinh lớp 6", "Chuyên Toán",
+    ];
+    const provincesList = (window.KHTexImport && window.KHTexImport.PROVINCES) || [
+      "TP. Hồ Chí Minh", "Hà Nội", "Đà Nẵng", "Hải Phòng", "Cần Thơ", "Huế",
+      "An Giang", "Bắc Ninh", "Cà Mau", "Cao Bằng", "Đắk Lắk", "Điện Biên",
+      "Đồng Nai", "Đồng Tháp", "Gia Lai", "Hà Tĩnh", "Hưng Yên", "Khánh Hoà",
+      "Lai Châu", "Lâm Đồng", "Lạng Sơn", "Lào Cai", "Nghệ An", "Ninh Bình",
+      "Phú Thọ", "Quảng Ngãi", "Quảng Ninh", "Quảng Trị", "Sơn La", "Tây Ninh",
+      "Thái Nguyên", "Thanh Hoá", "Tuyên Quang", "Vĩnh Long",
     ];
 
     let editId = null, slugManual = false, curColor = "purple", pinnedIds = [], pinnedMeta = {};
@@ -996,6 +1047,8 @@
     const badgeIn = h("input", { type: "text", maxlength: 40, value: "Chủ đề hot", placeholder: "VD: Chủ đề hot, Tuyển sinh 10, ĐGNL…" });
     const tagIn = h("input", { type: "text", list: "hcTagPresets", maxlength: 60, placeholder: "VD: Cấu trúc TP.HCM (tự gom đề có gắn nhãn này)" });
     const tagDatalist = h("datalist", { id: "hcTagPresets" }, ...presets.map((t) => h("option", { value: t })));
+    const provIn = h("input", { type: "text", list: "hcProvPresets", maxlength: 60, placeholder: "VD: TP. Hồ Chí Minh, Hà Nội… (tự gom đề theo tỉnh)" });
+    const provDatalist = h("datalist", { id: "hcProvPresets" }, ...provincesList.map((pv) => h("option", { value: pv })));
     const gradeSel = h("select", {},
       h("option", { value: "" }, "Mọi khối lớp"),
       ...KT.GRADES.map((g) => h("option", { value: String(g) }, "Toán " + g)));
@@ -1076,7 +1129,7 @@
       editId = null; slugManual = false; curColor = "purple"; pinnedIds = [];
       formTitle.textContent = "Tạo bộ đề / chủ đề hot mới";
       titleIn.value = ""; slugIn.value = ""; subIn.value = ""; badgeIn.value = "Chủ đề hot";
-      tagIn.value = ""; gradeSel.value = ""; kindSel.value = ""; sortIn.value = "0";
+      tagIn.value = ""; provIn.value = ""; gradeSel.value = ""; kindSel.value = ""; sortIn.value = "0";
       homeChk.checked = true; actChk.checked = true; pSearch.value = ""; pRes.innerHTML = "";
       saveBtn.textContent = "Tạo bộ đề & hiển thị lên web"; cancelBtn.classList.add("hidden");
       drawColors(); drawPinned();
@@ -1089,8 +1142,8 @@
         const slug = slugIn.value.trim() || slugVi(title);
         if (!title) return KT.toast("Nhập tên bộ đề / chủ đề hot.", "bad");
         if (!slug) return KT.toast("Đường dẫn (slug) không hợp lệ.", "bad");
-        if (!tagIn.value.trim() && !gradeSel.value && !kindSel.value && !pinnedIds.length) {
-          return KT.toast("Hãy chọn ít nhất 1 tiêu chí gom tự động (Nhãn/Khối/Loại) hoặc ghim ít nhất 1 đề.", "bad");
+        if (!tagIn.value.trim() && !provIn.value.trim() && !gradeSel.value && !kindSel.value && !pinnedIds.length) {
+          return KT.toast("Hãy chọn ít nhất 1 tiêu chí gom tự động (Tỉnh/TP, Nhãn, Khối, Loại) hoặc ghim ít nhất 1 đề.", "bad");
         }
         saveBtn.disabled = true;
         try {
@@ -1104,6 +1157,7 @@
             p_tag_match: tagIn.value.trim(),
             p_filter_grade: gradeSel.value ? +gradeSel.value : null,
             p_filter_kind: kindSel.value || "",
+            p_filter_province: provIn.value.trim(),
             p_paper_ids: pinnedIds,
             p_show_home: homeChk.checked,
             p_active: actChk.checked,
@@ -1123,7 +1177,8 @@
         onclick: () => {
           editId = null; slugManual = false;
           titleIn.value = tpl.title; slugIn.value = slugVi(tpl.title); subIn.value = tpl.subtitle;
-          badgeIn.value = tpl.badge; curColor = tpl.color; tagIn.value = tpl.tag_match;
+          badgeIn.value = tpl.badge; curColor = tpl.color; tagIn.value = tpl.tag_match || "";
+          provIn.value = tpl.filter_province || "";
           gradeSel.value = tpl.filter_grade; kindSel.value = tpl.filter_kind;
           homeChk.checked = true; actChk.checked = true;
           drawColors();
@@ -1141,6 +1196,7 @@
         h("div", {}, h("label", {}, "Nhãn nổi bật trên thẻ"), badgeIn),
         h("div", { class: "full" }, h("label", {}, "Mô tả ngắn"), subIn),
         h("div", { class: "full" }, h("label", {}, "Màu nhận diện thẻ"), colorWrap),
+        h("div", {}, h("label", {}, "Gom tự động theo Tỉnh / Thành phố"), provDatalist, provIn),
         h("div", {}, h("label", {}, "Gom tự động theo Chủ đề hot (tag)"), tagDatalist, tagIn),
         h("div", {}, h("label", {}, "Gom tự động theo Khối lớp"), gradeSel),
         h("div", {}, h("label", {}, "Gom tự động theo Loại đề"), kindSel),
@@ -1161,6 +1217,7 @@
       const grid = h("div", { class: "hc-adm-grid" });
       list.forEach((c) => {
         const rules = [];
+        if (c.filter_province) rules.push("Tỉnh/TP: " + c.filter_province);
         if (c.tag_match) rules.push("Nhãn: #" + c.tag_match);
         if (c.filter_grade) rules.push("Toán " + c.filter_grade);
         if (c.filter_kind) rules.push(PAPER_KINDS[c.filter_kind] || c.filter_kind);
@@ -1184,7 +1241,8 @@
                 formTitle.textContent = "Chỉnh sửa bộ đề: " + c.title;
                 titleIn.value = c.title || ""; slugIn.value = c.slug || ""; subIn.value = c.subtitle || "";
                 badgeIn.value = c.badge || "Chủ đề hot"; curColor = c.color || "purple";
-                tagIn.value = c.tag_match || ""; gradeSel.value = c.filter_grade ? String(c.filter_grade) : "";
+                tagIn.value = c.tag_match || ""; provIn.value = c.filter_province || "";
+                gradeSel.value = c.filter_grade ? String(c.filter_grade) : "";
                 kindSel.value = c.filter_kind || ""; sortIn.value = String(c.sort_order || 0);
                 homeChk.checked = !!c.show_home; actChk.checked = !!c.active;
                 pinnedIds = Array.isArray(c.paper_ids) ? [...c.paper_ids] : [];
@@ -1201,7 +1259,8 @@
                     p_id: c.id, p_slug: c.slug, p_title: c.title, p_subtitle: c.subtitle || "",
                     p_badge: c.badge || "Chủ đề hot", p_color: c.color || "purple",
                     p_tag_match: c.tag_match || "", p_filter_grade: c.filter_grade || null,
-                    p_filter_kind: c.filter_kind || "", p_paper_ids: c.paper_ids || [],
+                    p_filter_kind: c.filter_kind || "", p_filter_province: c.filter_province || "",
+                    p_paper_ids: c.paper_ids || [],
                     p_show_home: !!c.show_home, p_active: !c.active, p_sort_order: c.sort_order || 0,
                   });
                   if (r && r.error) return KT.toast(r.error, "bad");

@@ -4,6 +4,75 @@
 (function (global) {
   "use strict";
 
+  var PROVINCES = [
+    "TP. Hồ Chí Minh", "Hà Nội", "Đà Nẵng", "Hải Phòng", "Cần Thơ", "Huế",
+    "An Giang", "Bắc Ninh", "Cà Mau", "Cao Bằng", "Đắk Lắk", "Điện Biên",
+    "Đồng Nai", "Đồng Tháp", "Gia Lai", "Hà Tĩnh", "Hưng Yên", "Khánh Hoà",
+    "Lai Châu", "Lâm Đồng", "Lạng Sơn", "Lào Cai", "Nghệ An", "Ninh Bình",
+    "Phú Thọ", "Quảng Ngãi", "Quảng Ninh", "Quảng Trị", "Sơn La", "Tây Ninh",
+    "Thái Nguyên", "Thanh Hoá", "Tuyên Quang", "Vĩnh Long"
+  ];
+
+  var SCOPE_OPTIONS = [
+    ["", "Đề thường / cấp trường"],
+    ["PROVINCE", "Đề chung Sở GD&ĐT"],
+    ["STRUCT", "Cấu trúc / Tham khảo Sở GD"]
+  ];
+
+  var PROVINCE_RULES = [
+    ["TP. Hồ Chí Minh", /tp\.?\s*hcm|\btphcm\b|\bhcm\b|ho chi minh|sai gon|binh duong|ba ria|vung tau/],
+    ["Hà Nội", /ha noi|\bhn\b(?=\s*[-–_.]|\s*20\d\d)/],
+    ["Đà Nẵng", /da nang|quang nam/],
+    ["Hải Phòng", /hai phong|hai duong/],
+    ["Cần Thơ", /can tho|hau giang|soc trang/],
+    ["Huế", /thua thien hue|\bhue\b/],
+    ["An Giang", /an giang|kien giang/],
+    ["Bắc Ninh", /bac ninh|bac giang/],
+    ["Cà Mau", /ca mau|bac lieu/],
+    ["Cao Bằng", /cao bang/],
+    ["Đắk Lắk", /dak\s*lak|dac\s*lac|phu yen/],
+    ["Điện Biên", /dien bien/],
+    ["Đồng Nai", /dong nai|binh phuoc/],
+    ["Đồng Tháp", /dong thap|tien giang/],
+    ["Gia Lai", /gia lai|binh dinh/],
+    ["Hà Tĩnh", /ha tinh/],
+    ["Hưng Yên", /hung yen|thai binh/],
+    ["Khánh Hoà", /khanh hoa|ninh thuan/],
+    ["Lai Châu", /lai chau/],
+    ["Lâm Đồng", /lam dong|dak\s*nong|binh thuan/],
+    ["Lạng Sơn", /lang son/],
+    ["Lào Cai", /lao cai|yen bai/],
+    ["Nghệ An", /nghe an/],
+    ["Ninh Bình", /ninh binh|ha nam|nam dinh/],
+    ["Phú Thọ", /phu tho|vinh phuc|hoa binh/],
+    ["Quảng Ngãi", /quang ngai|kon tum/],
+    ["Quảng Ninh", /quang ninh/],
+    ["Quảng Trị", /quang tri|quang binh/],
+    ["Sơn La", /son la/],
+    ["Tây Ninh", /tay ninh|long an/],
+    ["Thái Nguyên", /thai nguyen|bac kan/],
+    ["Thanh Hoá", /thanh hoa/],
+    ["Tuyên Quang", /tuyen quang|ha giang/],
+    ["Vĩnh Long", /vinh long|ben tre|tra vinh/]
+  ];
+
+  function detectProvinceAndScope(hayRaw) {
+    var hay = fold(hayRaw);
+    var province = "";
+    for (var i = 0; i < PROVINCE_RULES.length; i++) {
+      if (PROVINCE_RULES[i][1].test(hay)) {
+        province = PROVINCE_RULES[i][0];
+        break;
+      }
+    }
+    var scope = "";
+    var isSo = /so\s*gd|so\s*giao\s*duc|sogd/.test(hay);
+    var isStruct = /cau\s*truc|tham\s*khao|minh\s*hoa|de\s*mau/.test(hay);
+    if (isStruct && (province || isSo)) scope = "STRUCT";
+    else if (isSo || /de\s*chung\s*(?:so|tinh|thanh pho)/.test(hay)) scope = "PROVINCE";
+    return { province: province, scope: scope };
+  }
+
   var HOT_PRESETS = [
     "Cấu trúc TP.HCM",
     "Cấu trúc Hà Nội",
@@ -49,12 +118,6 @@
         if (depth === 0) return { val: s.slice(from, i), end: i + 1 };
       }
     }
-    // 4) Không có \choice / \choiceTF / \shortans -> Tự luận (TL)
-    var qEssay = texToHtml(clean);
-    if (qEssay) {
-      return { t: "TL", q: qEssay, o: [], k: "", s: sol, lv: lv, tag: tag, gHint: gFromTag, lHint: lFromTag, hasFig: hasFig, noKey: false, pos: idx };
-    }
-
     return null;
   }
 
@@ -293,9 +356,10 @@
     if (/chuyen toan|truong chuyen/.test(hay)) addT("Chuyên Toán");
     if (/minh hoa.*202[56]/.test(hay)) addT("Đề minh hoạ 2026");
 
+    var ps = detectProvinceAndScope(base + " " + secHead);
     var minutes = kind === "DGNL" ? 150 : (kind === "TS10" ? 120 : (kind === "TNTHPT" ? 90 : (g <= 9 ? 90 : 90)));
 
-    return { title: base, g: g, kind: kind, minutes: minutes, tags: tags };
+    return { title: base, g: g, kind: kind, minutes: minutes, tags: tags, province: ps.province, scope: ps.scope };
   }
 
   /* Phân tích toàn bộ 1 file .tex thành đối tượng đề + danh sách câu hỏi chuẩn Supabase (hỗ trợ cả \begin{ex} và \begin{bt} tự luận) */
@@ -360,6 +424,8 @@
       minutes: meta.minutes,
       price: null,
       tags: meta.tags,
+      province: meta.province || "",
+      scope: meta.scope || "",
       src: "web/" + filename,
       n_src: idx,
       items: items,
@@ -371,7 +437,10 @@
   }
 
   global.KHTexImport = {
+    PROVINCES: PROVINCES,
+    SCOPE_OPTIONS: SCOPE_OPTIONS,
     HOT_PRESETS: HOT_PRESETS,
+    detectProvinceAndScope: detectProvinceAndScope,
     parseTexFile: parseTexFile,
     hashHex12: hashHex12
   };

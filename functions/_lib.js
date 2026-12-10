@@ -22,6 +22,24 @@ export const KIND_SLUG = {
 };
 export const SLUG_TO_KIND = Object.fromEntries(Object.entries(KIND_SLUG).map(([k, s]) => [s, k]));
 export const kindPath = (g, k) => (KIND_SLUG[k] ? `/de/lop-${g}/${KIND_SLUG[k]}` : `/de/lop-${g}?loai=${k}`);
+export const PROVINCES = [
+  "TP. Hồ Chí Minh", "Hà Nội", "Đà Nẵng", "Hải Phòng", "Cần Thơ", "Huế",
+  "An Giang", "Bắc Ninh", "Cà Mau", "Cao Bằng", "Đắk Lắk", "Điện Biên",
+  "Đồng Nai", "Đồng Tháp", "Gia Lai", "Hà Tĩnh", "Hưng Yên", "Khánh Hoà",
+  "Lai Châu", "Lâm Đồng", "Lạng Sơn", "Lào Cai", "Nghệ An", "Ninh Bình",
+  "Phú Thọ", "Quảng Ngãi", "Quảng Ninh", "Quảng Trị", "Sơn La", "Tây Ninh",
+  "Thái Nguyên", "Thanh Hoá", "Tuyên Quang", "Vĩnh Long",
+];
+export const SCOPE_LABEL = {
+  PROVINCE: "Đề chung Sở GD",
+  STRUCT: "Cấu trúc Sở GD",
+};
+export const provinceSlug = (prov) => slugify(prov);
+export const provincePath = (prov, g) => {
+  const s = provinceSlug(prov);
+  if (!s) return "/thu-vien";
+  return g ? `/tinh/${s}/toan-${g}` : `/tinh/${s}`;
+};
 
 // địa chỉ chính của web: Google chỉ lập chỉ mục 1 địa chỉ (có thể đổi bằng biến SITE_ORIGIN)
 export const MAIN_ORIGIN = "https://kienhoctoan.vn";
@@ -46,7 +64,7 @@ export function siteOrigin(context) {
 }
 // địa chỉ cũ (kienhoctoan.pages.dev, www.) -> chuyển hẳn (301) sang tên miền chính, chỉ khi tên miền chính đã chạy
 // mã phiên bản (commit) gắn vào đường dẫn css/js để trình duyệt luôn lấy bản mới sau mỗi lần deploy
-const BUILD = "20261210b";   // đổi mỗi lần deploy giao diện (dự phòng khi không có CF_PAGES_COMMIT_SHA)
+const BUILD = "20261210c";   // đổi mỗi lần deploy giao diện (dự phòng khi không có CF_PAGES_COMMIT_SHA)
 export let VER = BUILD;
 export const bust = (html) => html.replace(/((?:href|src)=")(\/?assets\/[^"?#]+\.(?:css|js))"/g, (m, a, f) => `${a}${f}?v=${VER}"`);
 export async function oldHost(context) {
@@ -123,7 +141,7 @@ export const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u0
 let memAll = null, memAt = 0;
 export async function allPapers(context) {
   if (memAll && memAll.length && Date.now() - memAt < 600000) return memAll;
-  const key = new Request("https://cache.kienhoctoan.vn/pub_papers_v4");
+  const key = new Request("https://cache.kienhoctoan.vn/pub_papers_v5");
   const cache = globalThis.caches && globalThis.caches.default;
   if (cache) { try { const hit = await cache.match(key); if (hit) { const arr = await hit.json(); if (Array.isArray(arr) && arr.length) { memAll = arr; memAt = Date.now(); return memAll; } } } catch (e) { } }
   let raw = null;
@@ -156,7 +174,7 @@ export async function allBanners(context) {
 let memCol = null, memColAt = 0;
 export async function allCollections(context) {
   if (memCol && Date.now() - memColAt < 60000) return memCol;
-  const key = new Request("https://cache.kienhoctoan.vn/pub_collections_v1");
+  const key = new Request("https://cache.kienhoctoan.vn/pub_collections_v2");
   const cache = globalThis.caches && globalThis.caches.default;
   if (cache) { try { const hit = await cache.match(key); if (hit) { memCol = await hit.json(); memColAt = Date.now(); return memCol; } } catch (e) { } }
   try {
@@ -176,13 +194,15 @@ export function papersInCollection(col, all) {
     const p = byId.get(id);
     if (p && !seen.has(p.id)) { seen.add(p.id); out.push(p); }
   }
-  const hasAuto = !!(col.tag_match || col.filter_grade || col.filter_kind);
+  const hasAuto = !!(col.tag_match || col.filter_grade || col.filter_kind || col.filter_province);
   if (hasAuto) {
     const wantTag = fold(col.tag_match || "");
+    const wantProv = fold(col.filter_province || "");
     const matched = all.filter((p) => {
       if (seen.has(p.id)) return false;
       if (col.filter_grade && p.g !== +col.filter_grade) return false;
       if (col.filter_kind && p.kind !== col.filter_kind) return false;
+      if (wantProv && fold(p.province || "") !== wantProv) return false;
       if (wantTag) {
         const ptags = Array.isArray(p.tags) ? p.tags.map(fold) : [];
         if (!ptags.includes(wantTag)) return false;

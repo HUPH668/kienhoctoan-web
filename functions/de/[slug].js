@@ -1,7 +1,7 @@
 // /de/lop-8  -> thư viện lọc sẵn Toán 8
 // /de/<tên-đề>-<mã 12 kí tự>  -> trang đề (xem đề miễn phí; thi thử, đáp án, lời giải cần đăng ký)
 // /de/tim?q=  -> chuyển sang /thu-vien?q=
-import { siteOrigin, oldHost, rpc, html, esc, plain, paperInfo, paperPath, kindPath, KIND_ORDER, KIND_SLUG, breadcrumbLd, KIND, GRADES, BRAND, allPapers, fmtDate, isJunk } from "../_lib.js";
+import { siteOrigin, oldHost, rpc, html, esc, plain, paperInfo, paperPath, kindPath, provincePath, SCOPE_LABEL, KIND_ORDER, KIND_SLUG, breadcrumbLd, KIND, GRADES, BRAND, allPapers, fmtDate, isJunk } from "../_lib.js";
 import { page, notFound, library, readFilters, bookGrid, cover, secHead, KIND_SHORT, I } from "../_ui.js";
 
 export async function onRequestGet(context) {
@@ -91,6 +91,7 @@ async function paperPage(context, origin, id, slug) {
   const rel = (p.related || []).map((r) => byId.get(r.id)).filter(Boolean).slice(0, 5);
   const kindName = KIND_SHORT[p.kind] || "Đề kiểm tra";
   const dl = [["Khối lớp", `<a href="/de/lop-${p.g}">Toán ${p.g}</a> · ${p.g <= 9 ? "THCS" : "THPT"}`], ["Loại đề", `<a href="${kindPath(p.g, p.kind)}">${esc(kindName)}</a>`],
+    p.province ? ["Tỉnh / Thành phố", `<a href="${provincePath(p.province, p.g)}">${esc(p.province)}</a>${p.scope && SCOPE_LABEL[p.scope] ? ` · ${esc(SCOPE_LABEL[p.scope])}` : ""}`] : (p.scope && SCOPE_LABEL[p.scope] ? ["Phạm vi đề", esc(SCOPE_LABEL[p.scope])] : null),
     info.year ? ["Năm học", esc(info.year.replace(/\s*[-–]\s*/, "–"))] : null, info.school ? ["Đơn vị ra đề", esc(info.school)] : null,
     ["Số câu", `${c.n} câu (${esc(parts.join(", "))})`], ["Thời gian", `${p.minutes} phút`], ["Hình thức", pureEssay ? "Đề tự luận · Xem đề & tải PDF miễn phí" : "Làm trực tuyến, chấm điểm tự động"], p.updated_at ? ["Cập nhật", fmtDate(p.updated_at)] : null].filter(Boolean);
   const pdfName = (slug.replace(/-[0-9a-f]{12}$/, "") || ("de-toan-" + p.g + "-" + p.id)) + ".pdf";
@@ -99,7 +100,7 @@ async function paperPage(context, origin, id, slug) {
   <div class="dh-g">
     <div class="dh-cv">${cover(p, { cls: "bl" })}</div>
     <div class="dh-i">
-      <span class="bd k-${KIND[p.kind] ? p.kind : "KHAC"}">${esc(kindName)}</span>${p.price > 1 ? ` <span class="bd sp">Đề đặc biệt · ${p.price} điểm</span>` : ""}${Array.isArray(p.tags) && p.tags.length ? p.tags.map((tg) => ` <a class="bd dh-tag" href="/thu-vien?chu_de=${encodeURIComponent(tg)}">#${esc(tg)}</a>`).join("") : ""}
+      <span class="bd k-${KIND[p.kind] ? p.kind : "KHAC"}">${esc(kindName)}</span>${p.province ? ` <a class="bd prov" href="${provincePath(p.province)}">${esc(p.province)}</a>` : ""}${p.scope && SCOPE_LABEL[p.scope] ? ` <span class="bd scope">${esc(SCOPE_LABEL[p.scope])}</span>` : ""}${p.price > 1 ? ` <span class="bd sp">Đề đặc biệt · ${p.price} điểm</span>` : ""}${Array.isArray(p.tags) && p.tags.length ? p.tags.map((tg) => ` <a class="bd dh-tag" href="/thu-vien?chu_de=${encodeURIComponent(tg)}">#${esc(tg)}</a>`).join("") : ""}
       <h1>${esc(info.seo)}</h1>
       ${info.orig && info.orig !== info.seo ? `<p class="dh-o">${esc(info.orig)}</p>` : ""}
       <dl class="dh-dl">${dl.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>

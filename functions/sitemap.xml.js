@@ -1,4 +1,4 @@
-import { siteOrigin, oldHost, allPapers, allCollections, paperPath, kindPath, GRADES, KIND_ORDER, KIND_SLUG, esc } from "./_lib.js";
+import { siteOrigin, oldHost, allPapers, allCollections, paperPath, kindPath, provincePath, GRADES, KIND_ORDER, KIND_SLUG, esc } from "./_lib.js";
 import { TOOL_SLUGS } from "./_tien-ich.js";
 
 const HEADERS = {
@@ -36,6 +36,26 @@ export async function onRequestGet(context) {
     }
   }
 
+  // Các trang đích SEO theo Tỉnh / Thành phố (và Tỉnh × Lớp) cho đề chung Sở GD
+  const provMap = new Map();
+  for (const p of list) {
+    if (!p.province) continue;
+    const d = String(p.updated_at || "").slice(0, 10);
+    let rec = provMap.get(p.province);
+    if (!rec) { rec = { latest: "", grades: new Map() }; provMap.set(p.province, rec); }
+    if (d > rec.latest) rec.latest = d;
+    const prevG = rec.grades.get(p.g) || "";
+    if (d > prevG) rec.grades.set(p.g, d);
+  }
+  const provUrls = [];
+  for (const [pv, rec] of provMap.entries()) {
+    provUrls.push(u(provincePath(pv), rec.latest || null, "0.85"));
+    for (const g of GRADES) {
+      if (!rec.grades.has(g)) continue;
+      provUrls.push(u(provincePath(pv, g), rec.grades.get(g) || null, "0.8"));
+    }
+  }
+
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${u("/", null, "1.0")}
@@ -45,6 +65,7 @@ ${TOOL_SLUGS.map((s) => u("/tien-ich/" + s, null, "0.85")).join("\n")}
 ${cols.map((c) => u("/bo-de/" + c.slug, c.updated_at, "0.85")).join("\n")}
 ${GRADES.filter((g) => has.has(g)).map((g) => u("/de/lop-" + g, null, "0.85")).join("\n")}
 ${catUrls.join("\n")}
+${provUrls.join("\n")}
 ${list.map((p) => u(paperPath(p), p.updated_at, "0.7")).join("\n")}
 </urlset>`;
   return new Response(xml, { headers: HEADERS });
