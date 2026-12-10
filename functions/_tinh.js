@@ -1,6 +1,7 @@
 // Trang đích SEO theo Tỉnh / Thành phố (dùng chung cho /tinh/<slug> và /tinh/<slug>/toan-<6..12>)
 import { siteOrigin, oldHost, html, esc, allPapers, paperInfo, paperPath, provinceSlug, provincePath, breadcrumbLd, BRAND, GRADES } from "./_lib.js";
 import { page, notFound, library, readFilters, I } from "./_ui.js";
+import { provinceSeo } from "./_seo-content.js";
 
 const crumb = (items) => `<nav class="crumb" aria-label="Đường dẫn">${items.map(([t, h], i) => i === items.length - 1 ? `<span aria-current="page">${esc(t)}</span>` : `<a href="${h}">${esc(t)}</a><span aria-hidden="true">/</span>`).join("")}</nav>`;
 
@@ -66,6 +67,7 @@ export async function renderProvincePage(context, slugRaw, fixedG = null) {
     ? [["Trang chủ", "/"], ["Thư viện", "/thu-vien"], [provName, provincePath(provName)], ["Toán " + fixedG]]
     : [["Trang chủ", "/"], ["Thư viện", "/thu-vien"], [provName]];
 
+  const seo = provinceSeo(provName, fixedG, mine.length, provScopeCount);
   const body = `<section class="lh"><div class="w">
   ${crumb(crumbs)}
   <h1>${esc(heading)}</h1>
@@ -74,7 +76,7 @@ export async function renderProvincePage(context, slugRaw, fixedG = null) {
   <nav class="lh-cats" aria-label="Lọc theo lớp tại ${esc(provName)}">${gradePills}</nav>
   ${provStrip}
 </div></section>
-<div class="w">${lib.html}</div>`;
+<div class="w">${lib.html}</div>${seo.html}`;
 
   const ldCrumbs = fixedG
     ? [["Trang chủ", "/"], ["Thư viện", "/thu-vien"], [provName, provincePath(provName)], ["Toán " + fixedG, basePath]]
@@ -88,6 +90,7 @@ export async function renderProvincePage(context, slugRaw, fixedG = null) {
       numberOfItems: lib.total,
       itemListElement: lib.shown.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: origin + paperPath(p), name: paperInfo(p).seo })),
     },
+    seo.ld,
   ];
 
   return html(page({

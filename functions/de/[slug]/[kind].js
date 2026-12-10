@@ -1,6 +1,7 @@
 // /de/lop-<1..12>/<loai> : trang đích SEO chuẩn cho từng nhóm đề theo mùa thi (giữa kì, cuối kì, tuyển sinh 6/10, thi thử TN THPT…)
 import { siteOrigin, oldHost, html, esc, paperInfo, paperPath, kindPath, gradeLevel, KIND, KIND_ORDER, KIND_SLUG, SLUG_TO_KIND, GRADES, BRAND, allPapers, breadcrumbLd } from "../../_lib.js";
 import { page, notFound, library, readFilters, KIND_SHORT, KIND_FULL, I } from "../../_ui.js";
+import { kindSeo } from "../../_seo-content.js";
 
 const crumb = (items) => `<nav class="crumb" aria-label="Đường dẫn">${items.map(([t, h], i) => i === items.length - 1 ? `<span aria-current="page">${esc(t)}</span>` : `<a href="${h}">${esc(t)}</a><span aria-hidden="true">/</span>`).join("")}</nav>`;
 
@@ -44,6 +45,7 @@ export async function onRequestGet(context) {
       .map(([k, n]) => `<a href="${kindPath(g, k)}"${k === kind ? ' aria-current="page"' : ""}>${esc(KIND_SHORT[k])} <em>${n}</em></a>`))
     .join("");
 
+  const seo = kindSeo(g, kind, mine.length);
   const body = `<section class="lh"><div class="w">
   ${crumb([["Trang chủ", "/"], ["Thư viện", "/thu-vien"], ["Toán " + g, "/de/lop-" + g], [shortKind]])}
   <h1>${esc(heading)}</h1>
@@ -51,7 +53,7 @@ export async function onRequestGet(context) {
   <form class="sb" action="${basePath}" method="get" role="search">${I.search}<label class="sr" for="libq">Tìm ${esc(shortKind)} Toán ${g}</label><input id="libq" name="q" type="search" value="${esc(f.q)}" placeholder="Tìm theo tên trường, năm học…" autocomplete="off"><button class="b-pr" type="submit">Tìm</button></form>
   <nav class="lh-cats" aria-label="Loại đề Toán ${g}">${catPills}</nav>
 </div></section>
-<div class="w">${lib.html}</div>`;
+<div class="w">${lib.html}</div>${seo.html}`;
 
   const ld = [
     breadcrumbLd(origin, [["Trang chủ", "/"], ["Thư viện", "/thu-vien"], ["Toán " + g, "/de/lop-" + g], [shortKind, basePath]]),
@@ -62,6 +64,7 @@ export async function onRequestGet(context) {
       numberOfItems: lib.total,
       itemListElement: lib.shown.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: origin + paperPath(p), name: paperInfo(p).seo })),
     },
+    seo.ld,
   ];
   return html(page({
     title, desc, path: basePath, origin, body, jsonld: ld, active: g,

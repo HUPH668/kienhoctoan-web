@@ -14,7 +14,7 @@ export async function onRequestGet(context) {
   return html(page({
     title: `Tiện ích học tập online miễn phí – Máy tính fx-580VN X, Bảng phụ, Phiếu rèn chữ | ${BRAND.name}`,
     desc: `Danh mục tiện ích học tập miễn phí của ${BRAND.name}: máy tính khoa học fx-580VN X online, bảng phụ vẽ hình 2D/3D và công cụ tạo phiếu rèn chữ 4 ô ly Tiểu học xuất PDF.`,
-    path: "/tien-ich", origin, body: hubView(), active: "tools",
+    path: "/tien-ich", origin, image: "/assets/about-ecosystem.jpg", body: hubView(), active: "tools",
     jsonld: [breadcrumbLd(origin, [["Trang chủ", "/"], ["Tiện ích", "/tien-ich"]])],
   }), 200, 600);
 }

@@ -1,6 +1,6 @@
 // Nội dung & schema SEO dùng chung cho /tien-ich và các trang công cụ /tien-ich/<tool>
 import { html, breadcrumbLd, BRAND, esc } from "./_lib.js";
-import { page, I } from "./_ui.js";
+import { page, shareBar, I } from "./_ui.js";
 
 export const TOOL_SLUGS = ["may-tinh-khoa-hoc", "bang-phu-ve-hinh", "tao-phieu-ren-chu"];
 export const OLD_TOOL_REDIRECT = {
@@ -147,13 +147,14 @@ export function hubView() {
 </section>`;
 }
 
-function calcView(faqs) {
+function calcView(faqs, fullUrl, title) {
   return `<section class="lh"><div class="w">
   <nav class="crumb" aria-label="Đường dẫn"><a href="/">Trang chủ</a><span aria-hidden="true">/</span><a href="/tien-ich">Tiện ích</a><span aria-hidden="true">/</span><span aria-current="page">Máy tính khoa học</span></nav>
   <div class="ut-top">
     <div>
       <h1>Máy tính khoa học fx-580VN X online</h1>
       <p>Giả lập máy tính cầm tay kiểu fx-580VN X hiển thị tự nhiên, hỗ trợ 6 chế độ tính cho Toán 6–12 ngay trên trình duyệt.</p>
+      ${shareBar(fullUrl, title, "Chia sẻ công cụ:")}
     </div>
     <div class="ut-bact"><a class="b-gh sm" href="/tien-ich">${IC_BACK}<span>Tất cả tiện ích</span></a></div>
   </div>
@@ -183,13 +184,14 @@ function calcView(faqs) {
 </section>${faqSection("Câu hỏi thường gặp về máy tính khoa học online", faqs)}`;
 }
 
-function boardView(faqs) {
+function boardView(faqs, fullUrl, title) {
   return `<section class="lh"><div class="w">
   <nav class="crumb" aria-label="Đường dẫn"><a href="/">Trang chủ</a><span aria-hidden="true">/</span><a href="/tien-ich">Tiện ích</a><span aria-hidden="true">/</span><span aria-current="page">Bảng phụ vẽ hình</span></nav>
   <div class="ut-top">
     <div>
       <h1>Bảng phụ vẽ hình học 2D &amp; 3D online</h1>
       <p>Vẽ hình học phẳng 2D, hình học không gian 3D, đồ thị hàm số và viết tay trực tiếp — chạy độc lập trên máy, hoàn toàn miễn phí.</p>
+      ${shareBar(fullUrl, title, "Chia sẻ công cụ:")}
     </div>
     <div class="ut-bact">
       <a class="b-gh sm" href="/tien-ich">${IC_BACK}<span>Tất cả tiện ích</span></a>
@@ -220,7 +222,7 @@ function boardView(faqs) {
 </script>`;
 }
 
-function writeView(faqs) {
+function writeView(faqs, fullUrl, title) {
   const UPPER = ["A","Ă","Â","B","C","D","Đ","E","Ê","G","H","I","K","L","M","N","O","Ô","Ơ","P","Q","R","S","T","U","Ư","V","X","Y"];
   const LOWER = ["a","ă","â","b","c","d","đ","e","ê","g","h","i","k","l","m","n","o","ô","ơ","p","q","r","s","t","u","ư","v","x","y"];
   const DIGITS = ["0","1","2","3","4","5","6","7","8","9"];
@@ -382,6 +384,7 @@ function writeView(faqs) {
       <div class="lw-paper-wrap">
         <canvas id="lwCanvas" class="lw-canvas" width="1654" height="2339" aria-label="Bản xem trước phiếu luyện chữ A4"></canvas>
       </div>
+      ${shareBar(fullUrl, title, "Chia sẻ công cụ tạo phiếu rèn chữ:")}
     </div>
   </div>
 </section>${faqSection("Hướng dẫn & Câu hỏi thường gặp khi tạo phiếu luyện chữ", faqs)}`;
@@ -398,7 +401,7 @@ export function renderToolPage(slug, origin) {
       ["Có thể bấm bằng bàn phím máy tính không?", "Có. Em bấm vào thân máy tính rồi gõ trực tiếp số 0–9, dấu phép tính (+ - * / ^), phím Enter để xem kết quả và Backspace để xoá."]
     ];
     return html(page({
-      title, desc, path, origin, body: calcView(faqs), active: "tools", calc: true,
+      title, desc, path, origin, image: "/assets/about-ecosystem.jpg", body: calcView(faqs, origin + path, title), active: "tools", calc: true,
       jsonld: [breadcrumbLd(origin, [["Trang chủ", "/"], ["Tiện ích", "/tien-ich"], ["Máy tính khoa học", path]]), ...appLd(origin, path, "Máy tính khoa học fx-580VN X online", desc, faqs)],
     }), 200, 600);
   }
@@ -412,7 +415,7 @@ export function renderToolPage(slug, origin) {
       ["Dữ liệu vẽ trên bảng phụ có bị chia sẻ ra ngoài không?", "Không. Bảng phụ trong mục Tiện ích chạy độc lập trên trình duyệt của người dùng, không kết nối phòng học chung."]
     ];
     return html(page({
-      title, desc, path, origin, body: boardView(faqs), active: "tools",
+      title, desc, path, origin, image: "/assets/about-ecosystem.jpg", body: boardView(faqs, origin + path, title), active: "tools",
       jsonld: [breadcrumbLd(origin, [["Trang chủ", "/"], ["Tiện ích", "/tien-ich"], ["Bảng phụ vẽ hình", path]]), ...appLd(origin, path, "Bảng phụ vẽ hình học 2D & 3D online", desc, faqs)],
     }), 200, 600);
   }
@@ -426,7 +429,7 @@ export function renderToolPage(slug, origin) {
       ["Tôi có thể rèn cả cụm từ hoặc nhiều từ khác nhau trên cùng 1 phiếu không?", "Được. Thầy cô và phụ huynh chỉ cần chuyển sang tab Cụm từ / nhiều dòng, nhập câu ngắn hoặc danh sách nhiều từ (mỗi dòng 1 từ), hệ thống tự căn ô ly và chia nhiều trang A4 khi cần để tải 1 file PDF duy nhất."]
     ];
     return html(page({
-      title, desc, path, origin, body: writeView(faqs), active: "tools", luyenChu: true,
+      title, desc, path, origin, image: "/assets/about-ecosystem.jpg", body: writeView(faqs, origin + path, title), active: "tools", luyenChu: true,
       jsonld: [breadcrumbLd(origin, [["Trang chủ", "/"], ["Tiện ích", "/tien-ich"], ["Tạo phiếu rèn chữ", path]]), ...appLd(origin, path, "Tạo phiếu rèn chữ Tiểu học 4 ô ly PDF", desc, faqs)],
     }), 200, 600);
   }

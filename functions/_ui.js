@@ -81,6 +81,20 @@ export function bookCard(p) {
 export const bookGrid = (list, cls = "") => `<ul class="bkg${cls ? " " + cls : ""}">${list.map(bookCard).join("")}</ul>`;
 export const secHead = (title, sub, link) => `<div class="sh"><div><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ""}</div>${link ? `<a class="sh-l" href="${link[0]}">${link[1]} ${I.arrow}</a>` : ""}</div>`;
 
+/* ---------------- thanh chia sẻ nhanh (Facebook / Zalo / Copy link) ---------------- */
+const IC_FB = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.87.25-1.46 1.5-1.46h1.6V4.45c-.28-.04-1.22-.12-2.32-.12-2.3 0-3.88 1.4-3.88 3.98v2.2H7.8v3h2.6V21h3.1z" fill="currentColor"/></svg>`;
+const IC_LINK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11.2 4.7M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07l1.6-1.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const IC_SHARE = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="19" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" stroke="currentColor" stroke-width="2"/></svg>`;
+export function shareBar(fullUrl, title, label = "Chia sẻ nhanh:") {
+  const u = encodeURIComponent(fullUrl);
+  return `<div class="sh-bar" role="group" aria-label="Chia sẻ trang này">
+  <span class="sh-lb">${esc(label)}</span>
+  <a class="sh-btn fb" href="https://www.facebook.com/sharer/sharer.php?u=${u}" target="_blank" rel="noopener nofollow">${IC_FB}<span>Facebook</span></a>
+  <button type="button" class="sh-btn zalo" data-share-native data-share-title="${esc(title)}" data-copy-url="${esc(fullUrl)}" data-copy-ok="Đã chép link Zalo ✓">${IC_SHARE}<span>Gửi Zalo</span></button>
+  <button type="button" class="sh-btn cp" data-copy-url="${esc(fullUrl)}" data-copy-ok="Đã sao chép ✓">${IC_LINK}<span>Sao chép link</span></button>
+</div>`;
+}
+
 /* ---------------- đầu trang / chân trang ---------------- */
 export function siteHeader(active) {
   const cur = (k) => (k === active ? ' aria-current="page"' : "");

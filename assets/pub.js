@@ -153,6 +153,53 @@
     sync();
   });
 
+  /* ---- chia sẻ nhanh & sao chép liên kết ---- */
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(function () { return fallbackCopy(text); });
+    }
+    return fallbackCopy(text);
+  }
+  function fallbackCopy(text) {
+    return new Promise(function (resolve) {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      } catch (e) { }
+      resolve();
+    });
+  }
+  $$("[data-copy-url]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var url = btn.getAttribute("data-copy-url") || location.href;
+      var title = btn.getAttribute("data-share-title") || document.title;
+      var okText = btn.getAttribute("data-copy-ok") || "Đã sao chép ✓";
+      var labelEl = $("span", btn);
+      var origText = btn.getAttribute("data-orig-label") || (labelEl ? labelEl.textContent : btn.textContent);
+      btn.setAttribute("data-orig-label", origText);
+
+      if (btn.hasAttribute("data-share-native") && navigator.share && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) {
+        navigator.share({ title: title, url: url }).catch(function () { });
+        return;
+      }
+      copyText(url).then(function () {
+        btn.classList.add("is-ok");
+        if (labelEl) labelEl.textContent = okText;
+        clearTimeout(btn._cpTm);
+        btn._cpTm = setTimeout(function () {
+          btn.classList.remove("is-ok");
+          if (labelEl) labelEl.textContent = origText;
+        }, 2200);
+      });
+    });
+  });
+
   /* ---- ghi nhận lượt xem web thật (bỏ qua localhost và bot) ---- */
   (function () {
     try {

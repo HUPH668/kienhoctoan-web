@@ -188,8 +188,14 @@
       ctx.fillText(title, W / 2, titleY);
     }
 
+    // Dòng chân trang tinh tế ghi nguồn kienhoctoan.vn (hiển thị trên mọi trang PDF in ra)
+    ctx.font = '600 18px "Be Vietnam Pro", system-ui, sans-serif';
+    ctx.fillStyle = "#7a7f90";
+    ctx.textAlign = "left";
+    ctx.fillText("Tạo phiếu rèn chữ chuẩn Tiểu học miễn phí tại kienhoctoan.vn", GRID_X, GRID_Y + GRID_H + 34);
+
     if (totalPages > 1) {
-      ctx.font = '600 20px "Be Vietnam Pro", system-ui, sans-serif';
+      ctx.font = '600 19px "Be Vietnam Pro", system-ui, sans-serif';
       ctx.fillStyle = "#7a7f90";
       ctx.textAlign = "right";
       ctx.fillText("Trang " + (pageIdx + 1) + " / " + totalPages, GRID_X + GRID_W, GRID_Y + GRID_H + 34);

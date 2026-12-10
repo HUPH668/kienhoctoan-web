@@ -2,7 +2,8 @@
 // /de/<tên-đề>-<mã 12 kí tự>  -> trang đề (xem đề miễn phí; thi thử, đáp án, lời giải cần đăng ký)
 // /de/tim?q=  -> chuyển sang /thu-vien?q=
 import { siteOrigin, oldHost, rpc, html, esc, plain, paperInfo, paperPath, kindPath, provincePath, gradeLevel, SCOPE_LABEL, KIND_ORDER, KIND_SLUG, breadcrumbLd, KIND, GRADES, BRAND, allPapers, fmtDate, isJunk } from "../_lib.js";
-import { page, notFound, emptyState, library, readFilters, bookGrid, cover, secHead, KIND_SHORT, I } from "../_ui.js";
+import { page, notFound, emptyState, library, readFilters, bookGrid, cover, secHead, shareBar, KIND_SHORT, I } from "../_ui.js";
+import { gradeSeo, ts6Seo } from "../_seo-content.js";
 
 export async function onRequestGet(context) {
   const moved = await oldHost(context); if (moved) return moved;
@@ -43,6 +44,7 @@ async function ts6Page(context, origin) {
   const contentHtml = mine.length
     ? lib.html
     : `<div style="padding:28px 0 64px">${emptyState("Kho đề Tuyển sinh vào lớp 6 đang được cập nhật", "Thầy Hùng đang biên soạn và đưa lên kho đề thi vào lớp 6 (Trần Đại Nghĩa, Hà Nội – Amsterdam, các trường chất lượng cao và đề luyện tổng hợp). Phụ huynh và các em khám phá thêm đề Toán 5–6 hoặc công cụ Tạo phiếu rèn chữ trong thư viện nhé!", `<a class="b-pr" href="/de/lop-6">Xem đề Toán 6</a><a class="b-gh" href="/thu-vien">Mở thư viện</a><a class="b-gh" href="/tien-ich/tao-phieu-ren-chu">Tạo phiếu rèn chữ PDF</a>`)}</div>`;
+  const seo = ts6Seo(mine.length);
   const body = `<section class="lh"><div class="w">
   ${crumb([["Trang chủ", "/"], ["Thư viện", "/thu-vien"], ["Tuyển sinh vào lớp 6"]])}
   <h1>Đề thi tuyển sinh vào lớp 6 môn Toán có đáp án, tải PDF</h1>
@@ -50,10 +52,11 @@ async function ts6Page(context, origin) {
   <form class="sb" action="/de/tuyen-sinh-lop-6" method="get" role="search">${I.search}<label class="sr" for="ts6q">Tìm đề tuyển sinh lớp 6</label><input id="ts6q" name="q" type="search" value="${esc(f.q)}" placeholder="Tìm theo tên trường (Trần Đại Nghĩa, Amsterdam…), năm học…" autocomplete="off"><button class="b-pr" type="submit">Tìm</button></form>
   ${quickPills}
 </div></section>
-<div class="w">${contentHtml}</div>`;
+<div class="w">${contentHtml}</div>${seo.html}`;
   const ld = [breadcrumbLd(origin, [["Trang chủ", "/"], ["Thư viện", "/thu-vien"], ["Tuyển sinh vào lớp 6", "/de/tuyen-sinh-lop-6"]]),
     ...(mine.length ? [{ "@context": "https://schema.org", "@type": "ItemList", name: "Đề thi tuyển sinh vào lớp 6 môn Toán", numberOfItems: lib.total,
-      itemListElement: lib.shown.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: origin + paperPath(p), name: paperInfo(p).seo })) }] : [])];
+      itemListElement: lib.shown.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: origin + paperPath(p), name: paperInfo(p).seo })) }] : []),
+    seo.ld];
   return html(page({ title, desc, path: "/de/tuyen-sinh-lop-6", origin, body, jsonld: ld, active: "ts6", noindex: !mine.length || (filtered && !/^\?trang=\d+$/.test(url.search)) }), 200, filtered ? 300 : 600);
 }
 
@@ -75,6 +78,7 @@ async function gradePage(context, origin, g) {
   const contentHtml = mine.length
     ? lib.html
     : `<div style="padding:28px 0 64px">${emptyState("Kho đề Toán " + g + " (" + lvl + ") đang được cập nhật", "Thầy Hùng đang biên soạn và bổ sung đề kiểm tra giữa kì, cuối kì Toán " + g + " theo chương trình GDPT 2018. Phụ huynh và các em khám phá thêm thư viện đề hoặc các tiện ích học tập nhé!", `<a class="b-pr" href="/thu-vien">Mở toàn bộ thư viện</a>${g <= 5 ? `<a class="b-gh" href="/de/tuyen-sinh-lop-6">Tuyển sinh lớp 6</a><a class="b-gh" href="/tien-ich/tao-phieu-ren-chu">Tạo phiếu rèn chữ PDF</a>` : ""}`)}</div>`;
+  const seo = gradeSeo(g, mine.length);
   const body = `<section class="lh"><div class="w">
   ${crumb([["Trang chủ", "/"], ["Thư viện", "/thu-vien"], ["Toán " + g]])}
   <h1>Đề thi Toán ${g} (${lvl}) có đáp án, lời giải</h1>
@@ -82,10 +86,11 @@ async function gradePage(context, origin, g) {
   <form class="sb" action="/de/lop-${g}" method="get" role="search">${I.search}<label class="sr" for="libq">Tìm đề Toán ${g}</label><input id="libq" name="q" type="search" value="${esc(f.q)}" placeholder="Tìm đề Toán ${g} theo tên trường…" autocomplete="off"><button class="b-pr" type="submit">Tìm</button></form>
   ${catPills ? `<nav class="lh-cats" aria-label="Loại đề Toán ${g}">${catPills}</nav>` : ""}
 </div></section>
-<div class="w">${contentHtml}</div>`;
+<div class="w">${contentHtml}</div>${seo.html}`;
   const ld = [breadcrumbLd(origin, [["Trang chủ", "/"], ["Thư viện", "/thu-vien"], ["Toán " + g, "/de/lop-" + g]]),
     ...(mine.length ? [{ "@context": "https://schema.org", "@type": "ItemList", name: `Đề thi Toán ${g}`, numberOfItems: lib.total,
-      itemListElement: lib.shown.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: origin + paperPath(p), name: paperInfo(p).seo })) }] : [])];
+      itemListElement: lib.shown.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: origin + paperPath(p), name: paperInfo(p).seo })) }] : []),
+    seo.ld];
   return html(page({ title, desc, path: "/de/lop-" + g, origin, body, jsonld: ld, active: g, noindex: !mine.length || (filtered && !/^\?trang=\d+$/.test(url.search)) }), 200, filtered ? 300 : 600);
 }
 
@@ -130,6 +135,20 @@ async function paperPage(context, origin, id, slug) {
   try { all = await allPapers(context); } catch (e) { }
   const byId = new Map(all.map((x) => [x.id, x]));
   const rel = (p.related || []).map((r) => byId.get(r.id)).filter(Boolean).slice(0, 5);
+  const relIds = new Set(rel.map((x) => x.id));
+  const provSameG = p.province ? all.filter((x) => x.id !== p.id && x.g === p.g && x.province === p.province && !relIds.has(x.id)) : [];
+  const provOtherG = p.province && provSameG.length < 5 ? all.filter((x) => x.id !== p.id && x.g !== p.g && x.province === p.province && !relIds.has(x.id)) : [];
+  const provRel = provSameG.concat(provOtherG).slice(0, 5);
+  const provAllSameG = provRel.length > 0 && provRel.every((x) => x.g === p.g);
+  const utilBox = p.g <= 5
+    ? `<aside class="ut-callout" aria-label="Tiện ích hỗ trợ học sinh Tiểu học">
+  <div class="ut-callout-t"><b>Tiện ích Tiểu học miễn phí từ Kiến Học Toán</b><span>Tạo phiếu luyện chữ 4 ô ly chuẩn Bộ GD&ĐT (tải PDF in ngay) hoặc khám phá bộ đề ôn thi tuyển sinh vào lớp 6.</span></div>
+  <div class="ut-callout-a"><a class="b-pr sm" href="/tien-ich/tao-phieu-ren-chu">Tạo phiếu rèn chữ PDF</a><a class="b-gh sm" href="/de/tuyen-sinh-lop-6">Tuyển sinh lớp 6</a></div>
+</aside>`
+    : `<aside class="ut-callout" aria-label="Tiện ích hỗ trợ giải Toán ${p.g}">
+  <div class="ut-callout-t"><b>Cần máy tính hay vẽ hình khi làm đề Toán ${p.g}?</b><span>Mở ngay Máy tính khoa học fx-580VN X hoặc Bảng phụ vẽ hình 2D/3D miễn phí ngay trên trình duyệt.</span></div>
+  <div class="ut-callout-a"><a class="b-pr sm" href="/tien-ich/may-tinh-khoa-hoc">Máy tính fx-580VN X</a><a class="b-gh sm" href="/tien-ich/bang-phu-ve-hinh">Bảng phụ 2D/3D</a>${p.g === 8 ? `<a class="b-gh sm" href="/ai-geolab">AI-GeoLab Tứ giác</a>` : ""}</div>
+</aside>`;
   const kindName = KIND_SHORT[p.kind] || "Đề kiểm tra";
   const dl = [["Khối lớp", `<a href="/de/lop-${p.g}">Toán ${p.g}</a> · ${gradeLevel(p.g)}`], ["Loại đề", `<a href="${kindPath(p.g, p.kind)}">${esc(kindName)}</a>`],
     p.province ? ["Tỉnh / Thành phố", `<a href="${provincePath(p.province, p.g)}">${esc(p.province)}</a>${p.scope && SCOPE_LABEL[p.scope] ? ` · ${esc(SCOPE_LABEL[p.scope])}` : ""}`] : (p.scope && SCOPE_LABEL[p.scope] ? ["Phạm vi đề", esc(SCOPE_LABEL[p.scope])] : null),
@@ -147,6 +166,7 @@ async function paperPage(context, origin, id, slug) {
       <dl class="dh-dl">${dl.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
       <div class="dh-a">${pureEssay ? `<a class="b-pr bl" href="/?giai=${p.id}">Xem lời giải chi tiết</a>` : `<a class="b-pr bl" href="/?thi=${p.id}">Thi thử đề này</a>`}<button type="button" class="b-gold bl pub-dl" data-pdf-btn data-pdf-name="${esc(pdfName)}" data-pdf-label="Tải đề PDF">${I.dl}<span>Tải đề PDF</span></button><a class="b-gh bl" href="#de">Xem trước đề</a></div>
       <p class="dh-n">${pureEssay ? "Xem đề và tải file PDF miễn phí. Đăng nhập tài khoản học sinh miễn phí để xem lời giải chi tiết từng câu tự luận." : `${p.price > 1 ? `Đề đặc biệt: lần thi đầu dùng ${p.price} điểm làm bài; tài khoản mới được tặng điểm, học mỗi ngày được thêm điểm. ` : "Miễn phí với tài khoản học sinh. "}Tải đề PDF miễn phí để in hoặc tự làm; đáp án và lời giải chi tiết hiện sau khi nộp bài.`}</p>
+      ${shareBar(origin + path, info.seo, "Chia sẻ đề này:")}
     </div>
   </div>
 </div></section>
@@ -160,7 +180,9 @@ async function paperPage(context, origin, id, slug) {
       <div class="lock-c"><h2>${pureEssay ? "Lời giải chi tiết từng câu tự luận" : "Đáp án và lời giải chi tiết"}</h2><p>${pureEssay ? "Đăng nhập tài khoản học sinh (miễn phí) để xem hướng dẫn giải chi tiết của đề này." : "Thi thử đề này để xem điểm, đáp án đúng và lời giải từng câu."}</p><a class="b-pr" href="${pureEssay ? `/?giai=${p.id}` : `/?thi=${p.id}`}">${pureEssay ? "Đăng nhập & xem lời giải" : "Thi thử & xem lời giải"}</a></div>
     </div>
   </article>
+  ${utilBox}
   ${rel.length ? `<section class="sec">${secHead(`Đề Toán ${p.g} cùng loại`, "", [kindPath(p.g, p.kind), "Xem tất cả"])}${bookGrid(rel, "row5")}</section>` : ""}
+  ${provRel.length ? `<section class="sec">${secHead(provAllSameG ? `Đề Toán ${p.g} tại ${esc(p.province)}` : `Đề Toán khác tại ${esc(p.province)}`, "", [provAllSameG ? provincePath(p.province, p.g) : provincePath(p.province), "Xem tất cả"])}${bookGrid(provRel, "row5")}</section>` : ""}
 </div>`;
   const ld = [breadcrumbLd(origin, [["Trang chủ", "/"], ["Thư viện", "/thu-vien"], ["Toán " + p.g, "/de/lop-" + p.g], [info.seo, path]]),
     { "@context": "https://schema.org", "@type": "LearningResource", name: info.seo, description: desc, inLanguage: "vi",

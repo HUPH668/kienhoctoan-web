@@ -326,13 +326,13 @@
   function renderPageToJpeg(pageEls, pageNum, totalPages, title, embeddedCss) {
     var ser = new XMLSerializer();
     var bodyHtml = pageEls.map(function (el) { return ser.serializeToString(el); }).join("");
-    var shortT = title.length > 68 ? title.slice(0, 67) + "…" : title;
+    var shortT = title.length > 56 ? title.slice(0, 55) + "…" : title;
     var safeCss = embeddedCss.replace(/\]\]>/g, "]]]]><![CDATA[>");
 
     var pageXml =
       '<div xmlns="http://www.w3.org/1999/xhtml" class="kpdf-root kpdf-page">' +
         '<div class="kpdf-body">' + bodyHtml + '</div>' +
-        '<div class="kpdf-foot"><span><b>Kiến Học Toán</b> · ' + escXml(shortT) + '</span><span>Trang ' + pageNum + ' / ' + totalPages + '</span></div>' +
+        '<div class="kpdf-foot"><span><b>kienhoctoan.vn</b> · Kiến Học Toán · ' + escXml(shortT) + '</span><span>Trang ' + pageNum + ' / ' + totalPages + '</span></div>' +
       '</div>';
 
     var svgXml =

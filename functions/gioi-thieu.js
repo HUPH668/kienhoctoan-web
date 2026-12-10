@@ -182,6 +182,6 @@ export async function onRequestGet(context) {
 </section>`;
 
   return html(page({
-    title, desc, path, origin, body, jsonld, active: "about",
+    title, desc, path, origin, image: "/assets/about-hero.jpg", body, jsonld, active: "about",
   }), 200, 600);
 }
