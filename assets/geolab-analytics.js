@@ -1,5 +1,5 @@
 /* Module 6 — Teacher Analytics & Research Paper Command Center (v2)
-   Dành riêng cho Giáo viên / Nghiên cứu sinh (truy cập trực tiếp bằng khoá 123456).
+   Dành riêng cho Giáo viên / Nghiên cứu sinh (truy cập bằng khoá giáo viên).
    Hiển thị 100% dữ liệu thực từ Supabase, tính thống kê APA/SPSS (Mean, SD, Paired t, Cohen's d, Hake <g>),
    6 biểu đồ, bảng quản lí học sinh (có nút bật/tắt ẩn danh), chấm Rubric 8 tiêu chí, sao chép bảng Word,
    in báo cáo PDF A4 và xuất 5 bộ CSV chuẩn SPSS/Excel. */
@@ -327,7 +327,7 @@
                 + '<button type="button" class="gl-btn sm ghost" data-delstu="' + esc(s.student_id) + '" data-stuname="' + esc(s.full_name) + '" title="Xoá bản ghi thử nghiệm này">Xoá</button>'
                 + '</td></tr>';
             }).join("") + '</tbody></table></div>'
-          : '<div style="padding:24px;text-align:center;color:#64748b;font-size:14px">Chưa có học sinh nào tham gia thực nghiệm. Khi học sinh vào <b>/ai-geolab</b>, chọn mục <b>Học sinh</b>, nhập tên và khoá <code>123456</code> rồi thao tác, kết quả sẽ lập tức hiện tại đây!</div>')
+          : '<div style="padding:24px;text-align:center;color:#64748b;font-size:14px">Chưa có học sinh nào tham gia thực nghiệm. Khi học sinh vào <b>/ai-geolab</b>, chọn mục <b>Học sinh</b>, nhập tên và khoá học sinh do thầy/cô cung cấp rồi thao tác, kết quả sẽ lập tức hiện tại đây!</div>')
         + '</div>'
 
         // Xuất dữ liệu nghiên cứu (5 CSV chuẩn SPSS/Excel)

@@ -1,6 +1,6 @@
 // POST /api/geolab-data : Cầu nối dữ liệu thực Supabase cho AI-GeoLab (được bảo vệ bởi cookie phiên đã ký)
 import { env } from "../_lib.js";
-import { getGeolabSession, getGeolabPasscode } from "../_geolab-auth.js";
+import { getGeolabSession, getDbKey } from "../_geolab-auth.js";
 
 const JSON_HDR = {
   "Content-Type": "application/json; charset=utf-8",
@@ -33,7 +33,9 @@ export async function onRequestPost(context) {
   try { body = await context.request.json(); } catch (e) { return jsonRes({ error: "Dữ liệu không hợp lệ." }, 400); }
 
   const action = String(body.action || "");
-  const pKey = getGeolabPasscode(context);
+  // p_key riêng cho từng vai: RPC học sinh dùng GEOLAB_DB_KEY, RPC giáo viên dùng GEOLAB_DB_TEACHER_KEY
+  let pKey = getDbKey(context, "student");
+  if (!pKey) return jsonRes({ error: "AI-GeoLab chưa được cấu hình trên máy chủ." }, 503);
 
   try {
     // --- Các hành động của Học sinh (chỉ đọc/ghi đúng pid trong cookie đã ký) ---
@@ -129,6 +131,8 @@ export async function onRequestPost(context) {
     if (sess.role !== "teacher") {
       return jsonRes({ error: "Chức năng này chỉ dành cho vai trò Giáo viên." }, 403);
     }
+    pKey = getDbKey(context, "teacher");
+    if (!pKey) return jsonRes({ error: "AI-GeoLab chưa được cấu hình trên máy chủ." }, 503);
 
     if (action === "teacher_analytics") {
       const data = await sbRpc(context, "geolab_r_analytics", {

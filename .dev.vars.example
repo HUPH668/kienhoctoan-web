@@ -1,0 +1,33 @@
+# Mẫu biến môi trường cho `npx wrangler pages dev . --port 8788`.
+# Chép thành `.dev.vars` (đã được .gitignore bỏ qua) rồi điền giá trị.
+# Bản thật đặt trong Cloudflare Pages -> kienhoctoan -> Settings -> Variables and Secrets.
+# KHÔNG điền giá trị thật vào file mẫu này (repo công khai).
+
+# --- Supabase (không bắt buộc: bỏ trống thì dùng SB_URL / SB_KEY trong functions/_lib.js) ---
+# Chỉ dùng khoá publishable, không bao giờ dùng service_role.
+# SUPABASE_URL=
+# SUPABASE_KEY=
+
+# --- Địa chỉ chính (không bắt buộc: bỏ trống thì tự nhận địa chỉ đang mở, vd. http://localhost:8788) ---
+# SITE_ORIGIN=
+
+# --- AI-GeoLab: BẮT BUỘC đủ 5 biến, thiếu biến nào thì trang /ai-geolab từ chối đăng nhập ---
+# Mã học sinh nhập khi vào phòng thí nghiệm
+GEOLAB_PASSCODE=
+# Mã giáo viên (có thể trùng mã học sinh; nên đặt khác nếu muốn chỉ thầy vào được dashboard)
+GEOLAB_TEACHER_PASSCODE=
+# Khoá ký cookie phiên, chuỗi ngẫu nhiên >= 32 ký tự (vd. `openssl rand -hex 32`); đổi khoá = mọi người bị đăng xuất
+GEOLAB_SESSION_SECRET=
+# Khoá gửi sang Supabase (p_key), khớp geolab_config.db_key / db_teacher_key; chỉ máy chủ biết
+GEOLAB_DB_KEY=
+GEOLAB_DB_TEACHER_KEY=
+
+# --- AI-GeoLab: trợ lý AI (bỏ trống khoá thì dùng bộ trả lời có sẵn trên máy) ---
+# AI_PROVIDER: gemini | anthropic | bất kỳ giá trị khác = OpenAI-compatible
+AI_PROVIDER=
+AI_API_KEY=
+# Tên khoá thay thế (chỉ cần một trong AI_API_KEY / GEMINI_API_KEY / OPENAI_API_KEY)
+# GEMINI_API_KEY=
+# OPENAI_API_KEY=
+# AI_MODEL=
+# AI_BASE_URL=

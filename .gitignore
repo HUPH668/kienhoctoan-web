@@ -1,0 +1,22 @@
+# Biến môi trường trên máy (Wrangler / Cloudflare Pages Functions): KHÔNG commit
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+!.env.example
+
+# Wrangler / Netlify: bộ nhớ tạm khi chạy thử
+.wrangler/
+.netlify/
+node_modules/
+
+# SQL để riêng trên máy thầy, không đưa vào repo công khai
+*.sql
+
+# Hệ điều hành / trình soạn thảo
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

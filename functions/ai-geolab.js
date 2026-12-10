@@ -1,10 +1,10 @@
 // /ai-geolab : AI-GeoLab – Phòng thí nghiệm khám phá hình học thông minh (Chương III Tứ giác – Toán 8)
 // Cổng truy cập 2 vai trò:
-//  - Học sinh: Nhập Họ tên + (Lớp) + Khoá 123456 -> vào trực tiếp phòng khám phá, tự động lưu mọi hoạt động về báo cáo Giáo viên.
-//  - Giáo viên: Nhập Khoá 123456 -> vào trực tiếp trang Quản lí & Báo cáo Nghiên cứu (phục vụ viết bài báo / luận án).
+//  - Học sinh: Nhập Họ tên + (Lớp) + khoá học sinh (GEOLAB_PASSCODE) -> vào trực tiếp phòng khám phá, tự động lưu mọi hoạt động về báo cáo Giáo viên.
+//  - Giáo viên: Nhập khoá giáo viên (GEOLAB_TEACHER_PASSCODE) -> vào trực tiếp trang Quản lí & Báo cáo Nghiên cứu (phục vụ viết bài báo / luận án).
 import { siteOrigin, oldHost, breadcrumbLd, BRAND, esc, env } from "./_lib.js";
 import { page } from "./_ui.js";
-import { getGeolabSession, verifyPasscode, buildSessionCookie, getGeolabPasscode } from "./_geolab-auth.js";
+import { getGeolabSession, verifyPasscode, buildSessionCookie, getDbKey, geolabConfigProblems } from "./_geolab-auth.js";
 
 const IC_BACK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const IC_LOCK = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16" r="1.4" fill="currentColor"/></svg>`;
@@ -27,7 +27,7 @@ async function joinParticipant(context, fullName, className) {
     method: "POST",
     headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      p_key: getGeolabPasscode(context),
+      p_key: getDbKey(context, "student"),
       p_name: fullName,
       p_class: className || "Lớp thực nghiệm",
     }),
@@ -231,6 +231,15 @@ export async function onRequestPost(context) {
   const passcode = String(form.get("passcode") || "");
   const name = String(form.get("student_name") || "").replace(/\s+/g, " ").trim();
   const className = String(form.get("class_name") || "").replace(/\s+/g, " ").trim();
+
+  const problems = geolabConfigProblems(context);
+  if (problems.length) {
+    console.error("AI-GeoLab chưa cấu hình đủ: " + problems.join("; "));
+    return renderGatePage(origin, {
+      role, name, className,
+      errMsg: "AI-GeoLab đang tạm khoá vì máy chủ chưa được cấu hình. Em vui lòng báo thầy/cô phụ trách.",
+    });
+  }
 
   if (!(await verifyPasscode(context, passcode, role))) {
     return renderGatePage(origin, {

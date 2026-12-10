@@ -1,15 +1,31 @@
-// Xác thực 2 vai trò truy cập AI-GeoLab: Học sinh (Tên + Lớp + 123456) & Giáo viên (123456)
+// Xác thực 2 vai trò truy cập AI-GeoLab: Học sinh (Tên + Lớp + khoá HS) & Giáo viên (khoá GV)
 // Cookie HttpOnly được ký HMAC-SHA256 phía máy chủ; không lưu khoá ở trình duyệt.
+// Mọi khoá lấy từ biến môi trường Cloudflare Pages (xem .dev.vars.example). Thiếu biến -> từ chối, không có mã mặc định.
 export const GEOLAB_COOKIE = "kht_geolab_auth";
 
-export function getGeolabPasscode(context) {
-  const envPass = context && context.env && context.env.GEOLAB_PASSCODE;
-  return String(envPass || "123456").trim();
+function envStr(context, name) {
+  const v = context && context.env && context.env[name];
+  return String(v || "").trim();
 }
 
-export function getTeacherPasscode(context) {
-  const envPass = context && context.env && context.env.GEOLAB_TEACHER_PASSCODE;
-  return String(envPass || getGeolabPasscode(context)).trim();
+export function getGeolabPasscode(context) { return envStr(context, "GEOLAB_PASSCODE"); }
+export function getTeacherPasscode(context) { return envStr(context, "GEOLAB_TEACHER_PASSCODE"); }
+function getSessionSecret(context) { return envStr(context, "GEOLAB_SESSION_SECRET"); }
+
+// Khoá gửi sang Supabase (p_key). Chỉ máy chủ biết; học sinh/giáo viên không bao giờ thấy.
+export function getDbKey(context, role = "student") {
+  return envStr(context, role === "teacher" ? "GEOLAB_DB_TEACHER_KEY" : "GEOLAB_DB_KEY");
+}
+
+// Trả về danh sách vấn đề cấu hình (rỗng = đủ). Chỉ ghi log phía máy chủ, không hiện cho người dùng.
+export function geolabConfigProblems(context) {
+  const out = [];
+  for (const n of ["GEOLAB_PASSCODE", "GEOLAB_TEACHER_PASSCODE", "GEOLAB_SESSION_SECRET", "GEOLAB_DB_KEY", "GEOLAB_DB_TEACHER_KEY"]) {
+    if (!envStr(context, n)) out.push("thiếu " + n);
+  }
+  const sec = getSessionSecret(context);
+  if (sec && sec.length < 32) out.push("GEOLAB_SESSION_SECRET ngắn hơn 32 ký tự");
+  return out;
 }
 
 function toBase64Url(str) {
@@ -63,8 +79,11 @@ function readCookie(request, name) {
 }
 
 export async function verifyPasscode(context, input, role = "student") {
+  if (geolabConfigProblems(context).length) return false;
   const expected = role === "teacher" ? getTeacherPasscode(context) : getGeolabPasscode(context);
-  return timingSafeEqual(String(input || "").trim(), expected);
+  const given = String(input || "").trim();
+  if (!expected || !given) return false;
+  return timingSafeEqual(given, expected);
 }
 
 export async function getGeolabSession(context) {
@@ -74,7 +93,8 @@ export async function getGeolabSession(context) {
   if (dot < 1) return null;
   const payloadB64 = token.slice(0, dot);
   const sig = token.slice(dot + 1);
-  const secret = getGeolabPasscode(context) + "|" + getTeacherPasscode(context);
+  const secret = getSessionSecret(context);
+  if (!secret) return null;
   const expected = await hmacHex(secret, payloadB64);
   if (!timingSafeEqual(sig, expected)) return null;
   try {
@@ -99,7 +119,8 @@ export async function buildSessionCookie(context, sessionObj, clear = false) {
   }
   const payload = Object.assign({}, sessionObj, { exp: Date.now() + 12 * 3600 * 1000 });
   const payloadB64 = toBase64Url(JSON.stringify(payload));
-  const secret = getGeolabPasscode(context) + "|" + getTeacherPasscode(context);
+  const secret = getSessionSecret(context);
+  if (!secret) throw new Error("GEOLAB_SESSION_SECRET chưa được cấu hình");
   const sig = await hmacHex(secret, payloadB64);
   const token = `${payloadB64}.${sig}`;
   return `${GEOLAB_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200${secure}`;
