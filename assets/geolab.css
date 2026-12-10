@@ -346,6 +346,89 @@ body:has(#glAppRoot) .ct-fab{right:10px;bottom:10px;transform:scale(.82);transfo
 .gl-vid-fill{height:100%;width:0;background:linear-gradient(90deg,#ffd23f,#38bdf8);border-radius:999px;transition:width .08s linear}
 .gl-vid-time{font-size:12px;font-weight:700;color:#cbd5e1;font-variant-numeric:tabular-nums;white-space:nowrap}
 
+/* 5. Thẻ tương tác sinh động cho từng bước (Duolingo / Brilliant style) */
+.gl-live-props{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.gl-lprop{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+.gl-lprop.b{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+.gl-lprop.v{background:#f5f3ff;color:#6d28d9;border-color:#ddd6fe}
+
+/* Bước 3: Thẻ chọn phát hiện quy luật */
+.gl-obs-list{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.gl-obs-card{width:100%;display:flex;align-items:flex-start;gap:10px;text-align:left;padding:11px 13px;border-radius:12px;border:1.5px solid #e2e8f0;background:#fff;cursor:pointer;font:inherit;font-size:13.5px;color:#1e293b;line-height:1.48;transition:all .15s}
+.gl-obs-card:hover{border-color:#a5b4fc;background:#f8faff;transform:translateY(-1px)}
+.gl-obs-card.sel{border-color:#059669;background:#ecfdf5;color:#064e3b;box-shadow:0 4px 12px -8px rgba(5,150,105,.5)}
+.gl-obs-card.trap{border-color:#f59e0b;background:#fffbeb;color:#78350f}
+.gl-obs-box{width:22px;height:22px;border-radius:7px;border:2px solid #cbd5e1;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex:none;margin-top:1px;background:#fff}
+.gl-obs-card.sel .gl-obs-box{background:#059669;border-color:#059669;color:#fff}
+.gl-obs-card.trap .gl-obs-box{background:#f59e0b;border-color:#f59e0b;color:#fff}
+.gl-trap-hint{margin-top:5px;font-size:12.5px;color:#b45309;font-weight:600}
+
+/* Bước 4: Mảnh ghép Giả thuyết 1 chạm */
+.gl-build-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.gl-bchip{border:1.5px solid #c7d2fe;background:#f5f7ff;color:#312e81;font:inherit;font-size:13.5px;font-weight:700;padding:8px 13px;border-radius:11px;cursor:pointer;transition:all .15s;text-align:left}
+.gl-bchip:hover{background:#4527a0;border-color:#4527a0;color:#fff;transform:translateY(-1px)}
+.gl-bchip.used{background:#ecfdf5;border-color:#10b981;color:#047857}
+
+/* Bước 5: 3 khe thí nghiệm trực quan & thẻ kết luận kiểm chứng */
+.gl-slot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.gl-slot{border:1.5px dashed #cbd5e1;border-radius:12px;padding:9px 10px;background:#f8faff;font-size:12px;color:#64748b;line-height:1.45}
+.gl-slot.filled{border-style:solid;border-color:#10b981;background:#ecfdf5;color:#065f46}
+.gl-slot b{display:block;font-size:12px;margin-bottom:3px;color:#1e1b4b}
+.gl-slot.filled b{color:#047857}
+.gl-verdict-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.gl-verdict-btn{border:1.5px solid #e2e8f0;background:#fff;border-radius:12px;padding:11px 12px;text-align:left;font:inherit;font-size:13px;font-weight:700;color:#1e293b;cursor:pointer;transition:all .15s;line-height:1.4}
+.gl-verdict-btn:hover{border-color:#a5b4fc;background:#f8faff}
+.gl-verdict-btn.on{border-color:#059669;background:#ecfdf5;color:#065f46;box-shadow:0 0 0 2px rgba(5,150,105,.15)}
+.gl-verdict-btn.warn.on{border-color:#d97706;background:#fffbeb;color:#92400e;box-shadow:0 0 0 2px rgba(217,119,6,.15)}
+
+/* Bước 6: Sắp xếp thứ tự chứng minh tương tác */
+.gl-proof-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.gl-proof-card{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border-radius:13px;border:1.5px solid #e2e8f0;background:#fff;cursor:pointer;font:inherit;font-size:13.8px;color:#1e293b;line-height:1.5;transition:all .15s}
+.gl-proof-card:hover{border-color:#7c3aed;background:#f8faff}
+.gl-proof-card.picked{border-color:#4527a0;background:#f5f3ff}
+.gl-proof-card.right{border-color:#059669;background:#ecfdf5}
+.gl-proof-card.wrong{border-color:#ef4444;background:#fef2f2}
+.gl-pnum{width:30px;height:30px;border-radius:10px;background:#eef2ff;color:#4527a0;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.gl-proof-card.picked .gl-pnum{background:#4527a0;color:#fff}
+.gl-proof-card.right .gl-pnum{background:#059669;color:#fff}
+.gl-proof-card.wrong .gl-pnum{background:#ef4444;color:#fff}
+
+/* Bước 7: Điền từ khoá chốt Định lí + Cảm nhận mức độ khó */
+.gl-cloze-box{background:linear-gradient(135deg,#f8faff,#f5f3ff);border:1.5px solid #c7d2fe;border-radius:15px;padding:16px 18px;font-size:15.5px;line-height:2;color:#1e1b4b;font-weight:600;margin-bottom:12px}
+.gl-blank{display:inline-flex;align-items:center;justify-content:center;min-width:110px;padding:2px 12px;margin:0 3px;border-radius:9px;border:2px dashed #6366f1;background:#fff;color:#4527a0;font-weight:800;font-size:14.5px;cursor:pointer;vertical-align:baseline;transition:all .15s}
+.gl-blank.active{border-style:solid;box-shadow:0 0 0 3px rgba(99,102,241,.22)}
+.gl-blank.ok{border-style:solid;border-color:#059669;background:#ecfdf5;color:#047857}
+.gl-blank.bad{border-style:solid;border-color:#ef4444;background:#fef2f2;color:#b91c1c}
+.gl-word-bank{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.gl-wchip{border:1.5px solid #cbd5e1;background:#fff;color:#1e1b4b;font:inherit;font-size:13.5px;font-weight:700;padding:7px 14px;border-radius:10px;cursor:pointer;transition:all .15s;box-shadow:0 3px 8px -6px rgba(15,23,42,.2)}
+.gl-wchip:hover{border-color:#4527a0;background:#4527a0;color:#fff;transform:translateY(-1px)}
+.gl-mood-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.gl-mood-btn{border:1.5px solid #e2e8f0;background:#fff;color:#334155;font:inherit;font-size:13px;font-weight:700;padding:7px 13px;border-radius:999px;cursor:pointer;transition:all .15s}
+.gl-mood-btn:hover{border-color:#a5b4fc;background:#f8faff}
+.gl-mood-btn.on{border-color:#4527a0;background:#eef2ff;color:#312e81}
+
+/* Bước 8: Trắc nghiệm tương tác từng câu sinh động */
+.gl-q-prog{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.gl-q-bar{flex:1;height:10px;background:#e5e8f4;border-radius:999px;overflow:hidden}
+.gl-q-bar i{display:block;height:100%;background:linear-gradient(90deg,#4527a0,#10b981);border-radius:999px;transition:width .25s ease}
+.gl-q-stage{background:#f8faff;border:1.5px solid #e0e7ff;border-radius:16px;padding:18px 20px}
+.gl-q-title{font-size:16px;font-weight:800;color:#1e1b4b;line-height:1.55;margin-bottom:14px}
+.gl-atiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gl-atile{display:flex;align-items:center;gap:11px;padding:13px 15px;border:2px solid #e2e8f0;border-radius:13px;background:#fff;cursor:pointer;text-align:left;font:inherit;font-size:14px;font-weight:600;color:#1e293b;transition:all .15s}
+.gl-atile:hover:not(:disabled){border-color:#6366f1;background:#f5f7ff;transform:translateY(-1px)}
+.gl-atile .gl-ak{width:30px;height:30px;border-radius:9px;background:#eef2ff;color:#4527a0;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.gl-atile.ok{border-color:#059669;background:#ecfdf5;color:#065f46}
+.gl-atile.ok .gl-ak{background:#059669;color:#fff}
+.gl-atile.bad{border-color:#ef4444;background:#fef2f2;color:#991b1b}
+.gl-atile.bad .gl-ak{background:#ef4444;color:#fff}
+.gl-q-fb{margin-top:13px;padding:12px 14px;border-radius:12px;font-size:13.5px;line-height:1.55}
+.gl-q-fb.ok{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46}
+.gl-q-fb.bad{background:#fffbeb;border:1px solid #fde68a;color:#92400e}
+
+@media (max-width:720px){
+  .gl-slot-grid,.gl-verdict-row,.gl-atiles{grid-template-columns:1fr}
+}
+
 /* Responsive */
 @media (max-width:1200px){
   .gl-workspace{grid-template-columns:232px minmax(0,1fr)}
