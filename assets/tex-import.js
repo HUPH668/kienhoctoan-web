@@ -213,36 +213,52 @@
   function parseOneEx(body, idx) {
     var hasFig = /\\begin\{tikzpicture\}|\\includegraphics/i.test(body);
 
-    // Đọc mã ID ex_test %[2D1H1-1] hoặc Multi-ID v3.0 %[05B12-VD], %[TS6-SOHOC-VD]
-    var tag = null, lv = "TH", gFromTag = null, lFromTag = 1;
-    var tagM = body.match(/%\[([0-9A-Za-z-]+)\]/);
+    // Đọc Multi-ID chuẩn KHT-ID v4.0 %[05B59-VDC, TS6-CD02-VDC, SRC-...] (tương thích ngược v3 & ex_test cũ)
+    var tag = null, tagsArr = [], lv = "TH", gFromTag = null, lFromTag = 1;
+    var lvMap = { "1": "NB", "2": "TH", "3": "VD", "4": "VDC", CB: "TH", NC: "VDC", NB: "NB", TH: "TH", VD: "VD", VDC: "VDC" };
+    var tagM = body.match(/%\[([^\]]+)\]/);
     if (tagM) {
-      tag = tagM[1];
-      var v3M = tag.match(/^(0?[1-9]|1[0-2])B(\d+)-(NB|TH|VD|VDC|CB|NC)$/i);
-      var tsM = tag.match(/^(TS6|TS10|DGNL)-[A-Z0-9]+-(NB|TH|VD|VDC|CB|NC)$/i);
-      if (v3M) {
-        gFromTag = parseInt(v3M[1], 10);
-        lFromTag = Math.max(1, parseInt(v3M[2], 10) || 1);
-        var lvRaw = v3M[3].toUpperCase();
-        lv = lvRaw === "CB" ? "NB" : (lvRaw === "NC" ? "VDC" : lvRaw);
-      } else if (tsM) {
-        gFromTag = tsM[1].toUpperCase() === "TS6" ? 5 : (tsM[1].toUpperCase() === "TS10" ? 9 : 12);
-        var lvRaw2 = tsM[2].toUpperCase();
-        lv = lvRaw2 === "CB" ? "NB" : (lvRaw2 === "NC" ? "VDC" : lvRaw2);
-      } else {
-        var gChar = tag[0];
-        if (gChar === "6" || gChar === "7" || gChar === "8" || gChar === "9") gFromTag = +gChar;
-        else if (gChar === "0") gFromTag = 10;
-        else if (gChar === "1") gFromTag = 11;
-        else if (gChar === "2") gFromTag = 12;
-        var lvM = tag.match(/^[0-9][A-Za-z][0-9]([NHVC])/i);
-        if (lvM) {
-          var c = lvM[1].toUpperCase();
-          lv = c === "N" ? "NB" : (c === "H" ? "TH" : (c === "V" ? "VD" : "VDC"));
+      var parts = tagM[1].split(",");
+      for (var pi = 0; pi < parts.length; pi++) {
+        var s = parts[pi].trim().replace(/^\[+|\]+$/g, "").trim().toUpperCase().replace(/\s*-\s*/g, "-");
+        if (!s) continue;
+        var v4M = s.match(/^0?([1-9]|1[0-2])B0?(\d{1,2})(?:-(NB|TH|VD|VDC|CB|NC|[1-4]))?$/);
+        var tsM = s.match(/^(TS6|TS10|DGNL)-([A-Z0-9-]+?)-(NB|TH|VD|VDC|CB|NC|[1-4])$/);
+        var chM = s.match(/^(0[DBSHT][1-9][1-9A-Z])-([1-3])$/);
+        if (v4M) {
+          var gn = parseInt(v4M[1], 10), ln = parseInt(v4M[2], 10);
+          var lvc = v4M[3] ? (lvMap[v4M[3]] || "TH") : "TH";
+          s = (gn < 10 ? "0" : "") + gn + "B" + (ln < 10 ? "0" : "") + ln + (v4M[3] ? "-" + lvc : "");
+          if (gFromTag == null) gFromTag = gn;
+          lFromTag = Math.max(1, ln || 1);
+          lv = lvc;
+        } else if (tsM) {
+          var lvc2 = lvMap[tsM[3]] || "TH";
+          s = tsM[1] + "-" + tsM[2] + "-" + lvc2;
+          if (gFromTag == null) gFromTag = tsM[1] === "TS6" ? 5 : (tsM[1] === "TS10" ? 9 : 12);
+          if (!tagsArr.length) lv = lvc2;
+        } else if (chM) {
+          s = chM[1] + "-" + chM[2];
+          if (gFromTag == null) gFromTag = 9;
+          if (!tagsArr.length) lv = chM[2] === "1" ? "VD" : "VDC";
+        } else if (!tagsArr.length) {
+          var gChar = s[0];
+          if (gChar === "6" || gChar === "7" || gChar === "8" || gChar === "9") gFromTag = +gChar;
+          else if (gChar === "0") gFromTag = 10;
+          else if (gChar === "1") gFromTag = 11;
+          else if (gChar === "2") gFromTag = 12;
+          var lvM = s.match(/^[0-9][A-Z][0-9]([NHVC])/);
+          if (lvM) {
+            var c = lvM[1];
+            lv = c === "N" ? "NB" : (c === "H" ? "TH" : (c === "V" ? "VD" : "VDC"));
+          }
+          var lM = s.match(/^[0-9][A-Z]([0-9]+)/);
+          if (lM) lFromTag = Math.max(1, parseInt(lM[1], 10) || 1);
         }
-        var lM = tag.match(/^[0-9][A-Za-z]([0-9]+)/);
-        if (lM) lFromTag = Math.max(1, parseInt(lM[1], 10) || 1);
+        s = s.slice(0, 60);
+        if (tagsArr.indexOf(s) < 0) tagsArr.push(s);
       }
+      if (tagsArr.length) tag = tagsArr[0];
     }
 
     var clean = stripComments(body).replace(/%\[[0-9A-Za-z-]+\]/g, "").trim();
@@ -273,7 +289,7 @@
       }
       var qStem = texToHtml((clean.slice(0, tfM.index) + " " + clean.slice(pos)).trim());
       if (opts.length >= 2) {
-        return { t: "TF", q: qStem, o: opts, k: keys, s: sol, lv: lv, tag: tag, gHint: gFromTag, lHint: lFromTag, hasFig: hasFig, pos: idx };
+        return { t: "TF", q: qStem, o: opts, k: keys, s: sol, lv: lv, tag: tag, tags: tagsArr, gHint: gFromTag, lHint: lFromTag, hasFig: hasFig, pos: idx };
       }
     }
 
@@ -291,7 +307,7 @@
       }
       var qStem2 = texToHtml((clean.slice(0, mcM.index) + " " + clean.slice(pos2)).trim());
       if (opts2.length >= 2) {
-        return { t: "MC", q: qStem2, o: opts2, k: ansIdx, s: sol, lv: lv, tag: tag, gHint: gFromTag, lHint: lFromTag, hasFig: hasFig, noKey: !foundTrue, pos: idx };
+        return { t: "MC", q: qStem2, o: opts2, k: ansIdx, s: sol, lv: lv, tag: tag, tags: tagsArr, gHint: gFromTag, lHint: lFromTag, hasFig: hasFig, noKey: !foundTrue, pos: idx };
       }
     }
 
@@ -303,14 +319,14 @@
       if (b3) {
         var qStem3 = texToHtml((clean.slice(0, saM.index) + " " + clean.slice(b3.end)).trim());
         var ansStr = b3.val.replace(/^\$+|\$+$/g, "").replace(/\\,/g, "").replace(/\{,\}/g, ",").trim();
-        return { t: "SA", q: qStem3, o: [], k: ansStr, s: sol, lv: lv, tag: tag, gHint: gFromTag, lHint: lFromTag, hasFig: hasFig, noKey: !ansStr, pos: idx };
+        return { t: "SA", q: qStem3, o: [], k: ansStr, s: sol, lv: lv, tag: tag, tags: tagsArr, gHint: gFromTag, lHint: lFromTag, hasFig: hasFig, noKey: !ansStr, pos: idx };
       }
     }
 
     // 4) Không có \choice / \choiceTF / \shortans -> Tự luận (TL)
     var qEssay = texToHtml(clean);
     if (qEssay) {
-      return { t: "TL", q: qEssay, o: [], k: "", s: sol, lv: lv, tag: tag, gHint: gFromTag, lHint: lFromTag, hasFig: hasFig, noKey: false, pos: idx };
+      return { t: "TL", q: qEssay, o: [], k: "", s: sol, lv: lv, tag: tag, tags: tagsArr, gHint: gFromTag, lHint: lFromTag, hasFig: hasFig, noKey: false, pos: idx };
     }
 
     return null;
@@ -340,14 +356,15 @@
     else if (/cuoi.*ki.*2|chk\s*2|ck\s*2|hk\s*2/.test(hay)) kind = "CHK2";
     else if (/theo bai|luyen tap bai|chuong/.test(hay)) kind = "BAI";
 
-    // Nhận diện khối lớp (1..12)
+    // Nhận diện khối lớp (1..12); với TS6 luôn ưu tiên Toán 5, TS10 ưu tiên Toán 9 (tránh bắt nhầm cụm "vào lớp 6/10")
     var g = null;
-    var gm = hay.match(/(?:toan|lop|t)\s*(1[012]|[1-9])(?!\d)/);
-    if (gm) g = +gm[1];
-    if (!g && kind === "DGNL") g = 12;
-    if (!g && kind === "TNTHPT") g = 12;
-    if (!g && kind === "TS10") g = 9;
-    if (!g && kind === "TS6") g = 5;
+    if (kind === "TS6") g = 5;
+    else if (kind === "TS10") g = 9;
+    else if (kind === "DGNL" || kind === "TNTHPT") g = 12;
+    if (!g) {
+      var gm = hay.match(/(?:toan|lop|t)\s*(1[012]|[1-9])(?!\d)/);
+      if (gm) g = +gm[1];
+    }
     if (!g && questions.length) {
       var counts = {};
       questions.forEach(function (q) { if (q.gHint) counts[q.gHint] = (counts[q.gHint] || 0) + 1; });
@@ -424,6 +441,7 @@
         s: q.s || "",
         src: "web/" + filename,
         tag: q.tag || null,
+        tags: q.tags || [],
         exam: paperId,
         sec: null,
         grp: null,

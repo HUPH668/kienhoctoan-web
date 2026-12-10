@@ -870,7 +870,7 @@
             valid.forEach((p) => {
               p.items.forEach((q) => allQ.push({
                 id: q.id, g: +p.g, l: q.l || 1, lv: q.lv || "TH", lg: !!q.s,
-                t: q.t, q: q.q, o: q.o, s: q.s || "", src: p.src, tag: q.tag || null,
+                t: q.t, q: q.q, o: q.o, s: q.s || "", src: p.src, tag: q.tag || null, tags: q.tags || [],
                 exam: p.id, sec: null, grp: null, ord: q.ord, k: q.k,
               }));
             });
@@ -2747,7 +2747,7 @@
     const pick = h("div", { class: "lesson-pick full hidden" });
     // --- chọn theo ID câu hỏi
     const parseTags = (txt) => [...new Set(String(txt || "").split(/[\s,;]+/).map((x) => x.replace(/[\[\]]/g, "").trim().toUpperCase()).filter(Boolean))];
-    f.tags = h("textarea", { id: "fTags", rows: 2, placeholder: "VD: 10B02-TH, 6B09, 2D1V4, 11B04", style: "min-height:64px" });
+    f.tags = h("textarea", { id: "fTags", rows: 2, placeholder: "VD: 05B59-VD, TS6-CD02, 06B09-TH, 10B02-NB, TS10-HH02", style: "min-height:64px" });
     const tagSearch = h("input", { type: "search", placeholder: "Lọc danh sách ID…", "aria-label": "Lọc danh sách ID", style: "max-width:260px" });
     const tagList = h("div", { class: "tag-list" });
     const tagInfo = h("div", { class: "tag-info" });
