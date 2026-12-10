@@ -1,5 +1,5 @@
-// /de/lop-<6..12>/<loai> : trang đích SEO chuẩn cho từng nhóm đề theo mùa thi (giữa kì, cuối kì, thi thử TN THPT…)
-import { siteOrigin, oldHost, html, esc, paperInfo, paperPath, kindPath, KIND, KIND_ORDER, KIND_SLUG, SLUG_TO_KIND, GRADES, BRAND, allPapers, breadcrumbLd } from "../../_lib.js";
+// /de/lop-<1..12>/<loai> : trang đích SEO chuẩn cho từng nhóm đề theo mùa thi (giữa kì, cuối kì, tuyển sinh 6/10, thi thử TN THPT…)
+import { siteOrigin, oldHost, html, esc, paperInfo, paperPath, kindPath, gradeLevel, KIND, KIND_ORDER, KIND_SLUG, SLUG_TO_KIND, GRADES, BRAND, allPapers, breadcrumbLd } from "../../_lib.js";
 import { page, notFound, library, readFilters, KIND_SHORT, KIND_FULL, I } from "../../_ui.js";
 
 const crumb = (items) => `<nav class="crumb" aria-label="Đường dẫn">${items.map(([t, h], i) => i === items.length - 1 ? `<span aria-current="page">${esc(t)}</span>` : `<a href="${h}">${esc(t)}</a><span aria-hidden="true">/</span>`).join("")}</nav>`;
@@ -33,11 +33,11 @@ export async function onRequestGet(context) {
   const shortKind = KIND_SHORT[kind] || "Đề kiểm tra";
   const heading = kind === "TNTHPT"
     ? `Đề thi thử tốt nghiệp THPT môn Toán ${g} có đáp án, tải PDF`
-    : `${fullKind} Toán ${g} có đáp án, lời giải & tải PDF`;
+    : (kind === "TS6" ? `Đề thi tuyển sinh vào lớp 6 môn Toán có đáp án, tải PDF` : `${fullKind} Toán ${g} có đáp án, lời giải & tải PDF`);
   const title = kind === "TNTHPT"
     ? `Đề thi thử tốt nghiệp THPT môn Toán có đáp án, tải PDF (${mine.length} đề) | ${BRAND.name}`
-    : `Đề thi ${shortKind.toLowerCase()} Toán ${g} có đáp án, tải PDF (${mine.length} đề) | ${BRAND.name}`;
-  const desc = `Tuyển tập ${mine.length} ${fullKind.toLowerCase()} Toán ${g} (${g <= 9 ? "THCS" : "THPT"}) của các trường, cập nhật mới nhất. Xem đề và tải file PDF miễn phí, thi thử trực tuyến chấm điểm ngay, có đáp án và lời giải chi tiết.`;
+    : (kind === "TS6" ? `Đề thi tuyển sinh vào lớp 6 môn Toán có đáp án, tải PDF (${mine.length} đề) | ${BRAND.name}` : `Đề thi ${shortKind.toLowerCase()} Toán ${g} có đáp án, tải PDF (${mine.length} đề) | ${BRAND.name}`);
+  const desc = `Tuyển tập ${mine.length} ${fullKind.toLowerCase()} Toán ${g} (${gradeLevel(g)}) của các trường, cập nhật mới nhất. Xem đề và tải file PDF miễn phí, thi thử trực tuyến chấm điểm ngay, có đáp án và lời giải chi tiết.`;
 
   const catPills = [`<a href="/de/lop-${g}">Tất cả Toán ${g} <em>${byGrade.length}</em></a>`]
     .concat(KIND_ORDER.filter((k) => KIND_SLUG[k]).map((k) => [k, byGrade.filter((p) => p.kind === k).length]).filter(([, n]) => n > 0)

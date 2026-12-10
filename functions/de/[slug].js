@@ -1,8 +1,8 @@
 // /de/lop-8  -> thư viện lọc sẵn Toán 8
 // /de/<tên-đề>-<mã 12 kí tự>  -> trang đề (xem đề miễn phí; thi thử, đáp án, lời giải cần đăng ký)
 // /de/tim?q=  -> chuyển sang /thu-vien?q=
-import { siteOrigin, oldHost, rpc, html, esc, plain, paperInfo, paperPath, kindPath, provincePath, SCOPE_LABEL, KIND_ORDER, KIND_SLUG, breadcrumbLd, KIND, GRADES, BRAND, allPapers, fmtDate, isJunk } from "../_lib.js";
-import { page, notFound, library, readFilters, bookGrid, cover, secHead, KIND_SHORT, I } from "../_ui.js";
+import { siteOrigin, oldHost, rpc, html, esc, plain, paperInfo, paperPath, kindPath, provincePath, gradeLevel, SCOPE_LABEL, KIND_ORDER, KIND_SLUG, breadcrumbLd, KIND, GRADES, BRAND, allPapers, fmtDate, isJunk } from "../_lib.js";
+import { page, notFound, emptyState, library, readFilters, bookGrid, cover, secHead, KIND_SHORT, I } from "../_ui.js";
 
 export async function onRequestGet(context) {
   const moved = await oldHost(context); if (moved) return moved;
@@ -12,6 +12,7 @@ export async function onRequestGet(context) {
   try {
     let m = slug.match(/^lop-(\d{1,2})$/);
     if (m && GRADES.includes(+m[1])) return gradePage(context, origin, +m[1]);
+    if (slug === "tuyen-sinh-lop-6") return ts6Page(context, origin);
     if (slug === "tim") { const u = new URL(context.request.url); return Response.redirect(u.origin + "/thu-vien" + u.search, 301); }
     m = slug.match(/-?([0-9a-f]{12})$/);
     if (m) return paperPage(context, origin, m[1], slug);
@@ -23,6 +24,39 @@ export async function onRequestGet(context) {
 
 const crumb = (items) => `<nav class="crumb" aria-label="Đường dẫn">${items.map(([t, h], i) => i === items.length - 1 ? `<span aria-current="page">${esc(t)}</span>` : `<a href="${h}">${esc(t)}</a><span aria-hidden="true">/</span>`).join("")}</nav>`;
 
+async function ts6Page(context, origin) {
+  const url = new URL(context.request.url);
+  const all = await allPapers(context);
+  const mine = all.filter((p) => p.kind === "TS6");
+  const f = readFilters(url);
+  f.loai = [];
+  const lib = library(mine, f, "/de/tuyen-sinh-lop-6");
+  const filtered = url.search.length > 1;
+  const title = `Đề thi tuyển sinh vào lớp 6 môn Toán có đáp án, tải PDF${mine.length ? ` (${mine.length} đề)` : ""} | ${BRAND.name}`;
+  const desc = `Tuyển tập ${mine.length ? mine.length + " " : ""}đề thi tuyển sinh vào lớp 6 môn Toán các trường chất lượng cao (Trần Đại Nghĩa TP.HCM, Hà Nội – Amsterdam, Cầu Giấy, Nguyễn Tất Thành…) có đáp án, lời giải chi tiết và tải PDF miễn phí.`;
+  const quickPills = `<nav class="lh-cats" aria-label="Nhóm đề Tiểu học & Tuyển sinh lớp 6">
+    <a href="/de/tuyen-sinh-lop-6" aria-current="page">Tuyển sinh lớp 6 <em>${mine.length}</em></a>
+    <a href="/de/lop-5">Đề thi Toán 5 <em>${all.filter((p) => p.g === 5).length}</em></a>
+    <a href="/thu-vien?cap=th">Toàn bộ Tiểu học (1–5) <em>${all.filter((p) => p.g <= 5).length}</em></a>
+    <a href="/tien-ich/tao-phieu-ren-chu">Tạo phiếu rèn chữ PDF</a>
+  </nav>`;
+  const contentHtml = mine.length
+    ? lib.html
+    : `<div style="padding:28px 0 64px">${emptyState("Kho đề Tuyển sinh vào lớp 6 đang được cập nhật", "Thầy Hùng đang biên soạn và đưa lên kho đề thi vào lớp 6 (Trần Đại Nghĩa, Hà Nội – Amsterdam, các trường chất lượng cao và đề luyện tổng hợp). Phụ huynh và các em khám phá thêm đề Toán 5–6 hoặc công cụ Tạo phiếu rèn chữ trong thư viện nhé!", `<a class="b-pr" href="/de/lop-6">Xem đề Toán 6</a><a class="b-gh" href="/thu-vien">Mở thư viện</a><a class="b-gh" href="/tien-ich/tao-phieu-ren-chu">Tạo phiếu rèn chữ PDF</a>`)}</div>`;
+  const body = `<section class="lh"><div class="w">
+  ${crumb([["Trang chủ", "/"], ["Thư viện", "/thu-vien"], ["Tuyển sinh vào lớp 6"]])}
+  <h1>Đề thi tuyển sinh vào lớp 6 môn Toán có đáp án, tải PDF</h1>
+  <p>Tổng hợp đề thi khảo sát, đánh giá năng lực và tuyển sinh vào lớp 6 các trường chất lượng cao (Trần Đại Nghĩa, Hà Nội – Amsterdam, Cầu Giấy, các tỉnh thành) cùng đề luyện tổng hợp. Xem đề và tải file PDF miễn phí; đăng ký để thi thử chấm điểm ngay.</p>
+  <form class="sb" action="/de/tuyen-sinh-lop-6" method="get" role="search">${I.search}<label class="sr" for="ts6q">Tìm đề tuyển sinh lớp 6</label><input id="ts6q" name="q" type="search" value="${esc(f.q)}" placeholder="Tìm theo tên trường (Trần Đại Nghĩa, Amsterdam…), năm học…" autocomplete="off"><button class="b-pr" type="submit">Tìm</button></form>
+  ${quickPills}
+</div></section>
+<div class="w">${contentHtml}</div>`;
+  const ld = [breadcrumbLd(origin, [["Trang chủ", "/"], ["Thư viện", "/thu-vien"], ["Tuyển sinh vào lớp 6", "/de/tuyen-sinh-lop-6"]]),
+    ...(mine.length ? [{ "@context": "https://schema.org", "@type": "ItemList", name: "Đề thi tuyển sinh vào lớp 6 môn Toán", numberOfItems: lib.total,
+      itemListElement: lib.shown.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: origin + paperPath(p), name: paperInfo(p).seo })) }] : [])];
+  return html(page({ title, desc, path: "/de/tuyen-sinh-lop-6", origin, body, jsonld: ld, active: "ts6", noindex: !mine.length || (filtered && !/^\?trang=\d+$/.test(url.search)) }), 200, filtered ? 300 : 600);
+}
+
 async function gradePage(context, origin, g) {
   const url = new URL(context.request.url);
   const all = await allPapers(context);
@@ -30,22 +64,29 @@ async function gradePage(context, origin, g) {
   const lib = library(all, f, "/de/lop-" + g, g);
   const mine = all.filter((p) => p.g === g);
   const filtered = url.search.length > 1;
-  const title = `Đề thi Toán ${g} có đáp án, lời giải & tải PDF – giữa kì, cuối kì | ${BRAND.name}`;
-  const desc = `${mine.length} đề kiểm tra Toán ${g} của các trường: giữa kì, cuối kì${g === 12 ? ", thi thử tốt nghiệp THPT" : ""}. Xem đề và tải file PDF miễn phí, thi thử trực tuyến chấm điểm ngay, có đáp án và lời giải chi tiết.`;
-  const catPills = KIND_ORDER.filter((k) => KIND_SLUG[k]).map((k) => [k, mine.filter((p) => p.kind === k).length]).filter(([, n]) => n > 0)
-    .map(([k, n]) => `<a href="${kindPath(g, k)}">${esc(KIND_SHORT[k])} <em>${n}</em></a>`).join("");
+  const lvl = gradeLevel(g);
+  const extraDesc = g === 12 ? ", thi thử tốt nghiệp THPT" : (g === 9 ? ", tuyển sinh vào lớp 10" : (g === 5 ? ", ôn thi tuyển sinh vào lớp 6" : ""));
+  const title = `Đề thi Toán ${g} (${lvl}) có đáp án, lời giải & tải PDF – giữa kì, cuối kì | ${BRAND.name}`;
+  const desc = `${mine.length ? mine.length + " " : ""}đề kiểm tra Toán ${g} (${lvl}) của các trường: giữa kì, cuối kì${extraDesc}. Xem đề và tải file PDF miễn phí, thi thử trực tuyến chấm điểm ngay, có đáp án và lời giải chi tiết.`;
+  const catPillsArr = KIND_ORDER.filter((k) => KIND_SLUG[k]).map((k) => [k, mine.filter((p) => p.kind === k).length]).filter(([, n]) => n > 0)
+    .map(([k, n]) => `<a href="${kindPath(g, k)}">${esc(KIND_SHORT[k])} <em>${n}</em></a>`);
+  if (g === 5) catPillsArr.push(`<a href="/de/tuyen-sinh-lop-6">Tuyển sinh vào lớp 6 <em>${all.filter((p) => p.kind === "TS6").length}</em></a>`);
+  const catPills = catPillsArr.join("");
+  const contentHtml = mine.length
+    ? lib.html
+    : `<div style="padding:28px 0 64px">${emptyState("Kho đề Toán " + g + " (" + lvl + ") đang được cập nhật", "Thầy Hùng đang biên soạn và bổ sung đề kiểm tra giữa kì, cuối kì Toán " + g + " theo chương trình GDPT 2018. Phụ huynh và các em khám phá thêm thư viện đề hoặc các tiện ích học tập nhé!", `<a class="b-pr" href="/thu-vien">Mở toàn bộ thư viện</a>${g <= 5 ? `<a class="b-gh" href="/de/tuyen-sinh-lop-6">Tuyển sinh lớp 6</a><a class="b-gh" href="/tien-ich/tao-phieu-ren-chu">Tạo phiếu rèn chữ PDF</a>` : ""}`)}</div>`;
   const body = `<section class="lh"><div class="w">
   ${crumb([["Trang chủ", "/"], ["Thư viện", "/thu-vien"], ["Toán " + g]])}
-  <h1>Đề thi Toán ${g} có đáp án, lời giải</h1>
-  <p>${mine.length} đề kiểm tra Toán ${g} (${g <= 9 ? "THCS" : "THPT"}) của các trường, cập nhật thường xuyên. Xem đề và tải file PDF miễn phí; đăng ký tài khoản để thi thử, chấm điểm và xem lời giải chi tiết.</p>
+  <h1>Đề thi Toán ${g} (${lvl}) có đáp án, lời giải</h1>
+  <p>${mine.length ? `${mine.length} đề` : "Kho đề"} kiểm tra Toán ${g} (${lvl}) của các trường${extraDesc}, cập nhật thường xuyên theo chương trình GDPT 2018. Xem đề và tải file PDF miễn phí; đăng ký tài khoản để thi thử, chấm điểm và xem lời giải chi tiết.</p>
   <form class="sb" action="/de/lop-${g}" method="get" role="search">${I.search}<label class="sr" for="libq">Tìm đề Toán ${g}</label><input id="libq" name="q" type="search" value="${esc(f.q)}" placeholder="Tìm đề Toán ${g} theo tên trường…" autocomplete="off"><button class="b-pr" type="submit">Tìm</button></form>
   ${catPills ? `<nav class="lh-cats" aria-label="Loại đề Toán ${g}">${catPills}</nav>` : ""}
 </div></section>
-<div class="w">${lib.html}</div>`;
+<div class="w">${contentHtml}</div>`;
   const ld = [breadcrumbLd(origin, [["Trang chủ", "/"], ["Thư viện", "/thu-vien"], ["Toán " + g, "/de/lop-" + g]]),
-    { "@context": "https://schema.org", "@type": "ItemList", name: `Đề thi Toán ${g}`, numberOfItems: lib.total,
-      itemListElement: lib.shown.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: origin + paperPath(p), name: paperInfo(p).seo })) }];
-  return html(page({ title, desc, path: "/de/lop-" + g, origin, body, jsonld: ld, active: g, noindex: filtered && !/^\?trang=\d+$/.test(url.search) }), 200, filtered ? 300 : 600);
+    ...(mine.length ? [{ "@context": "https://schema.org", "@type": "ItemList", name: `Đề thi Toán ${g}`, numberOfItems: lib.total,
+      itemListElement: lib.shown.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: origin + paperPath(p), name: paperInfo(p).seo })) }] : [])];
+  return html(page({ title, desc, path: "/de/lop-" + g, origin, body, jsonld: ld, active: g, noindex: !mine.length || (filtered && !/^\?trang=\d+$/.test(url.search)) }), 200, filtered ? 300 : 600);
 }
 
 const LETTER = ["A", "B", "C", "D", "E", "F"];
@@ -90,7 +131,7 @@ async function paperPage(context, origin, id, slug) {
   const byId = new Map(all.map((x) => [x.id, x]));
   const rel = (p.related || []).map((r) => byId.get(r.id)).filter(Boolean).slice(0, 5);
   const kindName = KIND_SHORT[p.kind] || "Đề kiểm tra";
-  const dl = [["Khối lớp", `<a href="/de/lop-${p.g}">Toán ${p.g}</a> · ${p.g <= 9 ? "THCS" : "THPT"}`], ["Loại đề", `<a href="${kindPath(p.g, p.kind)}">${esc(kindName)}</a>`],
+  const dl = [["Khối lớp", `<a href="/de/lop-${p.g}">Toán ${p.g}</a> · ${gradeLevel(p.g)}`], ["Loại đề", `<a href="${kindPath(p.g, p.kind)}">${esc(kindName)}</a>`],
     p.province ? ["Tỉnh / Thành phố", `<a href="${provincePath(p.province, p.g)}">${esc(p.province)}</a>${p.scope && SCOPE_LABEL[p.scope] ? ` · ${esc(SCOPE_LABEL[p.scope])}` : ""}`] : (p.scope && SCOPE_LABEL[p.scope] ? ["Phạm vi đề", esc(SCOPE_LABEL[p.scope])] : null),
     info.year ? ["Năm học", esc(info.year.replace(/\s*[-–]\s*/, "–"))] : null, info.school ? ["Đơn vị ra đề", esc(info.school)] : null,
     ["Số câu", `${c.n} câu (${esc(parts.join(", "))})`], ["Thời gian", `${p.minutes} phút`], ["Hình thức", pureEssay ? "Đề tự luận · Xem đề & tải PDF miễn phí" : "Làm trực tuyến, chấm điểm tự động"], p.updated_at ? ["Cập nhật", fmtDate(p.updated_at)] : null].filter(Boolean);

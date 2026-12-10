@@ -3,7 +3,8 @@
 export const SB_URL = "https://zzsmzgapalhlnynkxidk.supabase.co";
 export const SB_KEY = "sb_publishable_6lESbRO15TZ3Ew3H5QiV8g_8NGzjDEc";
 export const BRAND = { name: "Kiến Học Toán", teacher: "Thầy Lê Văn Hùng", phone: "0938829686", messenger: "https://m.me/thanhhai.le.1694" };
-export const GRADES = [6, 7, 8, 9, 10, 11, 12];
+export const GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+export const gradeLevel = (g) => (g <= 5 ? "Tiểu học" : g <= 9 ? "THCS" : "THPT");
 export const KIND = {
   GHK1: ["Giữa kì 1", "Đề kiểm tra giữa học kì 1"], CHK1: ["Cuối kì 1", "Đề kiểm tra cuối học kì 1"],
   GHK2: ["Giữa kì 2", "Đề kiểm tra giữa học kì 2"], CHK2: ["Cuối kì 2", "Đề kiểm tra cuối học kì 2"],
@@ -64,7 +65,7 @@ export function siteOrigin(context) {
 }
 // địa chỉ cũ (kienhoctoan.pages.dev, www.) -> chuyển hẳn (301) sang tên miền chính, chỉ khi tên miền chính đã chạy
 // mã phiên bản (commit) gắn vào đường dẫn css/js để trình duyệt luôn lấy bản mới sau mỗi lần deploy
-const BUILD = "20261210c";   // đổi mỗi lần deploy giao diện (dự phòng khi không có CF_PAGES_COMMIT_SHA)
+const BUILD = "20261210d";   // đổi mỗi lần deploy giao diện (dự phòng khi không có CF_PAGES_COMMIT_SHA)
 export let VER = BUILD;
 export const bust = (html) => html.replace(/((?:href|src)=")(\/?assets\/[^"?#]+\.(?:css|js))"/g, (m, a, f) => `${a}${f}?v=${VER}"`);
 export async function oldHost(context) {
@@ -141,7 +142,7 @@ export const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u0
 let memAll = null, memAt = 0;
 export async function allPapers(context) {
   if (memAll && memAll.length && Date.now() - memAt < 600000) return memAll;
-  const key = new Request("https://cache.kienhoctoan.vn/pub_papers_v5");
+  const key = new Request("https://cache.kienhoctoan.vn/pub_papers_v6");
   const cache = globalThis.caches && globalThis.caches.default;
   if (cache) { try { const hit = await cache.match(key); if (hit) { const arr = await hit.json(); if (Array.isArray(arr) && arr.length) { memAll = arr; memAt = Date.now(); return memAll; } } } catch (e) { } }
   let raw = null;

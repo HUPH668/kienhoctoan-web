@@ -51,7 +51,7 @@
   KT.TYPE_SHORT = { MC: "Nhiều phương án", TF: "Đúng/Sai", SA: "Trả lời ngắn" };
   KT.PART = { MC: "Phần I", TF: "Phần II", SA: "Phần III" };
   KT.W_STD = { MC: 1, TF: 4, SA: 2 };
-  KT.romans = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+  KT.romans = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX"];
   const LESSON = (KT.LESSON = {});
   for (const [g, d] of Object.entries(CUR)) for (const ch of d.chapters) for (const ls of ch.lessons)
     LESSON[g + "-" + ls.no] = { g: +g, l: ls.no, name: ls.name, c: ch.no, cname: ch.name };
@@ -60,7 +60,7 @@
   KT.lessonsInRange = (g, a, b) => KT.lessonsOf(g).filter((k) => LESSON[k].l >= a && LESSON[k].l <= b);
   KT.chapterLessons = (g, c) => KT.lessonsOf(g).filter((k) => LESSON[k].c === +c);
   KT.GRADES = Object.keys(CUR).map(Number).sort((a, b) => a - b);
-  KT.guessGrade = (cls) => { const m = String(cls || "").match(/(?:^|[^0-9])(1[0-2]|[6-9])(?![0-9])/); return m && CUR[+m[1]] ? +m[1] : null; };
+  KT.guessGrade = (cls) => { const m = String(cls || "").match(/(?:^|[^0-9])(1[0-2]|[1-9])(?![0-9])/); return m && CUR[+m[1]] ? +m[1] : null; };
   // dồn số câu sang dạng nhiều phương án khi ngân hàng chưa có câu đúng/sai, trả lời ngắn (thường gặp ở lớp 6–9)
   KT.fitCounts = (c, av) => {
     const out = { MC: c.MC || 0, TF: c.TF || 0, SA: c.SA || 0 }; let extra = 0;
@@ -111,8 +111,10 @@
   KT.blueprint = {
     lesson: (g, l) => ({ kind: "Theo bài", grade: g, title: "Kiểm tra " + KT.lessonName(g + "-" + l) + " (Toán " + g + ")", lessons: [g + "-" + l], counts: { MC: 10, TF: 2, SA: 2 }, minutes: 20 }),
     chapter: (g, c) => { const ch = CUR[g].chapters.find((x) => x.no === +c); return { kind: "Theo chương", grade: g, title: "Kiểm tra Chương " + KT.romans[c] + ". " + ch.name + " (Toán " + g + ")", lessons: KT.chapterLessons(g, c), counts: { MC: 12, TF: 2, SA: 4 }, minutes: 45 }; },
-    term: (g, code) => { const [a, b] = CUR[g].terms[code]; return { kind: code.startsWith("GK") ? "Giữa kì" : "Học kì", grade: g, title: "Kiểm tra " + KT.TERM_NAMES[code] + " · Toán " + g, lessons: KT.lessonsInRange(g, a, b), counts: { ...KT.STD }, minutes: 90 }; },
-    grade: (g) => ({ kind: "Theo khối", grade: g, title: "Đề tổng hợp cả năm · Toán " + g, lessons: KT.lessonsOf(g), counts: { ...KT.STD }, minutes: 90 }),
+    term: (g, code) => { const [a, b] = CUR[g].terms[code]; return { kind: code.startsWith("GK") ? "Giữa kì" : "Học kì", grade: g, title: "Kiểm tra " + KT.TERM_NAMES[code] + " · Toán " + g, lessons: KT.lessonsInRange(g, a, b), counts: { ...KT.STD }, minutes: g <= 5 ? 40 : 90 }; },
+    grade: (g) => ({ kind: "Theo khối", grade: g, title: "Đề tổng hợp cả năm · Toán " + g, lessons: KT.lessonsOf(g), counts: { ...KT.STD }, minutes: g <= 5 ? 40 : 90 }),
+    ts6: () => ({ kind: "Tuyển sinh 6", grade: 5, title: "Đề ôn thi tuyển sinh vào lớp 6 · Toán", lessons: [4, 5].flatMap(KT.lessonsOf), counts: { MC: 12, TF: 2, SA: 6 }, minutes: 60,
+      mix: [{ g: 5, share: 0.8 }, { g: 4, share: 0.2 }] }),
     tn: () => ({ kind: "Tốt nghiệp THPT", grade: 12, title: "Đề thi thử tốt nghiệp THPT môn Toán", lessons: [10, 11, 12].flatMap(KT.lessonsOf), counts: { ...KT.STD }, minutes: 90,
       mix: [{ g: 12, share: 0.75 }, { g: 11, share: 0.2 }, { g: 10, share: 0.05 }] }),
     ts10: () => ({ kind: "Tuyển sinh 10", grade: 9, title: "Đề ôn thi vào lớp 10 · Toán", lessons: [8, 9].flatMap(KT.lessonsOf), counts: { ...KT.STD }, minutes: 90,
@@ -530,7 +532,7 @@
       ft.append(h("div", { class: "wrap f-grid" },
         h("div", { class: "f-col f-about" },
           h("div", { class: "f-brand" }, h("span", { class: "mark sm", html: KT.MARK_SVG }), h("b", {}, B.name)),
-          h("p", {}, "Luyện và kiểm tra Toán từ lớp 6 đến lớp 12, thi tốt nghiệp THPT và đánh giá năng lực. Làm xong biết ngay mình vững phần nào, yếu phần nào.")),
+          h("p", {}, "Luyện và kiểm tra Toán từ lớp 1 đến lớp 12 (Tiểu học, THCS, THPT), tuyển sinh lớp 6, lớp 10, thi tốt nghiệp THPT và đánh giá năng lực. Làm xong biết ngay mình vững phần nào, yếu phần nào.")),
         h("nav", { class: "f-col", "aria-label": "Trang" }, h("b", { class: "f-h" }, "Vào học"),
           h("a", { href: "./" }, "Trang học sinh"), h("a", { href: "giaovien.html" }, "Trang giáo viên")),
         h("div", { class: "f-col" }, h("b", { class: "f-h" }, "Liên hệ"),

@@ -77,12 +77,15 @@
     "Cấu trúc TP.HCM",
     "Cấu trúc Hà Nội",
     "Đề Sở GD",
+    "Tuyển sinh lớp 6",
+    "Trần Đại Nghĩa",
+    "Hà Nội - Amsterdam",
+    "Chất lượng cao",
+    "Tuyển sinh lớp 10",
+    "Chuyên Toán",
     "ĐGNL ĐHQG TP.HCM",
     "ĐGNL ĐHQG Hà Nội",
     "ĐGTD Bách Khoa",
-    "Tuyển sinh lớp 10",
-    "Tuyển sinh lớp 6",
-    "Chuyên Toán",
     "Đề minh hoạ 2026"
   ];
 
@@ -210,23 +213,36 @@
   function parseOneEx(body, idx) {
     var hasFig = /\\begin\{tikzpicture\}|\\includegraphics/i.test(body);
 
-    // Đọc mã ID ex_test %[2D1H1-1]
+    // Đọc mã ID ex_test %[2D1H1-1] hoặc Multi-ID v3.0 %[05B12-VD], %[TS6-SOHOC-VD]
     var tag = null, lv = "TH", gFromTag = null, lFromTag = 1;
     var tagM = body.match(/%\[([0-9A-Za-z-]+)\]/);
     if (tagM) {
       tag = tagM[1];
-      var gChar = tag[0];
-      if (gChar === "6" || gChar === "7" || gChar === "8" || gChar === "9") gFromTag = +gChar;
-      else if (gChar === "0") gFromTag = 10;
-      else if (gChar === "1") gFromTag = 11;
-      else if (gChar === "2") gFromTag = 12;
-      var lvM = tag.match(/^[0-9][A-Za-z][0-9]([NHVC])/i);
-      if (lvM) {
-        var c = lvM[1].toUpperCase();
-        lv = c === "N" ? "NB" : (c === "H" ? "TH" : (c === "V" ? "VD" : "VDC"));
+      var v3M = tag.match(/^(0?[1-9]|1[0-2])B(\d+)-(NB|TH|VD|VDC|CB|NC)$/i);
+      var tsM = tag.match(/^(TS6|TS10|DGNL)-[A-Z0-9]+-(NB|TH|VD|VDC|CB|NC)$/i);
+      if (v3M) {
+        gFromTag = parseInt(v3M[1], 10);
+        lFromTag = Math.max(1, parseInt(v3M[2], 10) || 1);
+        var lvRaw = v3M[3].toUpperCase();
+        lv = lvRaw === "CB" ? "NB" : (lvRaw === "NC" ? "VDC" : lvRaw);
+      } else if (tsM) {
+        gFromTag = tsM[1].toUpperCase() === "TS6" ? 5 : (tsM[1].toUpperCase() === "TS10" ? 9 : 12);
+        var lvRaw2 = tsM[2].toUpperCase();
+        lv = lvRaw2 === "CB" ? "NB" : (lvRaw2 === "NC" ? "VDC" : lvRaw2);
+      } else {
+        var gChar = tag[0];
+        if (gChar === "6" || gChar === "7" || gChar === "8" || gChar === "9") gFromTag = +gChar;
+        else if (gChar === "0") gFromTag = 10;
+        else if (gChar === "1") gFromTag = 11;
+        else if (gChar === "2") gFromTag = 12;
+        var lvM = tag.match(/^[0-9][A-Za-z][0-9]([NHVC])/i);
+        if (lvM) {
+          var c = lvM[1].toUpperCase();
+          lv = c === "N" ? "NB" : (c === "H" ? "TH" : (c === "V" ? "VD" : "VDC"));
+        }
+        var lM = tag.match(/^[0-9][A-Za-z]([0-9]+)/);
+        if (lM) lFromTag = Math.max(1, parseInt(lM[1], 10) || 1);
       }
-      var lM = tag.match(/^[0-9][A-Za-z]([0-9]+)/);
-      if (lM) lFromTag = Math.max(1, parseInt(lM[1], 10) || 1);
     }
 
     var clean = stripComments(body).replace(/%\[[0-9A-Za-z-]+\]/g, "").trim();
@@ -315,7 +331,7 @@
     var kind = "KHAC";
     if (/danh gia nang luc|dgnl|dgtd|tu duy|hsa|v-?act/.test(hay)) kind = "DGNL";
     else if (/tuyen sinh.*10|vao.*10|\bts10\b|thi vao lop 10/.test(hay)) kind = "TS10";
-    else if (/tuyen sinh.*6|vao.*6|\bts6\b|thi vao lop 6/.test(hay)) kind = "TS6";
+    else if (/tuyen sinh.*6|vao.*6|\bts0?6\b|thi vao lop 6|tran dai nghia|\btdn\b/.test(hay)) kind = "TS6";
     else if (/tot nghiep|tnthpt|tn thpt|thi thu thpt/.test(hay)) kind = "TNTHPT";
     else if (/hoc sinh gioi|\bhsg\b/.test(hay)) kind = "HSG";
     else if (/giua.*ki.*1|ghk\s*1|gk\s*1/.test(hay)) kind = "GHK1";
@@ -324,21 +340,21 @@
     else if (/cuoi.*ki.*2|chk\s*2|ck\s*2|hk\s*2/.test(hay)) kind = "CHK2";
     else if (/theo bai|luyen tap bai|chuong/.test(hay)) kind = "BAI";
 
-    // Nhận diện khối lớp (6..12)
+    // Nhận diện khối lớp (1..12)
     var g = null;
-    var gm = hay.match(/(?:toan|lop|t)\s*(1[012]|[6-9])(?!\d)/);
+    var gm = hay.match(/(?:toan|lop|t)\s*(1[012]|[1-9])(?!\d)/);
     if (gm) g = +gm[1];
     if (!g && kind === "DGNL") g = 12;
     if (!g && kind === "TNTHPT") g = 12;
     if (!g && kind === "TS10") g = 9;
-    if (!g && kind === "TS6") g = 6;
+    if (!g && kind === "TS6") g = 5;
     if (!g && questions.length) {
       var counts = {};
       questions.forEach(function (q) { if (q.gHint) counts[q.gHint] = (counts[q.gHint] || 0) + 1; });
       var best = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; })[0];
       if (best) g = +best;
     }
-    if (!g || g < 6 || g > 12) g = 12;
+    if (!g || g < 1 || g > 12) g = 12;
 
     // Nhận diện chủ đề hot tự động
     var tags = [];
@@ -353,11 +369,17 @@
     }
     if (kind === "TS10") addT("Tuyển sinh lớp 10");
     if (kind === "TS6") addT("Tuyển sinh lớp 6");
+    if (/tran dai nghia|\btdn\b/.test(hay)) addT("Trần Đại Nghĩa");
+    if (/amsterdam|\bams\b/.test(hay)) addT("Hà Nội - Amsterdam");
+    if (/\bclc\b|chat luong cao/.test(hay)) addT("Chất lượng cao");
     if (/chuyen toan|truong chuyen/.test(hay)) addT("Chuyên Toán");
     if (/minh hoa.*202[56]/.test(hay)) addT("Đề minh hoạ 2026");
 
     var ps = detectProvinceAndScope(base + " " + secHead);
-    var minutes = kind === "DGNL" ? 150 : (kind === "TS10" ? 120 : (kind === "TNTHPT" ? 90 : (g <= 9 ? 90 : 90)));
+    var minutes = kind === "DGNL" ? 150
+      : (kind === "TS10" ? 120
+      : (kind === "TS6" ? (tags.indexOf("Trần Đại Nghĩa") >= 0 || ps.province === "TP. Hồ Chí Minh" ? 90 : 60)
+      : (g <= 5 ? 40 : 90)));
 
     return { title: base, g: g, kind: kind, minutes: minutes, tags: tags, province: ps.province, scope: ps.scope };
   }

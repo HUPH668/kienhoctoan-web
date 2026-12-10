@@ -334,7 +334,7 @@
     const name = h("input", { id: "oName", autocomplete: "name", placeholder: "VD: Nguyễn Văn An", required: true, maxlength: 60 });
     const g0 = store.get("kt_grade", null);
     const gr = h("select", { id: "oGrade", required: true }, h("option", { value: "", disabled: true, selected: !g0 }, "— Em đang học lớp mấy —"),
-      [6, 7, 8, 9, 10, 11, 12].map((x) => h("option", { value: x, selected: +g0 === x }, "Lớp " + x)));
+      KT.GRADES.map((x) => h("option", { value: x, selected: +g0 === x }, "Lớp " + x + (x <= 5 ? " (Tiểu học)" : x <= 9 ? " (THCS)" : " (THPT)"))));
     const pin = h("input", { id: "oPin", type: "password", inputmode: "numeric", autocomplete: "new-password", placeholder: "6 chữ số", required: true, maxlength: 6, pattern: "[0-9]{6}" });
     const pin2 = h("input", { id: "oPin2", type: "password", inputmode: "numeric", autocomplete: "new-password", placeholder: "Nhập lại 6 chữ số", required: true, maxlength: 6 });
     const phone = h("input", { id: "oPhone", type: "tel", inputmode: "tel", autocomplete: "tel", placeholder: "Không bắt buộc" });
@@ -1031,7 +1031,7 @@
       h("span", { class: "nb-entry-ic", "aria-hidden": "true" }, "▶"),
       h("span", { class: "nb-entry-t" }, h("b", {}, "Video bài giảng · Toán " + grade), h("small", {}, "Mục lục theo từng bài, mỗi bài có video ngắn của thầy để xem lại lý thuyết và cách làm.")),
       h("span", { class: "btn sm" }, "Mở mục lục")));
-    w.append(h("div", { class: "grades", role: "tablist" }, [6, 7, 8, 9, 10, 11, 12].map((x) => h("button", {
+    w.append(h("div", { class: "grades", role: "tablist" }, KT.GRADES.map((x) => h("button", {
       class: "grade" + (x === grade ? " on" : ""), disabled: !CUR[x], role: "tab", "aria-selected": String(x === grade),
       onclick: () => { grade = x; store.set("kt_grade", x); renderHome("learn", { cache: true }); } }, "Lớp " + x, !CUR[x] ? h("small", {}, "sắp có") : null))));
     w.append(practiceCards(grade));
@@ -1100,7 +1100,7 @@
   async function viewNotes(w) {
     const mainB = nbMain();
     if (!mainB && nbView === "main") nbView = "v" + (grade >= 10 ? grade : 10);
-    const books = (mainB ? [["main", "📘 " + mainB.title]] : []).concat([6, 7, 8, 9, 10, 11, 12].filter((g) => g >= 10 || nbGradeBook(g)).map((g) => ["v" + g, nbGradeBook(g) ? "📗 Toán " + g : "🎬 Video Toán " + g]));
+    const books = (mainB ? [["main", "📘 " + mainB.title]] : []).concat(KT.GRADES.filter((g) => g >= 10 || nbGradeBook(g)).map((g) => ["v" + g, nbGradeBook(g) ? "📗 Toán " + g : "🎬 Video Toán " + g]));
     w.append(h("div", { class: "nb-books", role: "tablist", "aria-label": "Chọn sổ tay" }, books.map(([k, t]) => h("button", { type: "button", role: "tab", class: "nb-book" + (k === nbView ? " on" : ""), "aria-selected": String(k === nbView),
       onclick: () => { if (k === nbView) return; nbView = k; store.set("kt_nb_view", k); go("notes"); } }, t))));
     let meta = mainB;
@@ -1291,7 +1291,7 @@
     // bước 1: chọn sổ (Chủ đề, Toán 6 … Toán 12)
     function chooser() {
       showPanel();
-      const items = [["main", "Chủ đề", "Σ", nbMain()]].concat([6, 7, 8, 9, 10, 11, 12].map((g) => [g, "Toán " + g, String(g), nbGradeBook(g)]));
+      const items = [["main", "Chủ đề", "Σ", nbMain()]].concat(KT.GRADES.filter((g) => g >= 6 || nbGradeBook(g)).map((g) => [g, "Toán " + g, String(g), nbGradeBook(g)]));
       const grid = h("div", { class: "fab-pick" }, items.map(([k, t, ic, b], i) => h("button", { type: "button", class: "fab-pb" + (b ? "" : " off") + (k === grade ? " mine" : ""), disabled: !b, style: "--d:" + i * 30 + "ms",
         onclick: (e) => { e.stopPropagation(); open(b.id); } },
         h("span", { class: "fab-pi", "aria-hidden": "true" }, ic), h("span", { class: "fab-pt" }, h("b", {}, t), h("small", {}, b ? (k === "main" ? "Kiến thức theo chủ đề" : b.n + " bài") + (b.done ? " · thuộc " + b.done : "") : "Đang cập nhật")))));
@@ -1339,8 +1339,8 @@
   }
 
   /* ----- Luyện theo đề có sẵn (đề thật của các trường, sở: đúng câu, đúng thứ tự như đề gốc) ----- */
-  const PAPER_KIND = { TNTHPT: "Thi thử TN THPT", GHK1: "Giữa kì I", CHK1: "Cuối kì I", GHK2: "Giữa kì II", CHK2: "Cuối kì II", BAI: "Theo bài", KHAC: "Đề khác" };
-  const PAPER_ORDER = ["TNTHPT", "GHK1", "CHK1", "GHK2", "CHK2", "BAI", "KHAC"];
+  const PAPER_KIND = { TS6: "Tuyển sinh lớp 6", TS10: "Tuyển sinh lớp 10", TNTHPT: "Thi thử TN THPT", DGNL: "Đánh giá năng lực", HSG: "Học sinh giỏi", GHK1: "Giữa kì I", CHK1: "Cuối kì I", GHK2: "Giữa kì II", CHK2: "Cuối kì II", BAI: "Theo bài", KHAC: "Đề khác" };
+  const PAPER_ORDER = ["TS6", "TS10", "TNTHPT", "DGNL", "HSG", "GHK1", "CHK1", "GHK2", "CHK2", "BAI", "KHAC"];
   const paperCache = {};
   let pKind = "all", pQuery = "", pShow = 9;
   const foldVi = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
@@ -1773,10 +1773,12 @@
     cards.append(h("div", { class: "card" }, h("span", { class: "tag" }, "45 phút"), h("h3", {}, "Theo chương"), h("p", {}, "Tổng hợp các bài trong chương."),
       h("div", { class: "row stack" }, chSel, h("button", { class: "btn", disabled: !f2, onclick: () => setup(B.chapter(g, +chSel.value)) }, "Làm bài"))));
     const tb = (code, lab) => { const bp = B.term(g, code); return h("button", { class: "btn", disabled: cnt(bp.lessons) < 6, onclick: () => setup(bp) }, lab); };
-    cards.append(h("div", { class: "card" }, h("span", { class: "tag" }, g >= 10 ? "90 phút · 12–4–6" : "90 phút"), h("h3", {}, "Giữa kì & cuối kì"), h("p", {}, "Đề định kì theo phạm vi từng học kì, thang 10."),
+    cards.append(h("div", { class: "card" }, h("span", { class: "tag" }, g >= 10 ? "90 phút · 12–4–6" : (g <= 5 ? "40 phút" : "90 phút")), h("h3", {}, "Giữa kì & cuối kì"), h("p", {}, "Đề định kì theo phạm vi từng học kì, thang 10."),
       h("div", { class: "terms" }, tb("GK1", "Giữa kì I"), tb("HK1", "Cuối kì I"), tb("GK2", "Giữa kì II"), tb("HK2", "Cuối kì II"))));
-    cards.append(h("div", { class: "card" }, h("span", { class: "tag" }, "90 phút"), h("h3", {}, "Theo khối"), h("p", {}, "Đề tổng hợp cả năm Toán " + g + "."),
+    cards.append(h("div", { class: "card" }, h("span", { class: "tag" }, g <= 5 ? "40 phút" : "90 phút"), h("h3", {}, "Theo khối"), h("p", {}, "Đề tổng hợp cả năm Toán " + g + "."),
       h("div", { class: "row" }, h("button", { class: "btn", disabled: cnt(KT.lessonsOf(g)) < 6, onclick: () => setup(B.grade(g)) }, "Làm đề tổng hợp"))));
+    if (g === 5) cards.append(h("div", { class: "card" }, h("span", { class: "tag acc" }, "60 phút"), h("h3", {}, "Ôn thi vào lớp 6"), h("p", {}, "Đề tổng hợp kiến thức Toán lớp 5 (và nâng cao lớp 4) luyện thi trường chất lượng cao."),
+      h("div", { class: "row" }, h("button", { class: "btn acc", disabled: cnt(KT.blueprint.ts6().lessons) < 6, onclick: () => setup(B.ts6()) }, "Thi thử"))));
     if (g === 9) cards.append(h("div", { class: "card" }, h("span", { class: "tag acc" }, "90 phút"), h("h3", {}, "Ôn thi vào lớp 10"), h("p", {}, "Đề tổng hợp kiến thức lớp 9 (và một phần lớp 8)."),
       h("div", { class: "row" }, h("button", { class: "btn acc", disabled: cnt(KT.blueprint.ts10().lessons) < 6, onclick: () => setup(B.ts10()) }, "Thi thử"))));
     if (g >= 10) cards.append(h("div", { class: "card" }, h("span", { class: "tag acc" }, "90 phút · 22 câu"), h("h3", {}, "Thi tốt nghiệp THPT"), h("p", {}, "Cấu trúc 2025: 12 câu nhiều phương án, 4 câu đúng/sai, 6 câu trả lời ngắn."),

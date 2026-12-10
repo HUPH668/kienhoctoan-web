@@ -56,12 +56,17 @@ export async function onRequestGet(context) {
     }
   }
 
+  const ts6Items = list.filter((p) => p.kind === "TS6");
+  let ts6Latest = "";
+  for (const it of ts6Items) { const d = String(it.updated_at || "").slice(0, 10); if (d > ts6Latest) ts6Latest = d; }
+
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${u("/", null, "1.0")}
 ${u("/thu-vien", null, "0.9")}
 ${u("/tien-ich", null, "0.85")}
 ${TOOL_SLUGS.map((s) => u("/tien-ich/" + s, null, "0.85")).join("\n")}
+${ts6Items.length ? u("/de/tuyen-sinh-lop-6", ts6Latest || null, "0.85") : ""}
 ${cols.map((c) => u("/bo-de/" + c.slug, c.updated_at, "0.85")).join("\n")}
 ${GRADES.filter((g) => has.has(g)).map((g) => u("/de/lop-" + g, null, "0.85")).join("\n")}
 ${catUrls.join("\n")}

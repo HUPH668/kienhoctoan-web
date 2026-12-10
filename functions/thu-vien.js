@@ -30,8 +30,8 @@ export async function onRequestGet(context) {
   ${hotStrip}${provStrip}
 </div></section>
 <div class="w">${lib.html}</div>`;
-  const title = f.q ? `“${f.q}” – Thư viện đề Toán | ${BRAND.name}` : `Thư viện đề thi Toán 6–12 có đáp án, lời giải & tải PDF | ${BRAND.name}`;
-  const desc = `Thư viện ${all.length} đề kiểm tra, đề thi Toán lớp 6–12: giữa kì, cuối kì, thi thử tốt nghiệp THPT. Lọc theo lớp, loại đề, năm học; xem đề và tải file PDF miễn phí, thi thử chấm điểm ngay.`;
+  const title = f.q ? `“${f.q}” – Thư viện đề Toán | ${BRAND.name}` : `Thư viện đề thi Toán 1–12 (Tiểu học, THCS, THPT) có đáp án & tải PDF | ${BRAND.name}`;
+  const desc = `Thư viện ${all.length} đề kiểm tra, đề thi Toán lớp 1–12: Tiểu học, THCS, THPT, tuyển sinh lớp 6, lớp 10, thi thử tốt nghiệp THPT. Lọc theo lớp, tỉnh thành, loại đề, năm học; xem đề và tải file PDF miễn phí.`;
   return html(page({ title, desc, path: "/thu-vien", origin, body, active: "lib", noindex: filtered,
     jsonld: [breadcrumbLd(origin, [["Trang chủ", "/"], ["Thư viện", "/thu-vien"]])] }), 200, filtered ? 300 : 600);
 }

@@ -525,7 +525,7 @@
 
       const qIn = h("input", { type: "search", placeholder: "Tìm tên đề, trường, chủ đề hot, file .tex…", value: pmState.q, style: "min-width:220px;flex:1" });
       const gSel = h("select", { "aria-label": "Khối lớp" },
-        h("option", { value: "" }, "Mọi khối (6–12)"),
+        h("option", { value: "" }, "Mọi khối (1–12)"),
         ...KT.GRADES.map((g) => h("option", { value: String(g), selected: String(pmState.g) === String(g) }, "Toán " + g)));
       const kSel = h("select", { "aria-label": "Loại đề" },
         h("option", { value: "" }, "Mọi loại đề"),
@@ -1016,6 +1016,8 @@
       ["emerald", "Xanh lá", "#047857"],
     ];
     const QUICK_TEMPLATES = [
+      { label: "+ Mẫu Tuyển sinh lớp 6", title: "Bộ đề Tuyển sinh vào lớp 6", subtitle: "Tổng hợp đề khảo sát, đánh giá năng lực vào lớp 6 (Trần Đại Nghĩa, Hà Nội – Amsterdam, các trường CLC), có đáp án & tải PDF.", badge: "Tuyển sinh 6", color: "emerald", tag_match: "", filter_province: "", filter_grade: "", filter_kind: "TS6" },
+      { label: "+ Mẫu Đề Toán Tiểu học (Lớp 5)", title: "Đề kiểm tra Toán lớp 5 (Tiểu học)", subtitle: "Tuyển tập đề giữa kì, cuối kì và ôn luyện Toán 5 theo chương trình GDPT 2018, có lời giải & tải PDF miễn phí.", badge: "Tiểu học", color: "teal", tag_match: "", filter_province: "", filter_grade: "5", filter_kind: "" },
       { label: "+ Mẫu Đề Sở GD TP.HCM", title: "Đề chung Sở GD&ĐT TP. Hồ Chí Minh", subtitle: "Tuyển tập đề kiểm tra học kì, đề tham khảo theo cấu trúc chung Sở GD&ĐT TP. Hồ Chí Minh, có tải PDF & lời giải.", badge: "Sở GD TP.HCM", color: "purple", tag_match: "", filter_province: "TP. Hồ Chí Minh", filter_grade: "", filter_kind: "" },
       { label: "+ Mẫu Đề Sở GD Hà Nội", title: "Đề chung Sở GD&ĐT Hà Nội", subtitle: "Tổng hợp đề thi học kì và khảo sát chất lượng môn Toán của Sở GD&ĐT Hà Nội, có đáp án & tải PDF miễn phí.", badge: "Sở GD Hà Nội", color: "teal", tag_match: "", filter_province: "Hà Nội", filter_grade: "", filter_kind: "" },
       { label: "+ Mẫu Tuyển sinh lớp 10", title: "Bộ đề Tuyển sinh vào lớp 10", subtitle: "Tổng hợp đề thi chính thức và đề thi thử vào lớp 10 môn Toán các tỉnh thành, có đáp án chi tiết.", badge: "Tuyển sinh 10", color: "gold", tag_match: "", filter_province: "", filter_grade: "9", filter_kind: "TS10" },
@@ -2739,7 +2741,7 @@
     f.grade = h("select", { id: "fGrade" }, KT.GRADES.map((g) => h("option", { value: g }, "Toán " + g)));
     const c0 = ov.classes[0]; if (c0.grade && CUR[c0.grade]) f.grade.value = c0.grade;
     f.kind = h("select", { id: "fKind" }, [["lesson", "Theo bài"], ["chapter", "Theo chương"], ["GK1", "Giữa học kì I"], ["HK1", "Cuối học kì I"], ["GK2", "Giữa học kì II"], ["HK2", "Cuối học kì II"],
-      ["grade", "Theo khối (cả năm)"], ["paper", "Theo đề có sẵn"], ["ts10", "Ôn thi vào lớp 10"], ["tn", "Thi thử tốt nghiệp THPT"], ["dgnl_full", "Thi thử ĐGNL ĐHQG-HCM (đủ 120 câu)"], ["dgnl_part", "Luyện ĐGNL theo phần thi"], ["custom", "Tự chọn nhiều bài"], ["tags", "Chọn theo ID câu hỏi"]].map(([v, l]) => h("option", { value: v }, l)));
+      ["grade", "Theo khối (cả năm)"], ["paper", "Theo đề có sẵn"], ["ts6", "Ôn thi vào lớp 6"], ["ts10", "Ôn thi vào lớp 10"], ["tn", "Thi thử tốt nghiệp THPT"], ["dgnl_full", "Thi thử ĐGNL ĐHQG-HCM (đủ 120 câu)"], ["dgnl_part", "Luyện ĐGNL theo phần thi"], ["custom", "Tự chọn nhiều bài"], ["tags", "Chọn theo ID câu hỏi"]].map(([v, l]) => h("option", { value: v }, l)));
     f.sub = h("select", { id: "fSub" });
     const subWrap = h("div", {}, h("label", { for: "fSub" }, "Bài / chương"), f.sub);
     const pick = h("div", { class: "lesson-pick full hidden" });
@@ -2852,7 +2854,7 @@
     const fillSub = () => {
       const g = +f.grade.value;
       // loại đề chỉ dành cho một số khối
-      const only = { tn: g >= 10, dgnl_full: g >= 10, dgnl_part: g >= 10, ts10: g === 9 };
+      const only = { tn: g >= 10, dgnl_full: g >= 10, dgnl_part: g >= 10, ts10: g === 9, ts6: g === 5 };
       [...f.kind.options].forEach((o) => { if (o.value in only) { o.disabled = !only[o.value]; o.hidden = !only[o.value]; } });
       if (f.kind.selectedOptions[0] && f.kind.selectedOptions[0].disabled) f.kind.value = "lesson";
       const k = f.kind.value;
@@ -2880,6 +2882,7 @@
       else if (["GK1", "HK1", "GK2", "HK2"].includes(k)) bp = B.term(g, k);
       else if (k === "grade") bp = B.grade(g);
       else if (k === "tn") bp = B.tn();
+      else if (k === "ts6") bp = B.ts6();
       else if (k === "ts10") bp = B.ts10();
       else if (k === "dgnl_full") bp = B.dgnlFull();
       else if (k === "dgnl_part") bp = B.dgnlPart(f.sub.value || "TV");
@@ -3005,7 +3008,7 @@
     const me0 = ov.me || {}, tt0 = String(me0.title || "Thầy").trim(), last0 = String(me0.name || "").trim().split(/\s+/).pop() || "";
     const callUp = (tt0.split(/\s+/).length > 1 ? tt0 : (tt0 + " " + last0).trim()).toLocaleUpperCase("vi");
     const sugg = (g) => callUp + " TOÁN " + g;
-    const gr = h("select", { id: "cGr" }, [6, 7, 8, 9, 10, 11, 12].map((g) => h("option", { value: g }, "Khối " + g)));
+    const gr = h("select", { id: "cGr" }, KT.GRADES.map((g) => h("option", { value: g }, "Khối " + g + (g <= 5 ? " (Tiểu học)" : ""))));
     const name = h("input", { id: "cName", value: sugg(6), placeholder: "VD: " + sugg(6), oninput: () => { name.dataset.own = "1"; } });
     gr.onchange = () => { if (!name.dataset.own || !name.value.trim()) { name.value = sugg(gr.value); delete name.dataset.own; } };
     el.append(h("div", { class: "panel" }, h("h3", {}, "Tạo lớp mới"), h("div", { class: "form", style: "align-items:end" },

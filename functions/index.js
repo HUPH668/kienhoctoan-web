@@ -120,7 +120,7 @@ function home(all, banners, cols) {
   const ad = bannerBlock(banners);
   const glyphs = ["∫", "Σ", "π", "√x", "f(x)", "Δ", "∞", "θ"].map((g, i) => `<span class="hx-g" style="--i:${i}">${g}</span>`).join("");
   const search = `<section class="hx hx-c"><div class="hx-sky" aria-hidden="true">${glyphs}</div><div class="w hx-in">
-  <h1>Tìm kiếm đề thi Toán 6–12</h1>
+  <h1>Tìm kiếm đề thi Toán 1–12</h1>
   <form class="sb xl" action="/thu-vien" method="get" role="search" data-suggest>${I.search}<label class="sr" for="heroq">Tìm tài liệu</label><input id="heroq" name="q" type="search" placeholder="Tìm theo tên trường, lớp, loại đề…" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"><button class="b-pr" type="submit">Tìm kiếm</button></form>
   ${hot ? `<div class="hx-hot"><span>Tìm nhiều:</span>${hot}</div>` : ""}
 </div></section>`;
