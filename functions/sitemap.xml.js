@@ -63,6 +63,7 @@ export async function onRequestGet(context) {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${u("/", null, "1.0")}
+${u("/gioi-thieu", null, "0.85")}
 ${u("/thu-vien", null, "0.9")}
 ${u("/tien-ich", null, "0.85")}
 ${TOOL_SLUGS.map((s) => u("/tien-ich/" + s, null, "0.85")).join("\n")}
