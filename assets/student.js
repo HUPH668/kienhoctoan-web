@@ -14,6 +14,8 @@
   const vSlot = (keys, heading, cls) => { const s = h("span", { class: "vslot" }); loadVids().then((v) => { const b = KT.videoBtn(KT.videosFor(v, keys), heading, cls); if (b) s.append(b); }); return s; };
   let dstats = null;
   let home = null, stats = null, lboard = null, fameTab = "all", grade = store.get("kt_grade", null);
+  let curCourse = store.get("kt_course", null);
+  const coursePaperCache = {};
   let cur = null;                              // bài đang làm (payload)
   let timerId = null, saveTimer = null, clockSkew = 0, dirty = new Set(), saving = false;
   let lastCtx = null;                          // ngữ cảnh để "làm đề khác cùng loại"
@@ -131,10 +133,14 @@
     const mi = (ic, t, fn) => h("button", { type: "button", class: "dd-i", role: "menuitem", onclick: fn }, svg(ic), h("span", { class: "dd-t" }, h("b", {}, t)));
     const um = h("div", { class: "dd dd-user", role: "menu" },
       h("div", { class: "dd-prof" }, h("span", { class: "av lg pt" + (I ? KT.tierOf(I.L) : 0) }, ini), h("div", {}, h("b", {}, name), h("small", {}, (cls ? "Lớp " + cls + ", mã " : "Mã ") + sess.code), I ? h("small", {}, "Cấp " + I.L + ", " + I.title + ", " + KT.num(I.xp) + " KN") : null)),
-      inExam ? null : [mi("achieve", "Thành tích của em", () => go("achieve")), mi("book", "Sổ câu sai", () => go("book")), mi("tests", "Bài kiểm tra", () => go("tests"))],
+      inExam ? null : [
+        mi("learn", "Khoá học của em (" + myCourseIds().length + ")", coursePickerModal),
+        mi("book", "Sổ tay kiến thức", () => go("notes")),
+        mi("achieve", "Thành tích & Huy hiệu", () => go("achieve")),
+        KT.game ? mi("game", "Hành trình Linh thú", () => go("game")) : null,
+      ],
       window.KHCalc ? mi("calc", "Máy tính cầm tay", () => window.KHCalc.open()) : null,
-      inExam ? null : mi("book", "Sổ tay kiến thức", () => go("notes")),
-      inExam || !credit ? null : mi("learn", "Điểm làm bài: còn " + credit.credits, creditModal),
+      inExam || !credit ? null : mi("tests", "Điểm làm bài: còn " + credit.credits, creditModal),
       inExam ? null : mi("tests", "Học phí" + (feeOwed().length ? " (" + feeOwed().length + " tháng chưa xong)" : ""), feeModal),
       mi("moon", "Đổi giao diện sáng/tối", () => document.getElementById("themeBtn").click()),
       h("div", { class: "dd-sep" }), mi("out", "Đăng xuất", out));
@@ -156,11 +162,12 @@
     if (authBack && authBack.focus) authBack.focus({ preventScroll: true }); authBack = null;
   }
   function authKey(e) { if (e.key === "Escape") authClose(); }
-  function authOpen(node) {
+  function authOpen(node, wide) {
     if (authOv) {
       const dlg = authOv.querySelector(".auth-dlg");
       const closeBtn = dlg && dlg.querySelector(".auth-x");
       if (dlg && closeBtn) {
+        dlg.classList.toggle("wide", !!wide);
         dlg.innerHTML = "";
         dlg.append(closeBtn, node);
         return;
@@ -168,7 +175,7 @@
       authOv.remove(); authOv = null;
     }
     authBack = document.activeElement;
-    const dlg = h("div", { class: "auth-dlg", role: "dialog", "aria-modal": "true", "aria-label": "Đăng nhập tài khoản" },
+    const dlg = h("div", { class: "auth-dlg" + (wide ? " wide" : ""), role: "dialog", "aria-modal": "true", "aria-label": "Đăng nhập tài khoản" },
       h("button", { type: "button", class: "auth-x", "aria-label": "Đóng", onclick: authClose }, "×"), node);
     authOv = h("div", { class: "auth-ov", onmousedown: (e) => { if (e.target === authOv) authClose(); } }, dlg);
     document.body.append(authOv); document.body.classList.add("auth-open");
@@ -329,45 +336,59 @@
     nm.focus({ preventScroll: true });
   }
 
-  /* ---------------- đăng ký tự học online (dùng ngay) ---------------- */
-  function registerOnline(info, shell, back, modeBox) {
+  /* ---------------- đăng ký tự học online (chọn 1 hoặc nhiều khoá học) ---------------- */
+  async function registerOnline(info, shell, back, modeBox) {
     const name = h("input", { id: "oName", autocomplete: "name", placeholder: "VD: Nguyễn Văn An", required: true, maxlength: 60 });
     const g0 = store.get("kt_grade", null);
-    const gr = h("select", { id: "oGrade", required: true }, h("option", { value: "", disabled: true, selected: !g0 }, "— Em đang học lớp mấy —"),
-      KT.GRADES.map((x) => h("option", { value: x, selected: +g0 === x }, "Lớp " + x + (x <= 5 ? " (Tiểu học)" : x <= 9 ? " (THCS)" : " (THPT)"))));
+    const catalog = KT.courses ? await KT.courses.loadCatalog() : [];
+    const preSel = g0 && g0 >= 1 && g0 <= 12 ? ["TOAN_" + g0] : [];
+    const picker = KT.courses ? KT.courses.picker({ catalog, selected: preSel, compact: true }) : null;
     const pin = h("input", { id: "oPin", type: "password", inputmode: "numeric", autocomplete: "new-password", placeholder: "6 chữ số", required: true, maxlength: 6, pattern: "[0-9]{6}" });
     const pin2 = h("input", { id: "oPin2", type: "password", inputmode: "numeric", autocomplete: "new-password", placeholder: "Nhập lại 6 chữ số", required: true, maxlength: 6 });
     const phone = h("input", { id: "oPhone", type: "tel", inputmode: "tel", autocomplete: "tel", placeholder: "Không bắt buộc" });
     const err = h("div", { class: "note bad hidden" });
     const btn = h("button", { class: "btn", type: "submit" }, "Tạo tài khoản và vào học");
-    const form = h("form", { class: "login panel", onsubmit: async (e) => {
+    const form = h("form", { class: "login panel reg-courses-form", onsubmit: async (e) => {
       e.preventDefault(); err.classList.add("hidden");
-      const bad = (m) => { err.textContent = m; err.classList.remove("hidden"); };
-      if (!gr.value) return bad("Em chọn lớp nhé.");
+      const bad = (m) => { err.textContent = m; err.classList.remove("hidden"); err.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
+      const picked = picker ? picker.getSelected() : [];
+      if (!picked.length) return bad("Em chọn ít nhất 1 khoá học muốn theo học nhé.");
       if (!/^[0-9]{6}$/.test(pin.value)) return bad("Mã PIN phải gồm đúng 6 chữ số.");
       if (pin.value !== pin2.value) return bad("Hai lần nhập mã PIN chưa giống nhau.");
+      const firstG = catalog.find((c) => picked.includes(c.id) && c.category === "grade" && c.grade)
+        || catalog.find((c) => picked.includes(c.id) && c.grade);
+      const inferredG = (firstG && firstG.grade) || 9;
       btn.disabled = true;
       try {
-        const r = await api.rpc("student_register_online", { p_name: name.value, p_grade: +gr.value, p_pin: pin.value, p_phone: phone.value || null, p_center: +info.center || null });
-        store.set("kt_reg_code", r.code); grade = +gr.value; store.set("kt_grade", grade);
+        const r = await api.rpc("student_register_online", {
+          p_name: name.value, p_grade: inferredG, p_pin: pin.value,
+          p_phone: phone.value || null, p_center: +info.center || null, p_courses: picked,
+        });
+        store.set("kt_reg_code", r.code);
+        grade = +r.grade || inferredG; store.set("kt_grade", grade);
+        curCourse = picked[0]; store.set("kt_course", curCourse);
         const d = await api.rpc("student_login", { p_code: r.code, p_pin: pin.value });
         sess = d; store.set("kt_stu", d); KT.setCenter(d.center);
         await renderHome();
         let cl; cl = KT.modal([h("h3", {}, "Chào mừng " + r.name + "!"),
           h("p", {}, "Số báo danh (mã đăng nhập) của em là:"),
           h("p", { class: "mono", style: "font-size:30px;font-weight:800;letter-spacing:.12em;text-align:center;margin:10px 0" }, r.code),
-          h("p", {}, "Em ghi lại số này và mã PIN vừa đặt để đăng nhập lần sau." + (r.credits ? " Em được tặng " + r.credits + " điểm làm bài để thi thử đề và tự luyện." : "")),
-          h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => { cl(); runPending(); } }, "Em đã ghi lại, vào học"))]);
+          h("p", {}, "Em đã đăng ký ", h("b", {}, picked.length + " khoá học"), ". Ghi lại số báo danh và mã PIN để đăng nhập lần sau nhé!" + (r.credits ? " Em được tặng " + r.credits + " điểm làm bài." : "")),
+          h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => { cl(); runPending(); } }, "Em đã ghi lại, vào học ngay"))]);
       } catch (ex) { bad(ex.message); btn.disabled = false; }
     } },
-      h("h1", {}, "Đăng ký tài khoản"), pendingNote(), modeBox,
-      h("p", { class: "sub" }, "Tạo tài khoản là dùng ngay: thi thử các đề, luyện tập theo bài, ôn lại câu sai." + (info.online_credits ? " Tặng " + info.online_credits + " điểm làm bài khi đăng ký." : "")),
-      h("label", { for: "oName" }, "Họ và tên"), name,
-      h("label", { for: "oGrade" }, "Lớp"), gr,
-      h("div", { class: "two" }, h("div", {}, h("label", { for: "oPin" }, "Tự đặt mã PIN"), pin), h("div", {}, h("label", { for: "oPin2" }, "Nhập lại mã PIN"), pin2)),
-      h("label", { for: "oPhone" }, "Số điện thoại của em hoặc phụ huynh"), phone,
+      h("h1", {}, "Đăng ký tài khoản học sinh"), pendingNote(), modeBox,
+      h("p", { class: "sub" }, "Chọn 1 hoặc nhiều khoá học em quan tâm — hệ thống sẽ tập trung đề xuất đúng bài giảng, bài tập và đề thi của khoá đó." + (info.online_credits ? " Tặng " + info.online_credits + " điểm làm bài." : "")),
+      h("div", { class: "two" },
+        h("div", {}, h("label", { for: "oName" }, "Họ và tên"), name),
+        h("div", {}, h("label", { for: "oPhone" }, "Số điện thoại (không bắt buộc)"), phone)),
+      h("div", { class: "two" },
+        h("div", {}, h("label", { for: "oPin" }, "Tự đặt mã PIN (6 số)"), pin),
+        h("div", {}, h("label", { for: "oPin2" }, "Nhập lại mã PIN"), pin2)),
+      h("label", { style: "margin-top:12px" }, "Chọn khoá học muốn theo học (có thể chọn nhiều)"),
+      picker ? picker.el : null,
       err, btn, back);
-    shell(form);
+    shell(form, true);
     name.focus({ preventScroll: true });
   }
 
@@ -376,7 +397,7 @@
     showPortal();
     const B = KT.BRAND;
     const back = h("p", { class: "reg-link" }, "Đã có tài khoản? ", h("button", { type: "button", class: "linkbtn", onclick: () => renderLogin() }, "Đăng nhập"));
-    const shell = (inner) => authOpen(inner);
+    const shell = (inner, wide) => authOpen(inner, wide);
     let info, cen = store.get("kt_reg_center", null);
     try { info = await api.rpc("register_info", { p_center: cen }); } catch (e) { info = { open: false, classes: [], centers: [], err: e.message }; }
     const cens = info.centers || [];
@@ -399,6 +420,8 @@
       h("button", { type: "button", role: "tab", class: mode === "online" ? "on" : "", "aria-selected": String(mode === "online"), onclick: () => { store.set("kt_reg_mode", "online"); renderRegister(); } }, "Tự học online"),
       h("button", { type: "button", role: "tab", class: mode === "center" ? "on" : "", "aria-selected": String(mode === "center"), onclick: () => { store.set("kt_reg_mode", "center"); renderRegister(); } }, "Học ở trung tâm")) : null;
     if (mode === "online") return registerOnline(info, shell, back, modeBox);
+    const catalog = KT.courses ? await KT.courses.loadCatalog() : [];
+    const extraPicker = KT.courses ? KT.courses.picker({ catalog, selected: [], compact: true }) : null;
     const name = h("input", { id: "rName", autocomplete: "name", placeholder: "VD: Nguyễn Văn An", required: true, maxlength: 60 });
     const cls = h("select", { id: "rClass", required: true },
       h("option", { value: "", disabled: true, selected: true }, "— Chọn lớp em đang học ở trung tâm —"),
@@ -418,7 +441,8 @@
       if (pin.value !== pin2.value) return bad("Hai lần nhập mã PIN chưa giống nhau.");
       btn.disabled = true;
       try {
-        const r = await api.rpc("student_register", { p_center: +info.center || null, p_name: name.value, p_class: cls.value === "none" ? null : +cls.value, p_pin: pin.value, p_phone: phone.value || null, p_note: note.value || null });
+        const picked = extraPicker ? extraPicker.getSelected() : [];
+        const r = await api.rpc("student_register", { p_center: +info.center || null, p_name: name.value, p_class: cls.value === "none" ? null : +cls.value, p_pin: pin.value, p_phone: phone.value || null, p_note: note.value || null, p_courses: picked.length ? picked : null });
         store.set("kt_reg_code", r.code);
         shell(h("div", { class: "login panel regdone" },
           h("h1", {}, "Đã gửi đăng ký!"),
@@ -437,15 +461,83 @@
       h("div", { class: "two" }, h("div", {}, h("label", { for: "rPin" }, "Tự đặt mã PIN"), pin), h("div", {}, h("label", { for: "rPin2" }, "Nhập lại mã PIN"), pin2)),
       h("label", { for: "rPhone" }, "Số điện thoại của em hoặc phụ huynh"), phone,
       h("label", { for: "rNote" }, "Lời nhắn cho thầy"), note,
+      extraPicker ? h("details", { class: "cpk-det" }, h("summary", {}, "Chọn thêm khoá luyện thi online (tuỳ chọn)"), extraPicker.el) : null,
       err, btn, back);
-    shell(form);
+    shell(form, true);
     name.focus();
   }
 
-  /* ---------------- khu học sinh: 5 mục (Trang chủ, Học tập, Bài kiểm tra, Sổ câu sai, Thành tích) ---------------- */
+  /* ---------------- khu học sinh: 4 mục chính tinh gọn (Khoá học, Luyện đề, Bài thầy giao, Sổ câu sai) ---------------- */
   let view = "home", homeAt = 0, liveProm = null, essays = [];
   const essayCtx = () => ({ rpc, fail, onChange: () => renderHome(view) });
-  const NAV = [["home", "Trang chủ"], ["learn", "Học tập"], ["tests", "Bài kiểm tra"], ["book", "Sổ câu sai"], ["achieve", "Thành tích"], ["game", "Linh thú"]];
+  const NAV = [["home", "Khoá học"], ["learn", "Luyện đề"], ["tests", "Bài thầy giao"], ["book", "Sổ câu sai"]];
+  const ALLOWED_VIEWS = new Set(["home", "learn", "tests", "book", "achieve", "game", "notes", "must"]);
+
+  /* ---------------- quản lí khoá học của học sinh ---------------- */
+  const courseCatalog = () => KT.courses ? KT.courses.mergeCatalog(home && home.course_catalog) : [];
+  const courseById = (id) => courseCatalog().find((c) => c.id === id) || null;
+  function myCourseIds() {
+    const cat = courseCatalog(), valid = new Set(cat.map((c) => c.id));
+    const list = ((home && home.courses) || []).filter((id) => valid.has(id));
+    if (list.length) return list;
+    const g = (home && home.student && home.student.grade) || grade || KT.guessGrade(home && home.student && home.student.class) || 9;
+    const fb = "TOAN_" + Math.min(12, Math.max(1, +g || 9));
+    return valid.has(fb) ? [fb] : (cat[0] ? [cat[0].id] : []);
+  }
+  const myCourses = () => myCourseIds().map(courseById).filter(Boolean);
+  function activeCourse() {
+    const list = myCourses();
+    if (!list.length) return null;
+    let c = list.find((x) => x.id === curCourse);
+    if (!c) {
+      c = list[0];
+      curCourse = c.id;
+      store.set("kt_course", curCourse);
+    }
+    if (c.grade && CUR[c.grade] && grade !== c.grade) {
+      grade = c.grade;
+      store.set("kt_grade", grade);
+    }
+    return c;
+  }
+  function selectCourse(cid, targetView) {
+    curCourse = cid;
+    store.set("kt_course", cid);
+    const c = courseById(cid);
+    if (c && c.grade && CUR[c.grade]) { grade = c.grade; store.set("kt_grade", grade); }
+    pKind = "all"; pQuery = ""; pShow = 9;
+    renderHome(targetView || view, { cache: true });
+  }
+  function coursePickerModal() {
+    if (!KT.courses) return;
+    const pk = KT.courses.picker({ catalog: courseCatalog(), selected: myCourseIds() });
+    const err = h("div", { class: "note bad hidden", style: "margin-top:10px" });
+    let close;
+    close = KT.modal([
+      h("div", { class: "cm-head" },
+        h("h3", {}, "Chọn khoá học của em"),
+        h("p", { class: "sub" }, "Chọn 1 hoặc nhiều khoá (Toán lớp 1–12 và các khoá Luyện thi). Hệ thống sẽ chỉ hiển thị bài giảng, bài tập và đề thi thuộc những khoá em chọn.")),
+      pk.el,
+      err,
+      h("div", { class: "acts" },
+        h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Huỷ"),
+        h("button", { type: "button", class: "btn acc", onclick: async () => {
+          err.classList.add("hidden");
+          const picked = pk.getSelected();
+          if (!picked.length) { err.textContent = "Em chọn ít nhất 1 khoá học nhé."; err.classList.remove("hidden"); return; }
+          try {
+            const r = await rpc("student_set_courses", { p_courses: picked });
+            if (r && r.error) { err.textContent = r.error; err.classList.remove("hidden"); return; }
+            home.courses = r.courses || picked;
+            if (!home.courses.includes(curCourse)) { curCourse = home.courses[0]; store.set("kt_course", curCourse); }
+            Object.keys(coursePaperCache).forEach((k) => delete coursePaperCache[k]);
+            close();
+            KT.toast("Đã cập nhật " + home.courses.length + " khoá học của em!", "ok");
+            renderHome(view, { cache: true });
+          } catch (ex) { err.textContent = ex.message || String(ex); err.classList.remove("hidden"); }
+        } }, "Lưu khoá học")),
+    ], { wide: true });
+  }
   const SV = {
     home: '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.8V20h13V9.8"/><path d="M10 20v-5.5h4V20"/>',
     learn: '<path d="M3.5 5.5h6A2.5 2.5 0 0 1 12 8v12a2 2 0 0 0-2-2H3.5z"/><path d="M20.5 5.5h-6A2.5 2.5 0 0 0 12 8v12a2 2 0 0 1 2-2h6.5z"/>',
@@ -474,13 +566,16 @@
   const go = (k) => leave(() => { if (locked() && k !== "must") { if (view !== "must") renderHome("must", { cache: true }); lockedMsg(); return; } renderHome(k, { cache: true }); });
   function drawNav() {
     const due = home && home.review ? home.review.due || 0 : 0;
+    const openTests = home ? (home.assignments || []).filter((a) => ["todo", "doing", "rem"].includes(tStatus(a))).length : 0;
     [snav, bnav].forEach((nv) => {
       nv.innerHTML = "";
       const lk = locked();
       NAV.forEach(([k, l]) => nv.append(h("a", { href: "#" + k, class: (k === view || (lk && k === "tests") ? "on" : "") + (lk ? " lk" : ""), "aria-current": k === view ? "page" : null,
         "aria-disabled": lk && k !== "tests" ? "true" : null, title: lk && k !== "tests" ? "Làm xong bài kiểm tra được giao để mở mục này" : null,
         onclick: (e) => { e.preventDefault(); if (lk) { if (k === "tests") { if (view !== "must") renderHome("must", { cache: true }); } else lockedMsg(); return; } go(k); } },
-        svg(lk && k !== "tests" ? "lock" : k), h("span", {}, l), !lk && k === "book" && due ? h("i", { class: "nbdg", "aria-label": due + " câu đến hạn" }, String(due > 99 ? "99+" : due)) : null,
+        svg(lk && k !== "tests" ? "lock" : k), h("span", {}, l),
+        !lk && k === "book" && due ? h("i", { class: "nbdg", "aria-label": due + " câu đến hạn" }, String(due > 99 ? "99+" : due)) : null,
+        !lk && k === "tests" && openTests ? h("i", { class: "nbdg", "aria-label": openTests + " bài cần làm" }, String(openTests)) : null,
         lk && k === "tests" ? h("i", { class: "nbdg", "aria-label": mustList().length + " bài cần làm" }, String(mustList().length)) : null)));
     });
   }
@@ -488,7 +583,7 @@
 
   async function renderHome(v, opt) {
     landing(false);
-    view = typeof v === "string" && (NAV.some(([k]) => k === v) || v === "notes" || v === "must") ? v : "home";
+    view = typeof v === "string" && ALLOWED_VIEWS.has(v) ? v : "home";
     stopTimers(); cur = null; window.scrollTo(0, 0);
     const cached = opt && opt.cache && home && Date.now() - homeAt < 60000;
     if (!cached) {
@@ -500,11 +595,11 @@
           rpc("fee_status").then((f) => (fees = (f && f.rows) || [])).catch(() => (fees = [])),
           rpc("my_credits").then((c) => (credit = c)).catch(() => (credit = null)),
           rpc("nb_list").then((l) => (nbList = l || [])).catch(() => (nbList = [])),
-          rpc("nb_ticker").then((l) => (nbTick = l || [])).catch(() => (nbTick = [])),
           rpc("essay_tasks").then((l) => (essays = l || [])).catch(() => (essays = []))]);
         clockSkew = new Date(home.server_now).getTime() - Date.now();
         if (home.center && (!sess.center || sess.center.id !== home.center.id || sess.center.phone !== home.center.phone || sess.center.name !== home.center.name)) { sess.center = home.center; store.set("kt_stu", sess); KT.setCenter(home.center); }
-        if (grade == null || !CUR[grade]) grade = KT.guessGrade(home.student.class) || (CUR[10] ? 10 : KT.GRADES[0]);
+        if (grade == null || !CUR[grade]) grade = (home.student && home.student.grade) || KT.guessGrade(home.student.class) || (CUR[10] ? 10 : KT.GRADES[0]);
+        activeCourse();
         homeAt = Date.now(); liveProm = rpc("live_list").catch(() => []);
       } catch (e) { app.innerHTML = ""; fail(e); app.append(h("div", { class: "wrap view empty-state" }, h("h2", {}, "Không tải được dữ liệu"), h("p", {}, "Kiểm tra kết nối mạng rồi thử lại."), h("button", { class: "btn", onclick: () => renderHome(view) }, "Thử lại"))); return; }
     }
@@ -516,7 +611,6 @@
     const w = h("section", { class: "wrap view v-" + view });
     ({ home: viewHome, learn: viewLearn, tests: viewTests, book: viewBook, achieve: viewAchieve, game: viewGame, notes: viewNotes, must: viewMust })[view](w);
     if (view !== "must") {
-      if (view !== "notes") { const tk = nbTicker(); if (tk) app.append(tk); }
       nbFab();
     } else if (fabEl) { fabEl.remove(); fabEl = null; }
     app.append(w);
@@ -546,114 +640,337 @@
         h("span", {}, lab[i]), h("i", { "aria-hidden": "true" }, x.on ? svg("check") : null)))));
   }
 
-  /* ----- Trang chủ: bảng hồ sơ học sinh ----- */
-  function viewHome(w) {
-    w.classList.add("dash");
-    const st = home.student, I = KT.levelInfo(home.xp), tier = KT.tierOf(I.L), rk = home.rank || {}, items = todoItems();
-    const ini = String(st.name || "?").trim().split(/\s+/).slice(-1)[0].charAt(0).toUpperCase();
-    const ds = new Date().toLocaleDateString("vi-VN", { weekday: "long", day: "numeric", month: "long" });
-    const dueN = (home.review || {}).due || 0, openN = (home.assignments || []).filter((a) => ["todo", "doing", "rem"].includes(tStatus(a))).length;
-    // cột hồ sơ bên trái
-    const link = (ic, t, n, fn) => h("button", { type: "button", class: "ds-link", onclick: fn }, svg(ic), h("span", {}, t), n ? h("b", { class: "ds-n" }, String(n > 99 ? "99+" : n)) : null);
-    const ms = home.mission, msDone = ms && ms.status === "done";
-    const side = h("aside", { class: "ds-side" },
-      h("div", { class: "ds-prof" },
-        h("div", { class: "ds-av pt" + tier, style: "--p:" + Math.round(I.pct * 100) }, h("span", {}, ini), h("i", { class: "ds-lv", title: "Cấp " + I.L }, String(I.L))),
-        h("h2", {}, st.name), h("p", { class: "ds-title" }, "Cấp " + I.L + ", " + I.title),
-        h("p", { class: "ds-meta" }, (st.class ? "Lớp " + st.class + ", " : "") + "mã " + st.code),
-        h("div", { class: "ds-mini" },
-          h("div", {}, h("b", { "data-count": home.xp }, KT.num(home.xp)), h("span", {}, "KN")),
-          h("div", {}, h("b", {}, String(home.streak || 0)), h("span", {}, "ngày liên tiếp")),
-          h("div", {}, h("b", {}, rk.all_rank ? "#" + rk.all_rank : "–"), h("span", {}, "xếp hạng")))),
-      KT.game ? (() => { const el = h("div", { class: "pet" }); KT.game.pet(el, { rpc, go }); return el; })() : null,
-      h("nav", { class: "ds-links", "aria-label": "Lối tắt" },
-        link("tests", "Bài kiểm tra", openN, () => go("tests")),
-        link("book", "Sổ câu sai", dueN, () => go("book")),
-        link("achieve", "Bảng vinh danh", 0, () => go("achieve")),
-        link("learn", "Tự luyện", 0, () => go("learn")),
-        window.KHCalc ? link("calc", "Máy tính cầm tay", 0, () => window.KHCalc.open()) : null),
-      h("div", { class: "ds-promo" + (msDone ? " done" : "") },
-        h("span", { class: "ds-promo-ic", "aria-hidden": "true" }, msDone ? "✓" : "★"),
-        h("b", {}, msDone ? "Đã xong nhiệm vụ hôm nay" : "Nhiệm vụ hôm nay"),
-        h("p", {}, msDone ? "Hẹn em ngày mai để giữ chuỗi " + (home.streak || 0) + " ngày học." : "Khoảng 12 câu trong 15 phút, thưởng thêm 30 KN."),
-        h("button", { class: "btn sm " + (msDone ? "ghost" : "acc"), onclick: msDone ? () => viewAttempt(ms.id) : startMission }, msDone ? "Xem kết quả" : ms ? "Làm tiếp" : "Bắt đầu")));
+  /* ----- Trang chủ: Không gian Khoá học của tôi (tinh gọn, tập trung theo khoá đã đăng ký) ----- */
+  function enrolledSwitcher(targetView) {
+    const mine = myCourses(), act = activeCourse();
+    return h("nav", { class: "crs-tabs", role: "tablist", "aria-label": "Khoá học em đang theo" },
+      mine.map((c) => h("button", {
+        type: "button",
+        role: "tab",
+        class: "crs-tab ac-" + (c.accent || "purple") + (act && act.id === c.id ? " on" : ""),
+        "aria-selected": String(!!(act && act.id === c.id)),
+        onclick: () => selectCourse(c.id, targetView),
+      }, h("span", { class: "crs-ic", "aria-hidden": "true" }, KT.courses.iconOf(c)), h("span", {}, c.short_title || c.title))),
+      h("button", { type: "button", class: "crs-tab crs-add", onclick: coursePickerModal }, "+ Thêm / Đổi khoá"));
+  }
 
-    // ô tiến độ cấp độ (vòng tròn)
-    const R = 52, Cc = 2 * Math.PI * R, pctTxt = Math.round(I.pct * 100);
-    const ring = h("div", { class: "ring", html: '<svg viewBox="0 0 128 128" aria-hidden="true"><defs><linearGradient id="rgG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b6cf2"/><stop offset="1" stop-color="#4527a0"/></linearGradient></defs>'
-      + '<circle class="rg-bg" cx="64" cy="64" r="' + R + '"/><circle class="rg-fg" cx="64" cy="64" r="' + R + '" stroke="url(#rgG)" stroke-dasharray="' + Cc.toFixed(1) + '" stroke-dashoffset="' + Cc.toFixed(1) + '" style="--off:' + (Cc * (1 - I.pct)).toFixed(1) + '"/></svg>' },
-      h("div", { class: "rg-tx" }, h("b", { "data-count": pctTxt }, String(pctTxt)), h("span", {}, "%")));
-    const lvCard = h("section", { class: "dcard d-level", role: "button", tabindex: "0", onclick: () => titleJourney(), onkeydown: (e) => { if (e.key === "Enter") titleJourney(); } },
-      h("div", { class: "dc-h" }, h("h3", {}, "Tiến độ cấp độ")),
-      h("div", { class: "lv-row" }, h("div", { class: "ring-box" }, ring),
-        h("div", { class: "lv-tx" }, h("div", { class: "lv-from" }, KT.levelBadge(I.L, "sm"), h("span", {}, "Cấp " + I.L, h("small", {}, I.title))),
-          h("p", {}, "Còn ", h("b", {}, KT.num(I.toNext) + " KN"), " để lên cấp " + (I.L + 1) + "."),
-          I.nextTitle ? h("p", { class: "lv-next" }, "Cấp " + I.nextTitleAt + ": " + I.nextTitle) : null)));
+  function openModuleVideo(m) {
+    const pv = KT.courses.parseVideo(m.video_url);
+    if (!pv) return;
+    if (pv.p === "yt" || pv.p === "tt") {
+      KT.videoModal([{ p: pv.p, vid: pv.vid, url: pv.url, title: m.title, g: grade || 9, l: 1 }], m.title);
+    } else {
+      window.open(pv.url, "_blank", "noopener");
+    }
+  }
 
-    // ô bài cần làm
-    const hw = h("section", { class: "dcard d-hw" }, h("div", { class: "dc-h" }, h("h3", {}, "Bài cần làm"), h("button", { class: "dc-more", onclick: () => go("tests") }, "Xem tất cả")));
-    const hl = h("ul", { class: "hw-list" });
-    items.slice(0, 4).forEach((it) => hl.append(h("li", {}, h("button", { type: "button", class: "hw-i m-" + it.k + (it.urgent ? " urgent" : ""), onclick: it.go },
-      h("span", { class: "hw-tx" }, h("b", {}, it.t), h("small", {}, it.st + ". " + it.s)), h("span", { class: "hw-go", "aria-hidden": "true", html: '<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>' })))));
-    if (!items.length) hl.append(h("li", { class: "hw-empty" }, h("b", {}, "Hôm nay em đã xong hết việc"), h("span", {}, "Muốn học thêm thì chọn một đề tự luyện.")));
-    hw.append(hl);
+  async function startPaperById(pid) {
+    if (!pid) return;
+    try {
+      const all = await api.rpc("pub_papers", {});
+      const p = (all || []).find((x) => x.id === pid);
+      if (!p) return KT.toast("Không tìm thấy đề thi mã " + pid + ".", "bad");
+      startPaper(p);
+    } catch (e) { fail(e); }
+  }
 
-    // ô hoạt động học tập (biểu đồ đường)
-    const act = h("section", { class: "dcard d-act" });
-    let span = store.get("kt_act_span", 7);
-    const drawAct = () => {
-      act.innerHTML = "";
-      const sel = h("div", { class: "seg", role: "tablist", "aria-label": "Khoảng thời gian" }, [[7, "7 ngày"], [30, "30 ngày"]].map(([n, l]) =>
-        h("button", { class: span === n ? "on" : "", role: "tab", "aria-selected": String(span === n), onclick: () => { span = n; store.set("kt_act_span", n); drawAct(); } }, l)));
-      const S = activity(span);
-      act.append(h("div", { class: "dc-h" }, h("div", {}, h("h3", {}, "Hoạt động học tập"), h("p", { class: "dc-sub" }, S.total ? KT.num(S.total) + " câu, " + S.nb + " bài trong " + span + " ngày qua" : "Chưa có bài nào trong " + span + " ngày qua")), sel),
-        S.total ? smoothChart(S.pts) : h("div", { class: "empty-state" }, h("h3", {}, "Biểu đồ đang chờ em"), h("p", {}, "Mỗi bài em nộp sẽ hiện thành một điểm trên biểu đồ."), linkBtn("Làm bài ngay", "learn")));
+  function courseModulesSection(c) {
+    const mods = Array.isArray(c.modules) ? c.modules : [];
+    const box = h("section", { class: "crs-sec" });
+    if (mods.length) {
+      box.append(
+        secHead("Bài giảng & Chuyên đề khoá học", mods.length + " chuyên đề do thầy biên soạn riêng cho khoá " + c.title + "."),
+        h("ol", { class: "crs-mods" }, mods.map((m, idx) => h("li", { class: "crs-mod" },
+          h("span", { class: "crs-mno" }, String(idx + 1).padStart(2, "0")),
+          h("div", { class: "crs-mb" },
+            h("b", {}, m.title),
+            m.summary ? h("p", {}, m.summary) : null,
+            h("div", { class: "crs-macts" },
+              m.video_url ? h("button", { type: "button", class: "btn sm acc", onclick: () => openModuleVideo(m) }, "▶ Xem bài giảng") : null,
+              m.doc_url ? h("a", { class: "btn ghost sm", href: m.doc_url, target: "_blank", rel: "noopener" }, "📄 Tài liệu") : null,
+              m.paper_id ? h("button", { type: "button", class: "btn sm", onclick: () => startPaperById(m.paper_id) }, "Làm đề kèm theo") : null,
+              Array.isArray(m.lesson_keys) && m.lesson_keys.length
+                ? h("button", { type: "button", class: "btn ghost sm", onclick: () => setup(improveBp(m.lesson_keys, { kind: "Luyện chuyên đề", title: m.title })) }, "Luyện bài tập")
+                : null)))))
+      );
+      return box;
+    }
+
+    // Với khoá Toán lớp 1–12 chưa có bài giảng riêng: hiện lộ trình các chương SGK gọn gàng
+    if (c.category === "grade" && c.grade && CUR[c.grade]) {
+      const C = CUR[c.grade];
+      const agg = KT.aggMastery(home.mastery, c.grade);
+      const byCh = {};
+      agg.lessons.forEach((x) => {
+        const L = LESSON[x.key]; if (!L) return;
+        const o = (byCh[L.c] = byCh[L.c] || { m: 0, w: 0, nl: 0 });
+        o.m += x.m * x.w; o.w += x.w; o.nl++;
+      });
+      const chRows = C.chapters.map((ch) => {
+        const st = byCh[ch.no];
+        const mPct = st && st.w ? KT.pct(st.m / st.w) : 0;
+        const lKeys = KT.chapterLessons(c.grade, ch.no);
+        const nQ = countsFor(lKeys);
+        const totalQ = nQ.MC + nQ.TF + nQ.SA;
+        const chVids = KT.videosFor(vids || [], lKeys);
+        return h("div", { class: "crs-ch" },
+          h("span", { class: "crs-chno" }, romans[ch.no] || String(ch.no)),
+          h("div", { class: "crs-chb" },
+            h("b", {}, "Chương " + (romans[ch.no] || ch.no) + ". " + ch.name),
+            h("small", {}, ch.lessons.length + " bài học" + (chVids.length ? " · " + chVids.length + " video" : "") + (st ? " · Nắm vững " + mPct + "%" : "")),
+            st ? h("span", { class: "co-bar" }, h("i", { style: "--w:" + Math.max(4, mPct) + "%" })) : null),
+          h("div", { class: "crs-cha" },
+            chVids.length ? h("button", { type: "button", class: "btn ghost sm", onclick: () => KT.videoModal(chVids, "Chương " + romans[ch.no] + ". " + ch.name) }, "▶ Video") : null,
+            h("button", { type: "button", class: "btn sm" + (totalQ < 5 ? " ghost" : ""), disabled: totalQ < 5, onclick: () => setup(KT.blueprint.chapter(c.grade, ch.no)) }, totalQ >= 5 ? "Luyện chương" : "Đang cập nhật")));
+      });
+      box.append(
+        secHead("Lộ trình các chương · " + c.title, "Bám sát SGK Kết nối tri thức — chọn chương để xem video và luyện tập trọng tâm."),
+        h("div", { class: "crs-chs" }, chRows)
+      );
+      return box;
+    }
+    return null;
+  }
+
+  function coursePracticeCards(c, compact) {
+    const B = KT.blueprint;
+    const cards = h("div", { class: "cards crs-pcards" });
+    const cnt = (ls) => { const x = countsFor(ls); return x.MC + x.TF + x.SA; };
+
+    const addVdvdc = (gradesArr, title, desc, minutes) => {
+      const ls = gradesArr.flatMap((gr) => CUR[gr] ? KT.lessonsOf(gr) : []);
+      const ok = cnt(ls) >= 6;
+      const bp = { kind: c.short_title || c.title, grade: gradesArr[gradesArr.length - 1], title, lessons: ls, counts: { MC: 10, TF: 2, SA: 4 }, minutes: minutes || 45, levels: ["VD", "VDC"] };
+      cards.append(h("div", { class: "card" },
+        h("span", { class: "tag acc" }, (minutes || 45) + " phút · Nâng cao"),
+        h("h3", {}, title),
+        h("p", {}, desc),
+        h("div", { class: "row" }, h("button", { class: "btn acc", disabled: !ok, onclick: () => setup(bp) }, ok ? "Luyện ngay" : "Đang bổ sung câu hỏi"))));
     };
-    drawAct();
 
-    // cột phải: chương đang học + bài nên luyện thêm
-    const courses = h("section", { class: "dcard d-courses" }, h("div", { class: "dc-h" }, h("h3", {}, "Chương em đang học"), h("button", { class: "dc-more", onclick: () => go("learn") }, "Tự luyện")));
-    const chs = chapterProgress().slice(0, 3);
-    if (!chs.length) courses.append(h("div", { class: "empty-state" }, h("h3", {}, "Chưa có chương nào"), h("p", {}, "Làm bài theo bài hoặc theo chương để thấy tiến độ ở đây.")));
-    chs.forEach((c, i) => courses.append(h("button", { type: "button", class: "course c" + (i % 3), onclick: () => setup(KT.blueprint.chapter(c.g, c.c)) },
-      h("span", { class: "co-ic", "aria-hidden": "true" }, KT.romans[c.c] || c.c),
-      h("span", { class: "co-tx" }, h("b", {}, "Chương " + (KT.romans[c.c] || c.c) + ". " + c.name), h("small", {}, "Toán " + c.g + ", nắm vững " + KT.pct(c.m) + "%"),
-        h("span", { class: "co-bar" }, h("i", { style: "--w:" + Math.max(3, KT.pct(c.m)) + "%" })),
-        h("span", { class: "co-meta" }, h("span", {}, c.nl + " bài đã làm"), h("span", {}, KT.LEVEL3_LABEL[KT.level3(c.m)]), h("span", {}, Math.round(c.w) + " lượt câu"))),
-      h("span", { class: "co-go", "aria-hidden": "true", html: '<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>' }))));
-    courses.append(h("button", { type: "button", class: "course-add", onclick: () => go("learn") }, "Luyện chương khác", h("span", { "aria-hidden": "true" }, "+")));
+    if (c.id === "LT_TS6") {
+      cards.append(h("div", { class: "card" }, h("span", { class: "tag acc" }, "60 phút"), h("h3", {}, "Đề tổng hợp vào lớp 6 CLC"),
+        h("p", {}, "Luyện các dạng toán trọng tâm Toán 5 và tư duy nâng cao tuyển sinh trường chất lượng cao."),
+        h("div", { class: "row" }, h("button", { class: "btn acc", disabled: cnt(B.ts6().lessons) < 6, onclick: () => setup(B.ts6()) }, "Thi thử ngay"))));
+      if (CUR[5]) cards.append(h("div", { class: "card" }, h("span", { class: "tag" }, "40 phút"), h("h3", {}, "Ôn nền tảng Toán lớp 5"),
+        h("p", {}, "Củng cố phân số, số thập phân, tỉ số phần trăm và chuyển động đều."),
+        h("div", { class: "row" }, h("button", { class: "btn", disabled: cnt(KT.lessonsOf(5)) < 6, onclick: () => setup(B.grade(5)) }, "Làm bài Toán 5"))));
+      cards.append(h("div", { class: "card" }, h("span", { class: "tag" }, "Tiện ích Tiểu học"), h("h3", {}, "Phiếu rèn chữ 4 ô ly PDF"),
+        h("p", {}, "Công cụ tạo phiếu luyện chữ đẹp chuẩn Bộ GD&ĐT cho học sinh Tiểu học."),
+        h("div", { class: "row" }, h("a", { class: "btn ghost", href: "/tien-ich/tao-phieu-ren-chu" }, "Mở công cụ"))));
+      return cards;
+    }
 
-    const agg = KT.aggMastery(home.mastery);
-    const weak = agg.lessons.filter((x) => x.w >= 2 && x.m < 0.8 && LESSON[x.key]).sort((a, b) => a.m - b.m).slice(0, 3);
-    const sug = h("section", { class: "dcard d-sug" }, h("div", { class: "dc-h" }, h("h3", {}, "Nên luyện thêm"), h("button", { class: "dc-more", onclick: () => go("achieve") }, "Thống kê")));
-    if (!weak.length) sug.append(h("p", { class: "dc-sub" }, "Chưa có bài nào dưới 80%. Làm thêm vài bài để hệ thống gợi ý chính xác hơn."));
-    weak.forEach((x) => sug.append(h("button", { type: "button", class: "sug-i", onclick: () => setup(improveBp([x.key])) },
-      h("span", { class: "sug-pct " + KT.level3(x.m) }, KT.pct(x.m) + "%"), h("span", { class: "sug-tx" }, h("b", {}, KT.lessonName(x.key)), h("small", {}, "Toán " + LESSON[x.key].g + ", luyện 12 câu, ưu tiên câu em từng sai")),
-      h("span", { class: "co-go", "aria-hidden": "true", html: '<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>' }))));
+    if (c.id === "LT_TS10") {
+      cards.append(h("div", { class: "card" }, h("span", { class: "tag acc" }, "90 phút"), h("h3", {}, "Thi thử Tuyển sinh vào lớp 10"),
+        h("p", {}, "Đề tổng hợp kiến thức trọng tâm Toán 9 và các chuyên đề hay gặp trong kì thi vào 10."),
+        h("div", { class: "row" }, h("button", { class: "btn acc", disabled: cnt(B.ts10().lessons) < 6, onclick: () => setup(B.ts10()) }, "Thi thử ngay"))));
+      addVdvdc([9], "Luyện câu phân loại vào 10", "Tập trung các câu Vận dụng & Vận dụng cao Toán 9 (căn thức, Viète, hình đường tròn).", 45);
+      const agg9 = KT.aggMastery(home.mastery, 9);
+      const weak9 = agg9.lessons.filter((x) => x.w >= 2 && x.m < 0.8).sort((a, b) => a.m - b.m).slice(0, 3);
+      cards.append(h("div", { class: "card" + (weak9.length ? "" : " disabled") }, h("span", { class: "tag" }, "Cá nhân hoá"), h("h3", {}, "Khắc phục phần yếu Toán 9"),
+        h("p", {}, weak9.length ? "Ưu tiên ôn lại " + weak9.map((x) => "Bài " + LESSON[x.key].l).join(", ") + " em còn hay sai." : "Làm vài đề Toán 9 để hệ thống phát hiện đúng chuyên đề em cần cải thiện."),
+        h("div", { class: "row" }, h("button", { class: "btn", disabled: !weak9.length, onclick: () => setup(improveBp(weak9.map((x) => x.key))) }, "Luyện cải thiện"))));
+      return cards;
+    }
 
-    // huy hiệu
-    const B = badges().sort((a, b) => (b.ok - a.ok) || (b.cur / b.need - a.cur / a.need));
-    const ach = h("section", { class: "dcard d-ach" }, h("div", { class: "dc-h" }, h("h3", {}, "Huy hiệu"), h("span", { class: "dc-sub" }, B.filter((b) => b.ok).length + "/" + B.length + " đã mở khoá"), h("button", { class: "dc-more", onclick: () => go("achieve") }, "Xem tất cả")),
-      h("div", { class: "ach-row" }, B.slice(0, 4).map((b) => h("div", { class: "achi" + (b.ok ? " ok" : ""), title: b.d },
-        h("span", { class: "bd-ic", "aria-hidden": "true" }, b.ic), h("b", {}, b.n),
-        b.ok ? h("small", {}, "Đã mở khoá") : h("span", { class: "mc-prog" }, h("i", { style: "--w:" + Math.round(Math.min(1, b.cur / b.need) * 100) + "%" }))))));
+    if (c.id === "LT_THPT") {
+      cards.append(h("div", { class: "card" }, h("span", { class: "tag acc" }, "90 phút · 12–4–6"), h("h3", {}, "Thi thử Tốt nghiệp THPT"),
+        h("p", {}, "Đề chuẩn cấu trúc Bộ GD&ĐT 2025: 12 trắc nghiệm nhiều phương án, 4 đúng/sai, 6 trả lời ngắn."),
+        h("div", { class: "row" }, h("button", { class: "btn acc", onclick: () => setup(B.tn()) }, "Thi thử ngay"))));
+      addVdvdc([12, 11], "Chinh phục điểm 8–9–10 THPT", "Tập trung câu hỏi Vận dụng & Vận dụng cao (Hàm số, Tích phân, Oxyz, Xác suất).", 45);
+      const agg12 = KT.aggMastery(home.mastery, 12);
+      const weak12 = agg12.lessons.filter((x) => x.w >= 2 && x.m < 0.8).sort((a, b) => a.m - b.m).slice(0, 3);
+      cards.append(h("div", { class: "card" + (weak12.length ? "" : " disabled") }, h("span", { class: "tag" }, "Cá nhân hoá"), h("h3", {}, "Bài cải thiện Toán 12"),
+        h("p", {}, weak12.length ? "Tập trung " + weak12.map((x) => "Bài " + LESSON[x.key].l).join(", ") + " để bứt phá điểm số." : "Làm một đề thi thử để hệ thống gợi ý bài cải thiện riêng cho em."),
+        h("div", { class: "row" }, h("button", { class: "btn", disabled: !weak12.length, onclick: () => setup(improveBp(weak12.map((x) => x.key))) }, "Làm bài cải thiện"))));
+      return cards;
+    }
 
-    const main = h("div", { class: "ds-main" },
-      h("div", { class: "ds-hello" }, h("div", {}, h("p", { class: "dh-date" }, ds.charAt(0).toUpperCase() + ds.slice(1)),
-        h("h1", {}, greet() + " ", h("em", {}, firstName()), "!", h("span", { class: "wave", "aria-hidden": "true" }, " 👋"))),
-        h("p", { class: "ds-hsub" }, items.length ? "Em có " + items.length + " việc cần làm hôm nay." : "Em đã xong hết việc hôm nay.")),
-      h("div", { class: "ds-grid" },
-        h("div", { class: "ds-c1" }, h("div", { class: "ds-row2" }, lvCard, hw), act, ach),
-        h("div", { class: "ds-c2" }, courses, sug)));
-    w.append(h("div", { class: "ds" }, side, main));
+    if (c.id === "LT_DGNL") {
+      cards.append(dgnlCard());
+      addVdvdc([12, 11, 10], "Luyện nhanh phần Toán ĐGNL", "Tổng hợp câu hỏi tư duy, tính toán nhanh Toán 10–12 hay gặp trong đề ĐGNL.", 40);
+      return cards;
+    }
+
+    if (c.id === "LT_CASIO") {
+      cards.append(h("div", { class: "card" }, h("span", { class: "tag acc" }, "Thực hành trực tiếp"), h("h3", {}, "Máy tính khoa học fx-580VN X"),
+        h("p", {}, "Mở máy tính giả lập fx-580VN X ngay tại đây để thực hành bấm phím, giải phương trình, bảng giá trị và thống kê."),
+        h("div", { class: "row" }, window.KHCalc
+          ? h("button", { class: "btn acc", onclick: () => window.KHCalc.open() }, "Mở máy tính ngay")
+          : h("a", { class: "btn acc", href: "/tien-ich/may-tinh-khoa-hoc" }, "Mở máy tính ngay"))));
+      addVdvdc([9, 10, 11, 12], "Luyện tính nhanh & Trả lời ngắn", "Thực hành kĩ năng bấm máy và kiểm tra kết quả trên các bài toán Vận dụng.", 30);
+      return cards;
+    }
+
+    if (c.id === "LT_CHUYEN") {
+      addVdvdc([9, 8], "Chuyên đề Toán Chuyên (VD – VDC)", "Chọn lọc các câu hỏi nâng cao Toán 8–9 rèn tư duy cho kì thi vào lớp 10 Chuyên Toán.", 60);
+      cards.append(h("div", { class: "card" }, h("span", { class: "tag" }, "90 phút"), h("h3", {}, "Tổng ôn nền tảng vào 10"),
+        h("p", {}, "Giữ vững điểm tối đa phần cơ bản trước khi chinh phục câu phân loại chuyên."),
+        h("div", { class: "row" }, h("button", { class: "btn", disabled: cnt(B.ts10().lessons) < 6, onclick: () => setup(B.ts10()) }, "Làm đề tổng ôn"))));
+      return cards;
+    }
+
+    if (c.id === "LT_HSG_THCS") {
+      addVdvdc([8, 9], "Luyện đề Bồi dưỡng HSG THCS (Lớp 8–9)", "Tập trung các câu Vận dụng & Vận dụng cao Toán 8–9 cho đội tuyển HSG THCS.", 60);
+      addVdvdc([6, 7], "Luyện đề Bồi dưỡng HSG THCS (Lớp 6–7)", "Bồi dưỡng tư duy nâng cao Toán 6–7 cho học sinh khá giỏi.", 45);
+      return cards;
+    }
+
+    if (c.id === "LT_HSG_THPT") {
+      addVdvdc([10, 11, 12], "Luyện đề Bồi dưỡng HSG THPT (Lớp 10–12)", "Các câu hỏi Vận dụng & Vận dụng cao chuyên sâu THPT.", 60);
+      cards.append(h("div", { class: "card" }, h("span", { class: "tag" }, "90 phút"), h("h3", {}, "Thử sức đề THPT Quốc gia"),
+        h("p", {}, "Cấu trúc mới 12–4–6 để rèn tốc độ và độ chính xác tuyệt đối."),
+        h("div", { class: "row" }, h("button", { class: "btn", onclick: () => setup(B.tn()) }, "Thi thử ngay"))));
+      return cards;
+    }
+
+    // Khoá Toán phổ thông (TOAN_1..12)
+    const g = c.grade;
+    if (g && CUR[g]) {
+      const full = practiceCards(g);
+      if (compact) {
+        // Trên trang chủ chỉ lấy tối đa 3 thẻ gọn nhất (Theo bài, Giữa kì/Cuối kì, Bài cải thiện)
+        const kids = [...full.children];
+        const pick = [kids[0], kids[2], kids[kids.length - 1]].filter(Boolean);
+        return h("div", { class: "cards crs-pcards" }, pick);
+      }
+      return full;
+    }
+    return h("div", { class: "empty-state" }, h("h3", {}, "Ngân hàng bài tập đang được cập nhật"), h("p", {}, "Thầy đang bổ sung thêm bài tập cho khoá " + c.title + ". Em xem các đề thi hoặc bài giảng bên trên nhé."));
+  }
+
+  function coursePaperSection(c, previewOnly) {
+    const box = h("section", { class: "papers crs-sec" });
+    const chips = h("div", { class: "chips", role: "tablist", "aria-label": "Loại đề" });
+    const q = h("input", { type: "search", class: "search", placeholder: "Tìm theo tên trường, tỉnh/TP, năm học…", value: pQuery, "aria-label": "Tìm đề" });
+    const bar = h("div", { class: "toolbar" }, chips, q);
+    const list = h("div", { class: "pp-list", "aria-live": "polite" });
+    const headAct = previewOnly ? h("button", { type: "button", class: "btn ghost sm", onclick: () => go("learn") }, "Xem tất cả đề →") : null;
+    box.append(
+      secHead(previewOnly ? "Đề thi đề xuất cho khoá này" : "Kho đề thi · " + c.title,
+        previewOnly ? "Đề thi phù hợp trực tiếp với khoá " + c.title + ". Bấm làm ngay có chấm điểm và lời giải chi tiết." : "Chỉ hiển thị đề thi thuộc khoá " + c.title + " em đang chọn.", headAct),
+      previewOnly ? null : bar,
+      list
+    );
+
+    const draw = () => {
+      const all = coursePaperCache[c.id] || [];
+      chips.innerHTML = ""; list.innerHTML = "";
+      if (!all.length) {
+        if (!previewOnly) bar.hidden = true;
+        list.append(h("div", { class: "empty-state" },
+          h("h3", {}, "Chưa có đề thi nào gắn riêng cho " + c.title),
+          h("p", {}, "Thầy đang tiếp tục cập nhật kho đề cho khoá này. Trong lúc chờ, em luyện các bài tập đề xuất ở trên nhé.")));
+        return;
+      }
+      if (!previewOnly) {
+        bar.hidden = false;
+        const pinnedN = all.filter((p) => p.pinned).length;
+        const kinds = PAPER_ORDER.filter((k) => all.some((p) => p.kind === k));
+        if (pKind !== "all" && pKind !== "pinned" && !kinds.includes(pKind)) pKind = "all";
+        const tabs = [["all", "Tất cả", all.length]];
+        if (pinnedN) tabs.push(["pinned", "★ Đề thầy chọn", pinnedN]);
+        kinds.forEach((k) => tabs.push([k, PAPER_KIND[k], all.filter((p) => p.kind === k).length]));
+        tabs.forEach(([k, l, n]) =>
+          chips.append(h("button", { class: pKind === k ? "on" : "", role: "tab", "aria-selected": String(pKind === k), onclick: () => { pKind = k; pShow = 9; draw(); } }, l, h("b", {}, String(n)))));
+      }
+      const s = previewOnly ? "" : foldVi(pQuery.trim());
+      const rows = all.filter((p) => {
+        if (!previewOnly) {
+          if (pKind === "pinned" && !p.pinned) return false;
+          if (pKind !== "all" && pKind !== "pinned" && p.kind !== pKind) return false;
+        }
+        return !s || foldVi(p.title + " " + (p.province || "")).includes(s);
+      });
+      if (!rows.length) {
+        list.append(h("div", { class: "empty-state" }, h("h3", {}, "Không có đề nào khớp"), h("p", {}, "Thử chọn loại đề khác hoặc xoá từ khoá tìm kiếm.")));
+        return;
+      }
+      const lim = previewOnly ? 6 : pShow;
+      list.append(h("div", { class: "tgrid" }, rows.slice(0, lim).map(paperCard)));
+      if (previewOnly && rows.length > 6) {
+        list.append(h("div", { class: "pp-more" }, h("button", { class: "btn ghost", onclick: () => go("learn") }, "Xem toàn bộ " + rows.length + " đề của khoá " + (c.short_title || c.title) + " →")));
+      } else if (!previewOnly && rows.length > pShow) {
+        list.append(h("div", { class: "pp-more" }, h("button", { class: "btn ghost", onclick: () => { pShow += 12; draw(); } }, "Xem thêm " + Math.min(12, rows.length - pShow) + " đề (còn " + (rows.length - pShow) + ")")));
+      }
+      if (KT.ui) KT.ui.reveal(list);
+    };
+
+    if (!previewOnly) q.addEventListener("input", () => { pQuery = q.value; pShow = 9; draw(); });
+    if (coursePaperCache[c.id]) draw();
+    else list.append(h("p", { class: "muted pp-wait" }, "Đang tải đề thi của khoá…"));
+    rpc("course_papers", { p_course_id: c.id })
+      .then((r) => { coursePaperCache[c.id] = r || []; if (box.isConnected) draw(); })
+      .catch((e) => { if (/SESSION_EXPIRED/.test(e.message)) return fail(e); if (!coursePaperCache[c.id]) { list.innerHTML = ""; list.append(h("p", { class: "muted" }, "Chưa tải được danh sách đề.")); } });
+    return box;
+  }
+
+  function viewHome(w) {
+    w.classList.add("lms");
+    const st = home.student, mine = myCourses(), c = activeCourse();
+    const urgentItems = todoItems().filter((it) => ["rem", "asg", "doing", "rev", "fee"].includes(it.k)).slice(0, 3);
+
+    // 1. Thanh chào gọn gàng + số liệu tối giản + nút Quản lý khoá học
+    w.append(h("header", { class: "lms-top" },
+      h("div", { class: "lms-top-l" },
+        h("h1", {}, greet() + " ", h("em", {}, firstName()), " 👋"),
+        h("p", {}, "Em đang theo học ", h("b", {}, mine.length + " khoá học"), st.class ? " · Lớp " + st.class : "")),
+      h("div", { class: "lms-top-r" },
+        h("span", { class: "lms-stat", title: "Chuỗi ngày học liên tiếp" }, "🔥 ", h("b", {}, String(home.streak || 0)), " ngày"),
+        credit ? h("button", { type: "button", class: "lms-stat btn-like", onclick: creditModal, title: "Xem điểm làm bài" }, "⚡ ", h("b", {}, String(credit.credits)), " điểm") : null,
+        h("button", { type: "button", class: "btn sm", onclick: coursePickerModal }, "+ Thêm / Đổi khoá"))));
+
+    // 2. Nhắc việc khẩn gọn gàng (CHỈ hiện khi có bài thầy giao / bài dở / câu sai đến hạn)
+    if (urgentItems.length) {
+      w.append(h("div", { class: "lms-alerts", role: "region", "aria-label": "Việc cần ưu tiên" },
+        urgentItems.map((it) => h("button", { type: "button", class: "lms-al m-" + it.k + (it.urgent ? " urgent" : ""), onclick: it.go },
+          h("span", { class: "lms-al-ic", "aria-hidden": "true" }, MIC[it.k] || "•"),
+          h("span", { class: "lms-al-t" }, h("b", {}, it.t), h("small", {}, it.s)),
+          h("span", { class: "lms-al-go" }, it.cta + " →")))));
+    }
     w.append(liveSlot(liveProm));
     if ((home.remedials || []).length) w.append(remedialBlock());
-    // việc đang diễn ra live: thêm vào đầu danh sách bài cần làm
-    (liveProm || Promise.resolve([])).then((ls) => (ls || []).filter((x) => x.status === "live").forEach((x) => {
-      const e = hl.querySelector(".hw-empty"); if (e) e.remove();
-      hl.prepend(h("li", {}, h("button", { type: "button", class: "hw-i m-live", onclick: () => renderLive(x.id) }, h("span", { class: "hw-tx" }, h("b", {}, "Đang dạy live: " + x.title), h("small", {}, "Đang diễn ra. Vào ngay để không lỡ bài.")),
-        h("span", { class: "hw-go", "aria-hidden": "true", html: '<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>' }))));
-    }));
+
+    // 3. Thanh chuyển nhanh giữa CÁC KHOÁ EM ĐÃ ĐĂNG KÝ
+    w.append(enrolledSwitcher("home"));
+
+    if (!c) {
+      w.append(h("div", { class: "empty-state" },
+        h("h3", {}, "Em chưa chọn khoá học nào"),
+        h("p", {}, "Hãy chọn 1 hoặc nhiều khoá học để hệ thống đề xuất đúng bài giảng, bài tập và đề thi cho em."),
+        h("button", { class: "btn acc", onclick: coursePickerModal }, "Chọn khoá học ngay")));
+      return;
+    }
+
+    // 4. Banner tập trung của khoá đang chọn
+    const gbk = c.grade ? nbGradeBook(c.grade) : null;
+    const heroActs = [
+      h("button", { type: "button", class: "btn acc", onclick: () => go("learn") }, "Vào kho đề của khoá →"),
+      gbk ? h("button", { type: "button", class: "btn ghost", onclick: () => openNote(null, null, gbk.id) }, "📗 Sổ tay Toán " + c.grade) : null,
+      c.id === "LT_CASIO" && window.KHCalc ? h("button", { type: "button", class: "btn ghost", onclick: () => window.KHCalc.open() }, "🧮 Mở máy tính fx-580") : null,
+      c.id === "TOAN_8" ? h("a", { class: "btn ghost", href: "/ai-geolab" }, "📐 Phòng thí nghiệm AI-GeoLab") : null,
+      (c.grade && c.grade <= 5) || c.id === "LT_TS6" ? h("a", { class: "btn ghost", href: "/tien-ich/tao-phieu-ren-chu" }, "✍️ Tạo phiếu rèn chữ PDF") : null,
+    ].filter(Boolean);
+
+    w.append(h("section", { class: "cl-hero ac-" + (c.accent || "purple") },
+      h("div", { class: "cl-hero-l" },
+        h("span", { class: "cl-badge" }, KT.courses.iconOf(c) + " " + (c.badge || c.level_group || "Khoá học")),
+        h("h2", {}, c.title),
+        h("p", {}, c.description || "Lộ trình bài giảng, bài tập trọng tâm và đề thi được tuyển chọn riêng cho khoá học này.")),
+      h("div", { class: "cl-hero-a" }, heroActs)));
+
+    // 5. Bài giảng / Lộ trình chương của khoá
+    const modSec = courseModulesSection(c);
+    if (modSec) w.append(modSec);
+
+    // 6. Bài tập trọng tâm đề xuất cho khoá
+    w.append(h("section", { class: "crs-sec" },
+      secHead("Bài tập đề xuất · " + (c.short_title || c.title), "Tự tạo đề luyện đúng trọng tâm khoá học em đang theo."),
+      coursePracticeCards(c, true)));
+
+    // 7. Đề thi tiêu biểu của khoá
+    w.append(coursePaperSection(c, true));
   }
   // số câu đã làm mỗi ngày (từ các bài đã nộp)
   function activity(n) {
@@ -1019,23 +1336,20 @@
     if (KT.game) KT.game.mount(box, { rpc, fail }); else box.append(h("p", { class: "empty" }, "Không tải được game."));
   }
   function viewLearn(w) {
-    w.append(secHead("Tự luyện", "Chọn khối lớp rồi chọn dạng đề. Mỗi lần làm em nhận một đề khác nhau."));
+    const c = activeCourse();
+    w.append(secHead("Luyện đề & Bài tập theo khoá học",
+      "Chỉ hiển thị đề thi và bài tự luyện thuộc các khoá em đã đăng ký — không bị lẫn các khối lớp khác.",
+      h("button", { type: "button", class: "btn ghost sm", onclick: coursePickerModal }, "+ Thêm / Đổi khoá")));
     const cb = creditBar(); if (cb) w.append(cb);
-    const gbk = nbGradeBook(grade);
-    nbList.filter((b) => !nbIsGrade(b.id) || b === gbk).forEach((b) => w.append(h("button", { class: "nb-entry" + (nbIsGrade(b.id) ? " vb-entry" : ""), onclick: () => openNote(null, null, b.id) },
-      h("span", { class: "nb-entry-ic", "aria-hidden": "true" }, nbIsGrade(b.id) ? "▶" : "Σ"),
-      h("span", { class: "nb-entry-t" }, h("b", {}, b.title), h("small", {}, (nbIsGrade(b.id) ? "Từng bài trong SGK: ghi nhớ, ví dụ có hình vẽ và lời giải, video của thầy." : "Công thức, kiến thức trọng tâm và ví dụ mẫu — tra cứu được với mọi khối lớp.") + " Em đã thuộc " + b.done + "/" + b.n + " " + (nbIsGrade(b.id) ? "bài." : "mục."))),
-      h("span", { class: "nb-entry-bar", "aria-hidden": "true" }, h("i", { style: "width:" + (b.n ? Math.round((100 * b.done) / b.n) : 0) + "%" })),
-      h("span", { class: "btn sm" }, b.done ? "Đọc tiếp" : "Mở sổ tay"))));
-    if (grade >= 10 && !gbk) w.append(h("button", { class: "nb-entry vb-entry", onclick: () => openVid(grade) },
-      h("span", { class: "nb-entry-ic", "aria-hidden": "true" }, "▶"),
-      h("span", { class: "nb-entry-t" }, h("b", {}, "Video bài giảng · Toán " + grade), h("small", {}, "Mục lục theo từng bài, mỗi bài có video ngắn của thầy để xem lại lý thuyết và cách làm.")),
-      h("span", { class: "btn sm" }, "Mở mục lục")));
-    w.append(h("div", { class: "grades", role: "tablist" }, KT.GRADES.map((x) => h("button", {
-      class: "grade" + (x === grade ? " on" : ""), disabled: !CUR[x], role: "tab", "aria-selected": String(x === grade),
-      onclick: () => { grade = x; store.set("kt_grade", x); renderHome("learn", { cache: true }); } }, "Lớp " + x, !CUR[x] ? h("small", {}, "sắp có") : null))));
-    w.append(practiceCards(grade));
-    w.append(paperSection(grade));
+    w.append(enrolledSwitcher("learn"));
+    if (!c) {
+      w.append(h("div", { class: "empty-state" }, h("h3", {}, "Chưa có khoá học nào"), h("button", { class: "btn acc", onclick: coursePickerModal }, "Chọn khoá học")));
+      return;
+    }
+    w.append(coursePaperSection(c, false));
+    w.append(h("section", { class: "crs-sec" },
+      secHead("Tự tạo đề luyện tập · " + c.title, "Mỗi lần bắt đầu hệ thống sẽ sinh đề mới theo đúng phạm vi khoá học."),
+      coursePracticeCards(c, false)));
   }
 
   /* ----- Sổ tay video: mục lục Toán 10–11–12 theo từng bài, mỗi bài gắn video của thầy ----- */
@@ -1394,6 +1708,7 @@
     const bp = { paper: p.id, kind: "Luyện đề", title: p.title, grade: p.g };
     const go = async () => {
       delete paperCache[p.g];
+      Object.keys(coursePaperCache).forEach((k) => delete coursePaperCache[k]);
       try { const r = await rpc("start_attempt", { p_blueprint: bp }); lastCtx = { bp }; afterStart(); startExam(r); }
       catch (e) { fail(e); }
     };

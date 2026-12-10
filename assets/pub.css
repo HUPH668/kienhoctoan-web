@@ -635,6 +635,9 @@ a.ut-tile:hover .ut-go svg{transform:translateX(3px)}
 body.auth-open{overflow:hidden}
 .auth-ov{position:fixed;inset:0;z-index:100;background:rgba(35,18,94,.52);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-start;justify-content:center;padding:7vh 16px 24px;overflow-y:auto;animation:ovIn .18s ease-out}
 .auth-dlg{position:relative;width:100%;max-width:440px;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:18px;box-shadow:0 28px 64px -20px rgba(35,18,94,.5);animation:dlgIn .24s var(--ease)}
+.auth-dlg.wide{max-width:740px}
+.auth-dlg .cpk-pill,.auth-dlg .cpk-card{background:var(--surface);color:var(--ink)}
+.auth-dlg .cpk-tag button{background:none!important;margin:0!important;padding:0 2px!important;box-shadow:none!important}
 .auth-dlg .login{display:flex;flex-direction:column;gap:6px;padding:28px 26px 24px;border:0;box-shadow:none;background:transparent;width:auto;max-width:none;margin:0}
 .auth-dlg .login h1{font-size:24px;font-weight:800;padding-right:30px;color:var(--navy);letter-spacing:-.015em}
 .auth-dlg .login .sub{color:var(--ink-2);font-size:14.5px;line-height:1.5;margin:2px 0 6px}

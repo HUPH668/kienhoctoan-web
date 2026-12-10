@@ -112,7 +112,7 @@
     const HANDLERS = {
       dashboard: tabDashboard, monitor: tabMonitor, stats: tabStats, assign: tabAssign, omr: tabOmr,
       classes: tabClasses, credits: tabCredits, reports: tabReports, live: tabLive, board: tabBoard,
-      gate: tabGate, fees: tabFees, videos: tabVideos, papers: tabPapers, collections: tabCollections, bank: tabBank, banners: tabBanners,
+      gate: tabGate, fees: tabFees, videos: tabVideos, courses: tabCourses, papers: tabPapers, collections: tabCollections, bank: tabBank, banners: tabBanners,
       teachers: tabTeachers, centers: tabCenters,
     };
     const goTab = (k) => {
@@ -136,6 +136,7 @@
           ["board", "Bảng phụ"],
         ]],
         ["Học liệu & Web", [
+          ["courses", "Khoá học online"],
           ["papers", "Quản lí đề thi"],
           ["collections", "Bộ đề & Chủ đề hot"],
           ["bank", "Ngân hàng câu hỏi"],
@@ -188,7 +189,7 @@
       return;
     }
     const w = h("section", { class: "wrap" });
-    const tabs = [["monitor", "Theo dõi & báo cáo"], ["stats", "Hồ sơ lớp"], ["assign", "Giao đề"], ["omr", "Chấm phiếu"], ["classes", badge("Lớp & học sinh", ov.n_pending)], ["credits", "Điểm làm bài & nạp"],
+    const tabs = [["monitor", "Theo dõi & báo cáo"], ["stats", "Hồ sơ lớp"], ["assign", "Giao đề"], ["courses", "Khoá học online"], ["omr", "Chấm phiếu"], ["classes", badge("Lớp & học sinh", ov.n_pending)], ["credits", "Điểm làm bài & nạp"],
       ["live", h("span", {}, h("i", { class: "lv-dot" }), "Lớp học live")], ["board", "Bảng phụ"], ["fees", "Học phí"], ["gate", "Video đầu giờ"],
       owner && ["teachers", badge("Giáo viên", ov.n_tpending)]].filter(Boolean);
     if (!tabs.some(([k]) => k === tab)) tab = "monitor";
@@ -3067,7 +3068,8 @@
       h("td", {}, h("span", { class: "lvcell" }, KT.levelBadge(KT.lvOf(s.xp), "xs"), KT.titleOf(KT.lvOf(s.xp)) + " · " + KT.num(s.xp) + " KN", s.hide_rank ? h("span", { class: "pill", title: "Không hiện trên bảng vinh danh" }, "Ẩn") : null)),
       h("td", { class: "mono" }, s.pin),
       h("td", {}, s.failed >= 10 ? h("span", { class: "pill bad" }, "Bị khoá") : !s.active ? h("span", { class: "pill" }, "Ngừng") : h("span", { class: "pill ok" }, "Hoạt động")),
-      h("td", {}, h("div", { style: "display:flex;gap:6px" },
+      h("td", {}, h("div", { style: "display:flex;gap:6px;flex-wrap:wrap" },
+        h("button", { class: "btn ghost sm", onclick: () => editStudentCourses(s, () => render()) }, "Khoá học" + (Array.isArray(s.courses) && s.courses.length ? " (" + s.courses.length + ")" : "")),
         s.failed >= 10 ? h("button", { class: "btn ghost sm", onclick: () => act(s, { p_unlock: true }, "Đã mở khoá") }, "Mở khoá") : null,
         h("button", { class: "btn ghost sm", onclick: () => act(s, { p_reset_pin: true }, "Đã đổi PIN") }, "Đổi PIN"),
         h("button", { class: "btn ghost sm", title: "Hiện/ẩn tên em này trên bảng vinh danh", onclick: () => act(s, { p_hide_rank: !s.hide_rank }, s.hide_rank ? "Đã hiện lại trên bảng vinh danh" : "Đã ẩn khỏi bảng vinh danh") }, s.hide_rank ? "Hiện vinh danh" : "Ẩn vinh danh"),
@@ -3084,6 +3086,259 @@
     wnd.document.write('<!doctype html><meta charset="utf-8"><title>Phiếu đăng nhập ' + esc(cname) + '</title><style>body{font-family:Segoe UI,Arial,sans-serif;margin:16px;color:#000}h2{margin:0 0 10px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.c{border:1px dashed #888;border-radius:8px;padding:10px;font-size:13px;break-inside:avoid}.c b{font-size:15px}.k{font-family:Consolas,monospace;font-size:16px}</style>' +
       "<h2>" + esc(KT.BRAND.name) + " – Phiếu đăng nhập lớp " + esc(cname) + "</h2><p style=\"margin:-4px 0 12px\">" + esc(KT.BRAND.teacher) + (KT.BRAND.phone ? " – ĐT " + esc(KT.phoneFmt(KT.BRAND.phone)) : "") + "</p><div class=g>" + sts.map((s) => '<div class=c><b>' + esc(s.name) + '</b><br>Trang web: ' + esc(url) + '<br>Số báo danh (đăng nhập): <span class=k>' + esc(s.code) + '</span><br>PIN: <span class=k>' + esc(s.pin) + "</span>" + "</div>").join("") + "</div><script>print()<\/script>");
     wnd.document.close();
+  }
+
+  /* ================================================================ KHOÁ HỌC ONLINE (20 khoá) */
+  let crsSub = "manage", crsSelId = store.get("kt_t_course", "LT_TS10"), crsListCache = null, crsAllPapers = null;
+
+  async function loadAllPubPapers() {
+    if (crsAllPapers) return crsAllPapers;
+    try { crsAllPapers = (await api.rpc("pub_papers", {})) || []; } catch (e) { crsAllPapers = []; }
+    return crsAllPapers;
+  }
+
+  async function editStudentCourses(stu, onDone) {
+    if (!KT.courses) return;
+    const cat = crsListCache || await KT.courses.loadCatalog();
+    const pk = KT.courses.picker({ catalog: cat, selected: Array.isArray(stu.courses) ? stu.courses : [] });
+    let close;
+    close = KT.modal([
+      h("h3", {}, "Khoá học của " + stu.name + " (" + stu.code + ")"),
+      h("p", { class: "sub" }, "Chọn các khoá học em này được theo học trên giao diện Học sinh."),
+      pk.el,
+      h("div", { class: "acts" },
+        h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Huỷ"),
+        h("button", { type: "button", class: "btn", onclick: async () => {
+          try {
+            const r = await T("t_student_set_courses", { p_student_id: stu.id, p_courses: pk.getSelected() });
+            if (r && r.error) return KT.toast(r.error, "bad");
+            close();
+            KT.toast("Đã lưu khoá học cho " + stu.name, "ok");
+            if (onDone) onDone(r.courses || pk.getSelected());
+          } catch (e) { fail(e); }
+        } }, "Lưu thay đổi")),
+    ], { wide: true });
+  }
+
+  async function openPaperPicker(initialIds, singleMode, onPick) {
+    const all = await loadAllPubPapers();
+    const sel = new Set(Array.isArray(initialIds) ? initialIds.filter(Boolean) : (initialIds ? [initialIds] : []));
+    const q = h("input", { type: "search", placeholder: "Tìm đề theo tên trường, lớp, kì thi…", style: "flex:1" });
+    const gSel = h("select", { style: "width:130px" }, h("option", { value: "" }, "Mọi lớp"), KT.GRADES.map((g) => h("option", { value: g }, "Toán " + g)));
+    const list = h("div", { class: "tc-pp-list" });
+    const fold = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
+    const draw = () => {
+      list.innerHTML = "";
+      const kw = fold(q.value.trim()), gr = gSel.value ? +gSel.value : 0;
+      const rows = all.filter((p) => (!gr || p.g === gr) && (!kw || fold(p.title + " " + (p.province || "") + " " + p.id).includes(kw))).slice(0, 60);
+      if (!rows.length) { list.append(h("p", { class: "sub", style: "padding:12px" }, "Không tìm thấy đề phù hợp.")); return; }
+      rows.forEach((p) => {
+        const on = sel.has(p.id);
+        list.append(h("button", {
+          type: "button",
+          class: "tc-pp-item" + (on ? " on" : ""),
+          onclick: () => {
+            if (singleMode) { sel.clear(); sel.add(p.id); close(); onPick([p.id]); return; }
+            if (sel.has(p.id)) sel.delete(p.id); else sel.add(p.id);
+            draw();
+          },
+        }, h("span", { class: "tc-pp-ck" }, on ? "✓" : ""), h("div", {}, h("b", {}, p.title), h("small", {}, "Toán " + p.g + " · " + p.kind + (p.province ? " · " + p.province : "") + " · Mã: " + p.id))));
+      });
+    };
+    q.oninput = draw; gSel.onchange = draw;
+    let close;
+    close = KT.modal([
+      h("h3", {}, singleMode ? "Chọn 1 đề thi đính kèm" : "Gắn đề thi từ kho đề vào khoá học"),
+      h("div", { style: "display:flex;gap:8px;margin-bottom:10px" }, q, gSel),
+      list,
+      h("div", { class: "acts" },
+        h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Đóng"),
+        singleMode ? null : h("button", { type: "button", class: "btn", onclick: () => { close(); onPick([...sel]); } }, "Áp dụng (" + sel.size + " đề)")),
+    ], { wide: true });
+    draw();
+    q.focus();
+  }
+
+  async function tabCourses(el) {
+    el.innerHTML = "";
+    el.append(h("p", { class: "sub" }, "Đang tải danh sách khoá học online…"));
+    let list = [];
+    try { list = await T("t_courses_list"); crsListCache = list; } catch (e) { el.innerHTML = ""; fail(e); return; }
+    el.innerHTML = "";
+
+    const totalEnr = list.reduce((s, c) => s + (+c.enrolled_count || 0), 0);
+    const totalMods = list.reduce((s, c) => s + ((c.modules || []).length), 0);
+    const subTabs = h("div", { class: "chips", role: "tablist", style: "margin-bottom:14px" },
+      h("button", { type: "button", class: crsSub === "manage" ? "on" : "", onclick: () => { crsSub = "manage"; tabCourses(el); } }, "Quản lí 20 khoá & bài giảng"),
+      h("button", { type: "button", class: crsSub === "students" ? "on" : "", onclick: () => { crsSub = "students"; tabCourses(el); } }, "Học sinh theo khoá"));
+
+    el.append(
+      h("div", { class: "panel", style: "margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap" },
+        h("div", {}, h("h2", { style: "margin:0" }, "Quản lí Khoá học Online"),
+          h("p", { class: "sub", style: "margin:4px 0 0" }, list.length + " khoá học · " + totalEnr + " lượt học sinh đăng ký · " + totalMods + " bài giảng chuyên đề.")),
+        subTabs)
+    );
+
+    if (crsSub === "students") {
+      const fSel = h("select", { style: "min-width:220px" },
+        h("option", { value: "" }, "Tất cả học sinh"),
+        list.map((c) => h("option", { value: c.id }, c.title + " (" + c.enrolled_count + " HS)")));
+      const q = h("input", { type: "search", placeholder: "Tìm tên hoặc SBD học sinh…", style: "flex:1;min-width:200px" });
+      const box = h("div", { class: "panel" },
+        h("div", { style: "display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px" }, fSel, q),
+        h("div", { class: "tc-st-wrap" }, h("p", { class: "sub" }, "Đang tải danh sách học sinh…")));
+      el.append(box);
+      const wrap = box.querySelector(".tc-st-wrap");
+      const byId = Object.fromEntries(list.map((c) => [c.id, c]));
+      let rows = [];
+      const drawSt = () => {
+        wrap.innerHTML = "";
+        const kw = q.value.trim().toLowerCase();
+        const shown = rows.filter((s) => !kw || (s.name || "").toLowerCase().includes(kw) || (s.code || "").toLowerCase().includes(kw));
+        if (!shown.length) { wrap.append(h("div", { class: "empty" }, "Chưa có học sinh nào khớp.")); return; }
+        const tb = h("table", { class: "tbl" },
+          h("thead", {}, h("tr", {}, ["SBD", "Họ tên", "Lớp / Hình thức", "Khoá học đang theo", ""].map((x) => h("th", {}, x)))),
+          h("tbody", {}, shown.map((s) => h("tr", {},
+            h("td", { class: "mono" }, s.code),
+            h("td", {}, h("b", {}, s.name), s.phone ? h("div", { class: "sub", style: "font-size:12px" }, s.phone) : null),
+            h("td", {}, s.class_name ? s.class_name : (s.online ? h("span", { class: "pill info" }, "Tự học online · Khối " + (s.grade || "?")) : "Khối " + (s.grade || "?"))),
+            h("td", {}, h("div", { style: "display:flex;gap:4px;flex-wrap:wrap" },
+              (s.courses || []).length
+                ? s.courses.map((cid) => h("span", { class: "pill" }, (byId[cid] && byId[cid].short_title) || cid))
+                : h("span", { class: "sub" }, "Chưa chọn"))),
+            h("td", {}, h("button", { type: "button", class: "btn ghost sm", onclick: () => editStudentCourses(s, () => loadSt()) }, "Sửa khoá"))))));
+        wrap.append(h("div", { class: "tbl-wrap" }, tb));
+      };
+      const loadSt = async () => {
+        try { rows = (await T("t_course_students", { p_course_id: fSel.value || null })) || []; drawSt(); }
+        catch (e) { wrap.innerHTML = ""; fail(e); }
+      };
+      fSel.onchange = loadSt; q.oninput = drawSt;
+      loadSt();
+      return;
+    }
+
+    if (!list.some((c) => c.id === crsSelId) && list[0]) crsSelId = list[0].id;
+    const curC = list.find((c) => c.id === crsSelId) || list[0];
+
+    const mkListGrp = (title, items) => h("div", { class: "tc-grp" },
+      h("div", { class: "tc-grph" }, title),
+      items.map((c) => h("button", {
+        type: "button",
+        class: "tc-item" + (c.id === curC.id ? " on" : "") + (c.active ? "" : " off"),
+        onclick: () => { crsSelId = c.id; store.set("kt_t_course", c.id); tabCourses(el); },
+      },
+        h("span", { class: "tc-ic" }, KT.courses ? KT.courses.iconOf(c) : "•"),
+        h("span", { class: "tc-itx" }, h("b", {}, c.title), h("small", {}, c.enrolled_count + " HS · " + c.matched_papers + " đề · " + (c.modules || []).length + " bài")),
+        !c.active ? h("span", { class: "pill" }, "Ẩn") : null)));
+
+    const sidebar = h("aside", { class: "panel tc-side" },
+      mkListGrp("Luyện thi chuyên sâu (" + list.filter((c) => c.category === "exam").length + ")", list.filter((c) => c.category === "exam")),
+      mkListGrp("Toán phổ thông 1–12 (" + list.filter((c) => c.category === "grade").length + ")", list.filter((c) => c.category === "grade")));
+
+    // Form chỉnh sửa khoá đang chọn
+    const fTitle = h("input", { value: curC.title || "" });
+    const fBadge = h("input", { value: curC.badge || "" });
+    const fDesc = h("textarea", { rows: 2 }, curC.description || "");
+    const fKws = h("input", { value: (curC.tag_keywords || []).join(", "), placeholder: "VD: casio, mtct, máy tính cầm tay" });
+    const fPids = h("input", { value: (curC.paper_ids || []).join(", "), placeholder: "Mã đề cách nhau dấu phẩy, hoặc bấm nút Chọn từ kho đề" });
+    const fAct = h("input", { type: "checkbox", checked: !!curC.active });
+
+    const editMod = (m) => {
+      const isNew = !m;
+      const mTitle = h("input", { value: (m && m.title) || "", placeholder: "VD: Chuyên đề 1 – Hệ thức Viète nâng cao" });
+      const mSum = h("textarea", { rows: 2, placeholder: "Mô tả ngắn nội dung bài giảng..." }, (m && m.summary) || "");
+      const mVid = h("input", { value: (m && m.video_url) || "", placeholder: "https://youtube.com/watch?v=... hoặc TikTok" });
+      const mDoc = h("input", { value: (m && m.doc_url) || "", placeholder: "Link file PDF / Google Drive (không bắt buộc)" });
+      const mPid = h("input", { value: (m && m.paper_id) || "", placeholder: "Mã đề 12 ký tự (không bắt buộc)" });
+      const mKeys = h("input", { value: ((m && m.lesson_keys) || []).join(", "), placeholder: "VD: 9-1, 9-2 (để học sinh luyện bài tập kèm)" });
+      const mOrd = h("input", { type: "number", value: (m && m.sort_order != null) ? m.sort_order : ((curC.modules || []).length + 1) });
+      let close;
+      close = KT.modal([
+        h("h3", {}, isNew ? "Thêm bài giảng · " + curC.title : "Sửa bài giảng"),
+        h("label", {}, "Tiêu đề bài giảng / chuyên đề"), mTitle,
+        h("label", {}, "Tóm tắt nội dung"), mSum,
+        h("label", {}, "Link Video bài giảng (YouTube / TikTok)"), mVid,
+        h("label", {}, "Link tài liệu PDF / bài tập"), mDoc,
+        h("div", { class: "two" },
+          h("div", {}, h("label", {}, "Đề thi kèm theo"),
+            h("div", { style: "display:flex;gap:6px" }, mPid,
+              h("button", { type: "button", class: "btn ghost sm", onclick: () => openPaperPicker(mPid.value.trim(), true, (ids) => { mPid.value = ids[0] || ""; }) }, "Chọn đề"))),
+          h("div", {}, h("label", {}, "Thứ tự hiển thị"), mOrd)),
+        h("label", {}, "Bài học luyện tập kèm (VD: 9-1, 9-2)"), mKeys,
+        h("div", { class: "acts" },
+          h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Huỷ"),
+          h("button", { type: "button", class: "btn", onclick: async () => {
+            if (!mTitle.value.trim()) return KT.toast("Nhập tiêu đề bài giảng.", "bad");
+            const keys = mKeys.value.split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean);
+            try {
+              const r = await T("t_course_module_save", {
+                p_id: isNew ? null : m.id, p_course_id: curC.id, p_title: mTitle.value.trim(),
+                p_summary: mSum.value.trim(), p_video_url: mVid.value.trim(), p_doc_url: mDoc.value.trim(),
+                p_paper_id: mPid.value.trim(), p_lesson_keys: keys, p_sort_order: +mOrd.value || 0, p_active: true,
+              });
+              if (r && r.error) return KT.toast(r.error, "bad");
+              close(); KT.toast(isNew ? "Đã thêm bài giảng!" : "Đã lưu bài giảng!", "ok"); tabCourses(el);
+            } catch (e) { fail(e); }
+          } }, isNew ? "Thêm bài giảng" : "Lưu bài giảng")),
+      ], { wide: true });
+      mTitle.focus();
+    };
+
+    const mods = curC.modules || [];
+    const main = h("div", { class: "tc-main" },
+      h("div", { class: "panel" },
+        h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px" },
+          h("div", {}, h("h3", { style: "margin:0" }, curC.title),
+            h("p", { class: "sub", style: "margin:2px 0 0" }, "Mã khoá: " + curC.id + " · Đang có " + curC.enrolled_count + " học sinh đăng ký · Khớp tự động " + curC.matched_papers + " đề thi")),
+          h("label", { style: "display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:700" }, fAct, "Hiển thị khoá")),
+        h("div", { class: "two" },
+          h("div", {}, h("label", {}, "Tên khoá học"), fTitle),
+          h("div", {}, h("label", {}, "Nhãn hiển thị"), fBadge)),
+        h("label", {}, "Mô tả khoá học"), fDesc,
+        h("label", {}, "Từ khoá tự động gom đề (cách nhau dấu phẩy)"), fKws,
+        h("label", {}, "Đề thi gắn trực tiếp vào khoá (" + (curC.paper_ids || []).length + " đề)"),
+        h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" },
+          fPids,
+          h("button", { type: "button", class: "btn ghost sm", onclick: () => openPaperPicker(fPids.value.split(/[,;\s]+/).filter(Boolean), false, (ids) => { fPids.value = ids.join(", "); }) }, "🔍 Chọn từ kho đề")),
+        h("div", { style: "margin-top:12px" },
+          h("button", { type: "button", class: "btn", onclick: async () => {
+            const pids = fPids.value.split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean);
+            const kws = fKws.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean);
+            try {
+              const r = await T("t_course_save", {
+                p_id: curC.id, p_title: fTitle.value.trim(), p_description: fDesc.value.trim(),
+                p_badge: fBadge.value.trim(), p_paper_ids: pids, p_tag_keywords: kws, p_active: fAct.checked,
+              });
+              if (r && r.error) return KT.toast(r.error, "bad");
+              KT.toast("Đã lưu cấu hình khoá " + curC.title, "ok"); tabCourses(el);
+            } catch (e) { fail(e); }
+          } }, "Lưu cấu hình khoá"))),
+
+      h("div", { class: "panel", style: "margin-top:14px" },
+        h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px" },
+          h("div", {}, h("h3", { style: "margin:0" }, "Bài giảng & Chuyên đề (" + mods.length + ")"),
+            h("p", { class: "sub", style: "margin:2px 0 0" }, "Học sinh đăng ký khoá " + curC.title + " sẽ thấy ngay danh sách bài giảng này ở đầu trang.")),
+          h("button", { type: "button", class: "btn acc sm", onclick: () => editMod(null) }, "+ Thêm bài giảng")),
+        mods.length
+          ? h("div", { class: "tc-mods" }, mods.map((m, i) => h("div", { class: "tc-mod" },
+              h("span", { class: "tc-mno" }, String(i + 1).padStart(2, "0")),
+              h("div", { class: "tc-mb" },
+                h("b", {}, m.title),
+                m.summary ? h("p", {}, m.summary) : null,
+                h("div", { class: "tc-mtags" },
+                  m.video_url ? h("span", { class: "pill ok" }, "▶ Có video") : null,
+                  m.doc_url ? h("span", { class: "pill info" }, "📄 Tài liệu") : null,
+                  m.paper_id ? h("span", { class: "pill" }, "Đề: " + m.paper_id) : null,
+                  (m.lesson_keys || []).length ? h("span", { class: "pill" }, "Bài: " + m.lesson_keys.join(", ")) : null)),
+              h("div", { style: "display:flex;gap:6px;flex:none" },
+                h("button", { type: "button", class: "btn ghost sm", onclick: () => editMod(m) }, "Sửa"),
+                h("button", { type: "button", class: "btn ghost sm", onclick: () => KT.confirm("Xoá bài giảng?", "Xoá bài giảng <b>" + esc(m.title) + "</b> khỏi khoá học?", "Xoá", async () => {
+                  try { await T("t_course_module_del", { p_id: m.id }); KT.toast("Đã xoá bài giảng", "ok"); tabCourses(el); } catch (e) { fail(e); }
+                }) }, "Xoá")))))
+          : h("div", { class: "empty" }, "Chưa có bài giảng riêng. Bấm “+ Thêm bài giảng” để gắn video, tài liệu hoặc chuyên đề cho khoá này.")));
+
+    el.append(h("div", { class: "tc-grid" }, sidebar, main));
   }
 
   /* ---------------- NGÂN HÀNG ---------------- */
