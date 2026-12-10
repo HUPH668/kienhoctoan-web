@@ -1,4 +1,4 @@
-import { siteOrigin, oldHost, allPapers, paperPath, kindPath, GRADES, KIND_ORDER, KIND_SLUG, esc } from "./_lib.js";
+import { siteOrigin, oldHost, allPapers, allCollections, paperPath, kindPath, GRADES, KIND_ORDER, KIND_SLUG, esc } from "./_lib.js";
 import { TOOL_SLUGS } from "./_tien-ich.js";
 
 const HEADERS = {
@@ -14,8 +14,8 @@ export async function onRequestHead(context) {
 export async function onRequestGet(context) {
   const moved = await oldHost(context); if (moved) return moved;
   const origin = siteOrigin(context);
-  let list = [];
-  try { list = await allPapers(context); } catch (e) { list = []; }
+  let list = [], cols = [];
+  try { [list, cols] = await Promise.all([allPapers(context), allCollections(context).catch(() => [])]); } catch (e) { list = []; cols = []; }
   const has = new Set(list.map((p) => p.g));
   const u = (loc, lastmod, pri) => `<url><loc>${esc(origin + loc)}</loc>${lastmod ? `<lastmod>${String(lastmod).slice(0, 10)}</lastmod>` : ""}<priority>${pri}</priority></url>`;
 
@@ -42,6 +42,7 @@ ${u("/", null, "1.0")}
 ${u("/thu-vien", null, "0.9")}
 ${u("/tien-ich", null, "0.85")}
 ${TOOL_SLUGS.map((s) => u("/tien-ich/" + s, null, "0.85")).join("\n")}
+${cols.map((c) => u("/bo-de/" + c.slug, c.updated_at, "0.85")).join("\n")}
 ${GRADES.filter((g) => has.has(g)).map((g) => u("/de/lop-" + g, null, "0.85")).join("\n")}
 ${catUrls.join("\n")}
 ${list.map((p) => u(paperPath(p), p.updated_at, "0.7")).join("\n")}

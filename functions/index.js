@@ -1,6 +1,6 @@
 // "/" : trang chủ công khai (banner quảng cáo + tìm kiếm + các đề thi mới tải lên). Lấy index.html tĩnh rồi chèn phần công khai.
-import { oldHost, bust, allPapers, allBanners, newest, GRADES, esc, kindPath } from "./_lib.js";
-import { siteHeader, siteFooter, bookGrid, secHead, KIND_SHORT, I } from "./_ui.js";
+import { oldHost, bust, allPapers, allBanners, allCollections, papersInCollection, newest, GRADES, esc, kindPath } from "./_lib.js";
+import { siteHeader, siteFooter, bookGrid, cover, secHead, KIND_SHORT, I } from "./_ui.js";
 
 const safeImg = (s) => /^(?:https?:\/\/|\/|data:image\/(?:png|jpeg|jpg|webp|gif);base64,)/i.test(String(s || "").trim());
 const safeLink = (s) => /^(?:https?:\/\/|\/|tel:)/i.test(String(s || "").trim());
@@ -11,11 +11,12 @@ export async function onRequestGet(context) {
   const ct = res.headers.get("content-type") || "";
   if (!res.ok || !ct.includes("text/html")) return res;
   let page = await res.text();
-  const [papers, banners] = await Promise.all([
+  const [papers, banners, cols] = await Promise.all([
     allPapers(context).catch(() => []),
     allBanners(context).catch(() => []),
+    allCollections(context).catch(() => []),
   ]);
-  const main = home(papers, banners);
+  const main = home(papers, banners, cols);
   page = page.replace("<!--PORTAL_HEAD-->", siteHeader("home")).replace("<!--PORTAL_MAIN-->", main).replace("<!--PORTAL_FOOT-->", siteFooter());
   page = bust(page);
   return new Response(page, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
@@ -40,7 +41,26 @@ function bannerBlock(banners) {
   return `<section class="bn-sec" aria-label="Quảng cáo và thông báo"><div class="w"><div class="bn-wrap"${multi ? ' data-bn="1"' : ""}><div class="bn-track">${slides}</div>${nav}</div></div></section>`;
 }
 
-function home(all, banners) {
+function collectionsBlock(cols, all) {
+  const shown = (cols || []).filter((c) => c.show_home);
+  if (!shown.length) return "";
+  const cards = shown.map((c) => {
+    const items = papersInCollection(c, all);
+    const stack = items.slice(0, 3).map((p) => cover(p)).join("");
+    return `<li><a class="hc-card hc-c-${esc(c.color || "purple")}" href="/bo-de/${esc(c.slug)}">
+      ${stack ? `<span class="hc-st" aria-hidden="true">${stack}</span>` : `<span class="hc-ico" aria-hidden="true">★</span>`}
+      <span class="hc-b">
+        <span class="hc-bd">${esc(c.badge || "Chủ đề hot")}</span>
+        <b>${esc(c.title)}</b>
+        ${c.subtitle ? `<small>${esc(c.subtitle)}</small>` : ""}
+        <span class="hc-f"><em>${items.length} đề thi</em><span class="hc-go">Xem bộ đề ${I.arrow}</span></span>
+      </span>
+    </a></li>`;
+  }).join("");
+  return `<section class="sec w">${secHead("Bộ đề & Chủ đề hot", "Các chuyên mục ôn thi và bộ đề nổi bật được tuyển chọn theo mùa thi.", ["/thu-vien", "Mở thư viện"])}<ul class="hc-grid">${cards}</ul></section>`;
+}
+
+function home(all, banners, cols) {
   const byG = Object.fromEntries(GRADES.map((g) => [g, all.filter((p) => p.g === g)]));
   // gợi ý từ khoá: các nhóm (lớp × loại đề) có nhiều đề nhất
   const combos = [];
@@ -53,6 +73,7 @@ function home(all, banners) {
   <form class="sb xl" action="/thu-vien" method="get" role="search" data-suggest>${I.search}<label class="sr" for="heroq">Tìm tài liệu</label><input id="heroq" name="q" type="search" placeholder="Tìm theo tên trường, lớp, loại đề…" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"><button class="b-pr" type="submit">Tìm kiếm</button></form>
   ${hot ? `<div class="hx-hot"><span>Tìm nhiều:</span>${hot}</div>` : ""}
 </div></section>`;
+  const hotCols = collectionsBlock(cols, all);
   const fresh = all.length ? `<section class="sec w">${secHead("Đề thi mới tải lên", "Những đề thi, đề kiểm tra vừa được thêm hoặc cập nhật gần đây.", ["/thu-vien?sx=moi", "Xem tất cả"])}${bookGrid(newest(all, 12))}</section>` : "";
-  return ad + search + fresh;
+  return ad + search + hotCols + fresh;
 }

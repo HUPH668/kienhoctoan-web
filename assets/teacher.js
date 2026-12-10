@@ -112,7 +112,7 @@
     const HANDLERS = {
       dashboard: tabDashboard, monitor: tabMonitor, stats: tabStats, assign: tabAssign, omr: tabOmr,
       classes: tabClasses, credits: tabCredits, reports: tabReports, live: tabLive, board: tabBoard,
-      gate: tabGate, fees: tabFees, videos: tabVideos, papers: tabPapers, bank: tabBank, banners: tabBanners,
+      gate: tabGate, fees: tabFees, videos: tabVideos, papers: tabPapers, collections: tabCollections, bank: tabBank, banners: tabBanners,
       teachers: tabTeachers, centers: tabCenters,
     };
     const goTab = (k) => {
@@ -137,6 +137,7 @@
         ]],
         ["Học liệu & Web", [
           ["papers", "Quản lí đề thi"],
+          ["collections", "Bộ đề & Chủ đề hot"],
           ["bank", "Ngân hàng câu hỏi"],
           ["reports", badge("Câu bị báo lỗi", ov.n_reports)],
           ["videos", "Video ôn tập"],
@@ -416,6 +417,7 @@
           h("button", { type: "button", class: "btn ghost sm", onclick: () => goTab("banners") }, "Quản lí quảng cáo"),
           h("button", { type: "button", class: "btn ghost sm", onclick: () => goTab("classes") }, "Lớp & học sinh"),
           h("button", { type: "button", class: "btn sm", onclick: () => goTab("papers") }, "Quản lí & đăng đề thi"),
+          h("button", { type: "button", class: "btn ghost sm", onclick: () => goTab("collections") }, "Bộ đề & Chủ đề hot"),
           h("button", { type: "button", class: "btn ghost sm", onclick: () => goTab("bank") }, "Ngân hàng câu hỏi"))));
 
     el.append(h("div", { class: "adm-cols" }, leftCol, rightCol));
@@ -952,6 +954,273 @@
     dropZone.addEventListener("dragleave", () => dropZone.classList.remove("over"));
     dropZone.addEventListener("drop", (e) => { e.preventDefault(); dropZone.classList.remove("over"); handleFiles(e.dataTransfer.files); });
     fileIn.addEventListener("change", () => { handleFiles(fileIn.files); fileIn.value = ""; });
+  }
+
+  /* ================================================================ BỘ ĐỀ & CHỦ ĐỀ HOT HIỂN THỊ TRÊN WEB (chỉ quản trị) */
+  async function tabCollections(el) {
+    let list = [];
+    try { list = await T("t_collections"); } catch (e) {
+      el.append(h("div", { class: "panel note bad" }, "Không tải được danh sách Bộ đề & Chủ đề hot: " + e.message));
+      return;
+    }
+    list = Array.isArray(list) ? list : [];
+
+    const COLORS = [
+      ["purple", "Tím chàm", "#5b3fd0"],
+      ["gold", "Vàng nổi bật", "#d99800"],
+      ["rose", "Hồng ruby", "#be185d"],
+      ["teal", "Xanh ngọc", "#0f766e"],
+      ["indigo", "Xanh chàm", "#1d4ed8"],
+      ["emerald", "Xanh lá", "#047857"],
+    ];
+    const QUICK_TEMPLATES = [
+      { label: "+ Mẫu Cấu trúc TP.HCM", title: "Đề kiểm tra cấu trúc TP.HCM", subtitle: "Tuyển chọn đề giữa kì, cuối kì theo cấu trúc Sở GD&ĐT TP.HCM mới nhất, có tải PDF & lời giải.", badge: "Cấu trúc TP.HCM", color: "purple", tag_match: "Cấu trúc TP.HCM", filter_grade: "", filter_kind: "" },
+      { label: "+ Mẫu Tuyển sinh lớp 10", title: "Bộ đề Tuyển sinh vào lớp 10", subtitle: "Tổng hợp đề thi chính thức và đề thi thử vào lớp 10 môn Toán các tỉnh thành, có đáp án chi tiết.", badge: "Tuyển sinh 10", color: "gold", tag_match: "", filter_grade: "9", filter_kind: "TS10" },
+      { label: "+ Mẫu Đánh giá năng lực", title: "Thi thử Đánh giá năng lực (ĐGNL)", subtitle: "Bộ đề luyện tư duy Toán học theo cấu trúc ĐHQG TP.HCM, ĐHQG Hà Nội và ĐGTD Bách Khoa.", badge: "ĐGNL 2026", color: "rose", tag_match: "", filter_grade: "12", filter_kind: "DGNL" },
+      { label: "+ Mẫu Thi thử TN THPT", title: "Bộ đề Thi thử Tốt nghiệp THPT", subtitle: "Tuyển tập đề thi thử tốt nghiệp THPT Toán 12 theo cấu trúc mới (Trắc nghiệm, Đúng/Sai, Trả lời ngắn).", badge: "TN THPT 2026", color: "indigo", tag_match: "", filter_grade: "12", filter_kind: "TNTHPT" },
+    ];
+    const slugVi = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d")
+      .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 90);
+
+    const presets = (window.KHTexImport && window.KHTexImport.HOT_PRESETS) || [
+      "Cấu trúc TP.HCM", "Cấu trúc Hà Nội", "Đề Sở GD", "ĐGNL ĐHQG TP.HCM",
+      "ĐGNL ĐHQG Hà Nội", "ĐGTD Bách Khoa", "Tuyển sinh lớp 10", "Tuyển sinh lớp 6", "Chuyên Toán",
+    ];
+
+    let editId = null, slugManual = false, curColor = "purple", pinnedIds = [], pinnedMeta = {};
+
+    const formTitle = h("h3", {}, "Tạo bộ đề / chủ đề hot mới");
+    const titleIn = h("input", { type: "text", maxlength: 120, placeholder: "VD: Đề cuối kì 1 Toán 9 cấu trúc TP.HCM" });
+    const slugIn = h("input", { type: "text", maxlength: 90, placeholder: "tu-dong-tao-tu-ten-bo-de" });
+    const subIn = h("input", { type: "text", maxlength: 260, placeholder: "Mô tả ngắn hấp dẫn hiển thị dưới tên bộ đề trên trang chủ…" });
+    const badgeIn = h("input", { type: "text", maxlength: 40, value: "Chủ đề hot", placeholder: "VD: Chủ đề hot, Tuyển sinh 10, ĐGNL…" });
+    const tagIn = h("input", { type: "text", list: "hcTagPresets", maxlength: 60, placeholder: "VD: Cấu trúc TP.HCM (tự gom đề có gắn nhãn này)" });
+    const tagDatalist = h("datalist", { id: "hcTagPresets" }, ...presets.map((t) => h("option", { value: t })));
+    const gradeSel = h("select", {},
+      h("option", { value: "" }, "Mọi khối lớp"),
+      ...KT.GRADES.map((g) => h("option", { value: String(g) }, "Toán " + g)));
+    const kindSel = h("select", {},
+      h("option", { value: "" }, "Mọi loại đề"),
+      ...PAPER_ORDER.map((k) => h("option", { value: k }, PAPER_KINDS[k])));
+    const sortIn = h("input", { type: "number", value: "0", min: -99, max: 999 });
+    const homeChk = h("input", { type: "checkbox", checked: true });
+    const actChk = h("input", { type: "checkbox", checked: true });
+
+    titleIn.addEventListener("input", () => { if (!slugManual) slugIn.value = slugVi(titleIn.value); });
+    slugIn.addEventListener("input", () => { slugManual = !!slugIn.value.trim(); });
+
+    const colorWrap = h("div", { class: "hc-colors" });
+    const drawColors = () => {
+      colorWrap.innerHTML = "";
+      COLORS.forEach(([k, lbl, hex]) => {
+        colorWrap.append(h("button", {
+          type: "button", class: "hc-cbtn" + (curColor === k ? " on" : ""), title: lbl,
+          onclick: () => { curColor = k; drawColors(); },
+        }, h("i", { style: "background:" + hex }), h("span", {}, lbl)));
+      });
+    };
+    drawColors();
+
+    // Chọn & ghim từng đề thủ công
+    const pSearch = h("input", { type: "search", placeholder: "Tìm đề trong kho để ghim vào bộ đề (gõ tên trường, mã đề…)" });
+    const pRes = h("div", { class: "hc-pres" });
+    const pPinned = h("div", { class: "hc-pinned" });
+
+    const drawPinned = () => {
+      pPinned.innerHTML = "";
+      if (!pinnedIds.length) {
+        pPinned.append(h("div", { class: "sub", style: "font-size:13px" }, "Chưa ghim đề thủ công nào (bộ đề vẫn tự động gom theo Nhãn / Khối / Loại ở trên)."));
+        return;
+      }
+      pinnedIds.forEach((pid, idx) => {
+        const info = pinnedMeta[pid];
+        const txt = info ? (info.title + " (Toán " + info.g + " · " + (info.n || 0) + " câu)") : ("Mã đề: " + pid);
+        pPinned.append(h("div", { class: "hc-pitem" },
+          h("span", {}, h("b", {}, (idx + 1) + ". "), txt),
+          h("div", { style: "display:flex;gap:4px;flex:none" },
+            h("button", { type: "button", class: "btn ghost sm", disabled: idx === 0, onclick: () => { [pinnedIds[idx - 1], pinnedIds[idx]] = [pinnedIds[idx], pinnedIds[idx - 1]]; drawPinned(); } }, "↑"),
+            h("button", { type: "button", class: "btn ghost sm", disabled: idx === pinnedIds.length - 1, onclick: () => { [pinnedIds[idx + 1], pinnedIds[idx]] = [pinnedIds[idx], pinnedIds[idx + 1]]; drawPinned(); } }, "↓"),
+            h("button", { type: "button", class: "btn ghost sm", onclick: () => { pinnedIds = pinnedIds.filter((x) => x !== pid); drawPinned(); } }, "✕"))));
+      });
+    };
+    drawPinned();
+
+    let pTm = 0;
+    const searchPapers = () => {
+      clearTimeout(pTm);
+      pTm = setTimeout(async () => {
+        const q = pSearch.value.trim();
+        if (q.length < 2) { pRes.innerHTML = ""; return; }
+        pRes.innerHTML = '<div class="sub" style="padding:6px">Đang tìm đề…</div>';
+        try {
+          const d = await T("t_admin_papers", { p_q: q, p_status: "live", p_limit: 12, p_offset: 0 });
+          const items = d.items || [];
+          pRes.innerHTML = "";
+          if (!items.length) { pRes.append(h("div", { class: "sub", style: "padding:6px" }, "Không thấy đề nào khớp.")); return; }
+          items.forEach((it) => {
+            pinnedMeta[it.id] = it;
+            const added = pinnedIds.includes(it.id);
+            pRes.append(h("div", { class: "hc-prow" },
+              h("span", {}, h("b", {}, it.title), h("small", { class: "sub", style: "display:block" }, "Toán " + it.g + " · " + (PAPER_KINDS[it.kind] || it.kind) + " · " + (it.n || 0) + " câu")),
+              h("button", {
+                type: "button", class: added ? "btn ghost sm" : "btn sm", disabled: added,
+                onclick: () => { if (!pinnedIds.includes(it.id)) { pinnedIds.push(it.id); drawPinned(); searchPapers(); } },
+              }, added ? "Đã ghim" : "+ Ghim")));
+          });
+        } catch (ex) { pRes.innerHTML = ""; }
+      }, 280);
+    };
+    pSearch.addEventListener("input", searchPapers);
+
+    const resetForm = () => {
+      editId = null; slugManual = false; curColor = "purple"; pinnedIds = [];
+      formTitle.textContent = "Tạo bộ đề / chủ đề hot mới";
+      titleIn.value = ""; slugIn.value = ""; subIn.value = ""; badgeIn.value = "Chủ đề hot";
+      tagIn.value = ""; gradeSel.value = ""; kindSel.value = ""; sortIn.value = "0";
+      homeChk.checked = true; actChk.checked = true; pSearch.value = ""; pRes.innerHTML = "";
+      saveBtn.textContent = "Tạo bộ đề & hiển thị lên web"; cancelBtn.classList.add("hidden");
+      drawColors(); drawPinned();
+    };
+
+    const saveBtn = h("button", {
+      type: "button", class: "btn",
+      onclick: async () => {
+        const title = titleIn.value.trim();
+        const slug = slugIn.value.trim() || slugVi(title);
+        if (!title) return KT.toast("Nhập tên bộ đề / chủ đề hot.", "bad");
+        if (!slug) return KT.toast("Đường dẫn (slug) không hợp lệ.", "bad");
+        if (!tagIn.value.trim() && !gradeSel.value && !kindSel.value && !pinnedIds.length) {
+          return KT.toast("Hãy chọn ít nhất 1 tiêu chí gom tự động (Nhãn/Khối/Loại) hoặc ghim ít nhất 1 đề.", "bad");
+        }
+        saveBtn.disabled = true;
+        try {
+          const r = await T("t_collection_save", {
+            p_id: editId,
+            p_slug: slug,
+            p_title: title,
+            p_subtitle: subIn.value.trim(),
+            p_badge: badgeIn.value.trim() || "Chủ đề hot",
+            p_color: curColor,
+            p_tag_match: tagIn.value.trim(),
+            p_filter_grade: gradeSel.value ? +gradeSel.value : null,
+            p_filter_kind: kindSel.value || "",
+            p_paper_ids: pinnedIds,
+            p_show_home: homeChk.checked,
+            p_active: actChk.checked,
+            p_sort_order: parseInt(sortIn.value, 10) || 0,
+          });
+          if (r && r.error) { KT.toast(r.error, "bad"); saveBtn.disabled = false; return; }
+          KT.toast(editId ? "Đã cập nhật bộ đề / chủ đề hot!" : "Đã tạo bộ đề mới lên web!", "ok");
+          el.innerHTML = ""; tabCollections(el);
+        } catch (ex) { fail(ex); saveBtn.disabled = false; }
+      },
+    }, "Tạo bộ đề & hiển thị lên web");
+    const cancelBtn = h("button", { type: "button", class: "btn ghost hidden", onclick: resetForm }, "Huỷ sửa");
+
+    const tplRow = h("div", { class: "pm-tagpick", style: "margin-bottom:10px" },
+      ...QUICK_TEMPLATES.map((tpl) => h("button", {
+        type: "button", class: "pm-tchip",
+        onclick: () => {
+          editId = null; slugManual = false;
+          titleIn.value = tpl.title; slugIn.value = slugVi(tpl.title); subIn.value = tpl.subtitle;
+          badgeIn.value = tpl.badge; curColor = tpl.color; tagIn.value = tpl.tag_match;
+          gradeSel.value = tpl.filter_grade; kindSel.value = tpl.filter_kind;
+          homeChk.checked = true; actChk.checked = true;
+          drawColors();
+          KT.toast("Đã điền sẵn mẫu — thầy có thể chỉnh sửa rồi bấm Tạo!", "ok");
+        },
+      }, tpl.label)));
+
+    el.append(h("div", { class: "panel" },
+      formTitle,
+      h("p", { class: "sub", style: "margin-bottom:10px" }, "Tạo các chuyên mục / bộ đề nổi bật (VD: Cấu trúc TP.HCM, Đánh giá năng lực, Tuyển sinh lớp 6/10…) hiển thị ngay trên Trang chủ và có đường dẫn SEO riêng dạng /bo-de/…"),
+      tplRow,
+      h("div", { class: "form" },
+        h("div", { class: "full" }, h("label", {}, "Tên bộ đề / chủ đề hot"), titleIn),
+        h("div", {}, h("label", {}, "Đường dẫn SEO (/bo-de/…)"), slugIn),
+        h("div", {}, h("label", {}, "Nhãn nổi bật trên thẻ"), badgeIn),
+        h("div", { class: "full" }, h("label", {}, "Mô tả ngắn"), subIn),
+        h("div", { class: "full" }, h("label", {}, "Màu nhận diện thẻ"), colorWrap),
+        h("div", {}, h("label", {}, "Gom tự động theo Chủ đề hot (tag)"), tagDatalist, tagIn),
+        h("div", {}, h("label", {}, "Gom tự động theo Khối lớp"), gradeSel),
+        h("div", {}, h("label", {}, "Gom tự động theo Loại đề"), kindSel),
+        h("div", {}, h("label", {}, "Thứ tự ưu tiên (số nhỏ lên trước)"), sortIn),
+        h("div", { class: "full" },
+          h("label", {}, "Ghim thêm đề thủ công (đứng đầu bộ đề)"),
+          pSearch, pRes, pPinned),
+        h("label", { class: "chk" }, homeChk, "Hiển thị nổi bật ngay trên Trang chủ"),
+        h("label", { class: "chk" }, actChk, "Đang bật (công khai trên web)"),
+        h("div", { class: "full", style: "display:flex;gap:10px;flex-wrap:wrap;margin-top:4px" }, saveBtn, cancelBtn))));
+
+    // Danh sách các bộ đề đã tạo
+    const listWrap = h("div", { class: "panel", style: "margin-top:16px" },
+      h("h3", {}, "Các bộ đề & chủ đề hot đã tạo (" + list.length + ")"));
+    if (!list.length) {
+      listWrap.append(h("div", { class: "empty" }, "Chưa có bộ đề / chủ đề hot nào. Thầy bấm chọn 1 mẫu gợi ý ở trên hoặc tự tạo mới để hiển thị ngay trên Trang chủ nhé!"));
+    } else {
+      const grid = h("div", { class: "hc-adm-grid" });
+      list.forEach((c) => {
+        const rules = [];
+        if (c.tag_match) rules.push("Nhãn: #" + c.tag_match);
+        if (c.filter_grade) rules.push("Toán " + c.filter_grade);
+        if (c.filter_kind) rules.push(PAPER_KINDS[c.filter_kind] || c.filter_kind);
+        if (c.paper_ids && c.paper_ids.length) rules.push("Ghim " + c.paper_ids.length + " đề");
+        grid.append(h("div", { class: "hc-adm-card hc-c-" + (c.color || "purple") + (c.active ? "" : " off") },
+          h("div", { class: "hc-adm-top" },
+            h("span", { class: "hc-adm-bd" }, c.badge || "Chủ đề hot"),
+            h("div", { style: "display:flex;gap:5px;flex-wrap:wrap" },
+              c.show_home ? h("span", { class: "pill ok" }, "Trang chủ") : null,
+              c.active ? h("span", { class: "pill ok" }, "Đang bật") : h("span", { class: "pill" }, "Đang ẩn"))),
+          h("b", { class: "hc-adm-t" }, c.title),
+          c.subtitle ? h("p", { class: "hc-adm-s" }, c.subtitle) : null,
+          h("div", { class: "hc-adm-meta" },
+            h("span", {}, rules.join(" · ") || "Chưa có điều kiện lọc"),
+            h("a", { href: "/bo-de/" + c.slug, target: "_blank", rel: "noopener" }, "/bo-de/" + c.slug + " ↗")),
+          h("div", { class: "hc-adm-acts" },
+            h("button", {
+              type: "button", class: "btn ghost sm",
+              onclick: () => {
+                editId = c.id; slugManual = true;
+                formTitle.textContent = "Chỉnh sửa bộ đề: " + c.title;
+                titleIn.value = c.title || ""; slugIn.value = c.slug || ""; subIn.value = c.subtitle || "";
+                badgeIn.value = c.badge || "Chủ đề hot"; curColor = c.color || "purple";
+                tagIn.value = c.tag_match || ""; gradeSel.value = c.filter_grade ? String(c.filter_grade) : "";
+                kindSel.value = c.filter_kind || ""; sortIn.value = String(c.sort_order || 0);
+                homeChk.checked = !!c.show_home; actChk.checked = !!c.active;
+                pinnedIds = Array.isArray(c.paper_ids) ? [...c.paper_ids] : [];
+                saveBtn.textContent = "Lưu thay đổi"; cancelBtn.classList.remove("hidden");
+                drawColors(); drawPinned();
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              },
+            }, "Sửa"),
+            h("button", {
+              type: "button", class: "btn ghost sm",
+              onclick: async () => {
+                try {
+                  const r = await T("t_collection_save", {
+                    p_id: c.id, p_slug: c.slug, p_title: c.title, p_subtitle: c.subtitle || "",
+                    p_badge: c.badge || "Chủ đề hot", p_color: c.color || "purple",
+                    p_tag_match: c.tag_match || "", p_filter_grade: c.filter_grade || null,
+                    p_filter_kind: c.filter_kind || "", p_paper_ids: c.paper_ids || [],
+                    p_show_home: !!c.show_home, p_active: !c.active, p_sort_order: c.sort_order || 0,
+                  });
+                  if (r && r.error) return KT.toast(r.error, "bad");
+                  KT.toast(c.active ? "Đã ẩn bộ đề" : "Đã bật hiển thị bộ đề", "ok");
+                  el.innerHTML = ""; tabCollections(el);
+                } catch (ex) { fail(ex); }
+              },
+            }, c.active ? "Ẩn" : "Bật"),
+            h("button", {
+              type: "button", class: "btn ghost sm", style: "color:var(--bad)",
+              onclick: () => KT.confirm("Xoá bộ đề \"" + c.title + "\"?", "Bộ đề sẽ bị xoá khỏi trang chủ và đường dẫn /bo-de/" + c.slug + " (các đề thi bên trong không bị xoá).", async () => {
+                try { await T("t_collection_delete", { p_id: c.id }); KT.toast("Đã xoá bộ đề", "ok"); el.innerHTML = ""; tabCollections(el); }
+                catch (ex) { fail(ex); }
+              }),
+            }, "Xoá"))));
+      });
+      listWrap.append(grid);
+    }
+    el.append(listWrap);
   }
 
   /* ================================================================ QUẢNG CÁO BANNER (chỉ quản trị) */

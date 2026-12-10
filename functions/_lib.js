@@ -46,7 +46,7 @@ export function siteOrigin(context) {
 }
 // địa chỉ cũ (kienhoctoan.pages.dev, www.) -> chuyển hẳn (301) sang tên miền chính, chỉ khi tên miền chính đã chạy
 // mã phiên bản (commit) gắn vào đường dẫn css/js để trình duyệt luôn lấy bản mới sau mỗi lần deploy
-const BUILD = "20261209g";   // đổi mỗi lần deploy giao diện (dự phòng khi không có CF_PAGES_COMMIT_SHA)
+const BUILD = "20261210a";   // đổi mỗi lần deploy giao diện (dự phòng khi không có CF_PAGES_COMMIT_SHA)
 export let VER = BUILD;
 export const bust = (html) => html.replace(/((?:href|src)=")(\/?assets\/[^"?#]+\.(?:css|js))"/g, (m, a, f) => `${a}${f}?v=${VER}"`);
 export async function oldHost(context) {
@@ -145,6 +145,47 @@ export async function allBanners(context) {
     if (cache) { try { const put = cache.put(key, new Response(JSON.stringify(list), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60" } })); if (context.waitUntil) context.waitUntil(put); else await put; } catch (e) { } }
     return list;
   } catch (e) { return []; }
+}
+// danh sách bộ đề / chủ đề hot (nhớ 60 giây để quản trị tạo/sửa là thấy sớm)
+let memCol = null, memColAt = 0;
+export async function allCollections(context) {
+  if (memCol && Date.now() - memColAt < 60000) return memCol;
+  const key = new Request("https://cache.kienhoctoan.vn/pub_collections_v1");
+  const cache = globalThis.caches && globalThis.caches.default;
+  if (cache) { try { const hit = await cache.match(key); if (hit) { memCol = await hit.json(); memColAt = Date.now(); return memCol; } } catch (e) { } }
+  try {
+    const raw = await rpc(context, "pub_collections", {});
+    const list = Array.isArray(raw) ? raw.filter((c) => c && c.slug && c.title) : [];
+    memCol = list; memColAt = Date.now();
+    if (cache) { try { const put = cache.put(key, new Response(JSON.stringify(list), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60" } })); if (context.waitUntil) context.waitUntil(put); else await put; } catch (e) { } }
+    return list;
+  } catch (e) { return []; }
+}
+export function papersInCollection(col, all) {
+  if (!col || !Array.isArray(all)) return [];
+  const byId = new Map(all.map((p) => [p.id, p]));
+  const out = [];
+  const seen = new Set();
+  for (const id of (col.paper_ids || [])) {
+    const p = byId.get(id);
+    if (p && !seen.has(p.id)) { seen.add(p.id); out.push(p); }
+  }
+  const hasAuto = !!(col.tag_match || col.filter_grade || col.filter_kind);
+  if (hasAuto) {
+    const wantTag = fold(col.tag_match || "");
+    const matched = all.filter((p) => {
+      if (seen.has(p.id)) return false;
+      if (col.filter_grade && p.g !== +col.filter_grade) return false;
+      if (col.filter_kind && p.kind !== col.filter_kind) return false;
+      if (wantTag) {
+        const ptags = Array.isArray(p.tags) ? p.tags.map(fold) : [];
+        if (!ptags.includes(wantTag)) return false;
+      }
+      return true;
+    }).sort(byNewest);
+    for (const p of matched) { seen.add(p.id); out.push(p); }
+  }
+  return out;
 }
 export const byNewest = (a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")) || (a.id < b.id ? -1 : 1);
 export const newest = (list, n, skip) => list.filter((p) => !skip || p.id !== skip).slice().sort(byNewest).slice(0, n);

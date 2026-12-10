@@ -21,7 +21,7 @@
   }
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!reduceMotion && "IntersectionObserver" in window) {
-    var targets = $$(".bk, .ut-tile, .bn-wrap");
+    var targets = $$(".bk, .ut-tile, .bn-wrap, .hc-card");
     if (targets.length) {
       var io = new IntersectionObserver(function (entries) {
         var idx = 0;
