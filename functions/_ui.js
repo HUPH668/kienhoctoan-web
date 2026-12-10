@@ -117,7 +117,7 @@ export function siteFooter(opt = {}) {
   <div class="ft-b"><a class="hd-logo" href="/">${LOGO}<span><b>${esc(BRAND.name)}</b><small>${esc(BRAND.teacher)}</small></span></a>
   <p>Thư viện đề thi, đề kiểm tra Toán 1–12 (Tiểu học, THCS, THPT, Tuyển sinh lớp 6, lớp 10) có đáp án và lời giải. Xem đề miễn phí; đăng ký để thi thử trực tuyến, chấm điểm ngay và luyện lại phần còn yếu.</p></div>
   <nav aria-label="Danh mục"><b>Danh mục</b><a href="/thu-vien?cap=th">Đề thi Tiểu học (lớp 1–5)</a><a href="/de/tuyen-sinh-lop-6">Tuyển sinh vào lớp 6</a>${[6, 7, 8, 9, 10, 11, 12].map((g) => `<a href="/de/lop-${g}">Đề thi Toán ${g}</a>`).join("")}<a href="/de/lop-9/tuyen-sinh-lop-10">Tuyển sinh vào lớp 10</a><a href="/de/lop-12/thi-thu-tn-thpt">Thi thử tốt nghiệp THPT</a></nav>
-  <nav aria-label="Tiện ích & Hướng dẫn"><b>Tiện ích &amp; Tài khoản</b><a href="/tien-ich/may-tinh-khoa-hoc">Máy tính fx-580VN X online</a><a href="/tien-ich/bang-phu-ve-hinh">Bảng phụ vẽ hình 2D &amp; 3D</a><a href="/tien-ich/tao-phieu-ren-chu">Tạo phiếu rèn chữ PDF</a><a href="/?dk=1" data-auth="dk">Tạo tài khoản học sinh</a><a href="/?dn=1" data-auth="dn">Học sinh đăng nhập</a><a href="/?dn=gv" data-auth="gv">Giáo viên đăng nhập</a></nav>
+  <nav aria-label="Tiện ích & Hướng dẫn"><b>Tiện ích &amp; Tài khoản</b><a href="/ai-geolab">AI-GeoLab khám phá Tứ giác</a><a href="/tien-ich/may-tinh-khoa-hoc">Máy tính fx-580VN X online</a><a href="/tien-ich/bang-phu-ve-hinh">Bảng phụ vẽ hình 2D &amp; 3D</a><a href="/tien-ich/tao-phieu-ren-chu">Tạo phiếu rèn chữ PDF</a><a href="/?dk=1" data-auth="dk">Tạo tài khoản học sinh</a><a href="/?dn=1" data-auth="dn">Học sinh đăng nhập</a><a href="/?dn=gv" data-auth="gv">Giáo viên đăng nhập</a></nav>
   <div class="ft-c"><b>Liên hệ</b><p>${esc(BRAND.teacher)}<br><a href="tel:${BRAND.phone}">${phFmt}</a></p><p class="ft-n">Đề thi trên trang thuộc về các trường ra đề; Kiến Học Toán biên soạn lại để học sinh luyện tập.</p></div>
 </div><div class="w ft-bt">© ${new Date().getUTCFullYear()} ${esc(BRAND.name)} · kienhoctoan.vn</div></footer>${fab}`;
 }
@@ -130,7 +130,7 @@ const KATEX_MACROS = JSON.stringify({
   "\\hfill": "", "\\centerdot": "\\cdot", "\\tron": "\\circ", "\\allowdisplaybreaks": "", "\\notag": "", "\\nonumber": "",
 }).replace(/</g, "\\u003c");
 export function page(o) { return bust(page0(o)); }
-function page0({ title, desc, path, origin, body, jsonld, noindex, image, katex, calc, pdf, luyenChu, active }) {
+function page0({ title, desc, path, origin, body, jsonld, noindex, image, katex, calc, pdf, luyenChu, geolab, active }) {
   const url = origin + path;
   return `<!doctype html>
 <html lang="vi">
@@ -156,6 +156,7 @@ ${noindex ? '<meta name="robots" content="noindex,follow">' : ""}
 ${katex ? '<link rel="stylesheet" href="/assets/katex/katex.min.css">' : ""}
 <link rel="stylesheet" href="/assets/style.css">
 <link rel="stylesheet" href="/assets/pub.css">
+${geolab ? '<link rel="stylesheet" href="/assets/geolab.css">' : ""}
 ${(jsonld || []).map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, "\\u003c")}</script>`).join("\n")}
 </head>
 <body class="pub">
@@ -170,6 +171,7 @@ ${katex ? `<script src="/assets/katex/katex.min.js" defer></script><script src="
 <script>addEventListener("DOMContentLoaded",function(){var t=0,i=setInterval(function(){if(window.renderMathInElement||++t>50){clearInterval(i);var el=document.getElementById("de");if(window.renderMathInElement&&el)renderMathInElement(el,{delimiters:[{left:"$$",right:"$$",display:true},{left:"\\\\[",right:"\\\\]",display:true},{left:"$",right:"$",display:false},{left:"\\\\(",right:"\\\\)",display:false}],macros:${KATEX_MACROS},throwOnError:false,strict:"ignore"});}},60);});</script>` : ""}
 ${pdf ? '<script src="/assets/exam-pdf.js" defer></script>' : ""}
 ${luyenChu ? '<script src="/assets/luyen-chu.js" defer></script>' : ""}
+${geolab ? '<script src="/assets/config.js" defer></script><script src="/assets/geolab-data.js" defer></script><script src="/assets/geolab-canvas.js" defer></script><script src="/assets/geolab-analytics.js" defer></script><script src="/assets/geolab-app.js" defer></script>' : ""}
 </body>
 </html>`;
 }

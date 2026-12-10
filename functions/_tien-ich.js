@@ -41,6 +41,17 @@ const IC_WRITE = `<svg viewBox="0 0 48 48" aria-hidden="true">
   <path d="M31 24l8.5-8.5 3 3L34 27l-4.2 1.2L31 24z" fill="#ffd23f" stroke="#2f1a73" stroke-width="1.6" stroke-linejoin="round"/>
 </svg>`;
 
+const IC_GEOLAB = `<svg viewBox="0 0 48 48" aria-hidden="true">
+  <rect x="6" y="6" width="36" height="36" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <polygon points="15,32 21,15 35,15 29,32" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M15 32L35 15M21 15L29 32" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="2.5 2"/>
+  <circle cx="25" cy="23.5" r="2.3" fill="#f59e0b"/>
+  <circle cx="15" cy="32" r="2.2" fill="#1d4ed8"/>
+  <circle cx="21" cy="15" r="2.2" fill="#1d4ed8"/>
+  <circle cx="35" cy="15" r="2.2" fill="#1d4ed8"/>
+  <circle cx="29" cy="32" r="2.2" fill="#1d4ed8"/>
+</svg>`;
+
 const IC_MORE = `<svg viewBox="0 0 48 48" aria-hidden="true">
   <rect x="8" y="8" width="13" height="13" rx="3.5" fill="#ebe6fb" stroke="#5b3fd0" stroke-width="1.8"/>
   <rect x="27" y="8" width="13" height="13" rx="3.5" fill="#fff5cc" stroke="#f4bd00" stroke-width="1.8"/>
@@ -93,6 +104,14 @@ export function hubView() {
 </div></section>
 <section class="w ut-wrap">
   <ul class="ut-hub">
+    <li><a class="ut-tile" href="/ai-geolab">
+      <span class="ut-ic">${IC_GEOLAB}</span>
+      <span class="ut-tb">
+        <span class="ut-head"><b>AI-GeoLab – Khám phá Tứ giác</b><span class="ut-tag">Nghiên cứu · Có mật khẩu</span></span>
+        <small>Phòng thí nghiệm hình học động có ràng buộc, Trợ lý AI gợi mở theo 5 mức Vygotsky, Nhật kí khám phá LaTeX, Rubric 8 tiêu chí và Dashboard nghiên cứu giáo dục.</small>
+        <span class="ut-go">Vào phòng thí nghiệm ${I.arrow}</span>
+      </span>
+    </a></li>
     <li><a class="ut-tile" href="/tien-ich/may-tinh-khoa-hoc">
       <span class="ut-ic">${IC_CALC}</span>
       <span class="ut-tb">

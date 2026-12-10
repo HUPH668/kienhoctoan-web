@@ -1,0 +1,175 @@
+/* AI-GeoLab Styles — Light EdTech theme đồng bộ nhận diện Kiến Học Toán (prefix .gl- không đụng assets/style.css) */
+.gl-hero{background:linear-gradient(135deg,#eff6ff 0%,#f5f3ff 60%,#fefce8 100%);border-bottom:1px solid #e2e8f0;padding:18px 0}
+.gl-hero-in{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.gl-hero h1{margin:2px 0 4px;font-size:clamp(21px,2.4vw,27px);font-weight:800;color:#1e293b;line-height:1.22}
+.gl-hero p{margin:0;font-size:14px;color:#475569;max-width:58em}
+.gl-top-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gl-tabs{display:inline-flex;gap:4px;padding:4px;background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 2px 6px rgba(15,23,42,.05)}
+.gl-tab{border:0;background:transparent;font:inherit;font-size:13.5px;font-weight:700;color:#475569;padding:8px 14px;border-radius:8px;cursor:pointer;transition:background .15s,color .15s}
+.gl-tab:hover{color:#1d4ed8;background:#eff6ff}
+.gl-tab.on{background:#2563eb;color:#fff;box-shadow:0 4px 10px -4px rgba(37,99,235,.7)}
+
+.gl-shell{max-width:1460px;margin:0 auto;padding:18px 18px 56px}
+.gl-status-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:13.5px;color:#334155}
+.gl-status-l{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gl-pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe}
+.gl-pill.ok{background:#ecfdf5;color:#047857;border-color:#a7f3d0}
+.gl-pill.warn{background:#fffbeb;color:#b45309;border-color:#fde68a}
+.gl-pill.vh{color:#fff;border:0}
+
+/* 3-column learning workspace */
+.gl-workspace{display:grid;grid-template-columns:256px minmax(0,1fr) 348px;gap:16px;align-items:start}
+.gl-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:15px;box-shadow:0 4px 14px -8px rgba(15,23,42,.08)}
+.gl-card-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.gl-card-h h2,.gl-card-h h3{margin:0;font-size:15.5px;font-weight:800;color:#0f172a}
+
+/* Left: Learning Path */
+.gl-path{position:sticky;top:82px;max-height:calc(100vh - 100px);overflow-y:auto;scrollbar-width:thin}
+.gl-topic-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.gl-topic-btn{width:100%;text-align:left;border:1px solid #e2e8f0;background:#fff;border-radius:10px;padding:9px 11px;cursor:pointer;font:inherit;transition:border-color .15s,background .15s}
+.gl-topic-btn:hover{border-color:#93c5fd;background:#f8fafc}
+.gl-topic-btn.on{border-color:#2563eb;background:#eff6ff;box-shadow:0 0 0 1px #2563eb inset}
+.gl-topic-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px}
+.gl-topic-num{font-size:11.5px;font-weight:800;color:#2563eb}
+.gl-topic-vh{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;color:#fff}
+.gl-topic-title{display:block;font-size:13.5px;font-weight:700;color:#0f172a;line-height:1.3}
+.gl-topic-bar{height:5px;border-radius:999px;background:#e2e8f0;overflow:hidden;margin-top:6px}
+.gl-topic-bar i{display:block;height:100%;background:linear-gradient(90deg,#2563eb,#7c3aed);transition:width .25s}
+.gl-topic-meta{display:flex;justify-content:space-between;font-size:11.5px;color:#64748b;margin-top:3px}
+
+/* Center: Bruner 8-step + Geometry Lab */
+.gl-center{display:flex;flex-direction:column;gap:14px;min-width:0}
+.gl-stepper{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+.gl-st{border:1px solid #e2e8f0;background:#fff;border-radius:9px;padding:6px 4px;text-align:center;cursor:pointer;font:inherit;transition:border-color .15s,background .15s}
+.gl-st b{display:block;font-size:11px;color:#64748b}
+.gl-st span{display:block;font-size:11px;font-weight:700;color:#1e293b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gl-st.done{border-color:#a7f3d0;background:#ecfdf5}
+.gl-st.done b{color:#059669}
+.gl-st.on{border-color:#2563eb;background:#2563eb;color:#fff}
+.gl-st.on b,.gl-st.on span{color:#fff}
+
+.gl-task-box{background:linear-gradient(180deg,#f8fbff 0%,#ffffff 100%);border:1px solid #dbeafe;border-radius:12px;padding:13px 15px}
+.gl-task-box h3{margin:0 0 6px;font-size:15px;font-weight:800;color:#1e3a8a}
+.gl-task-box p{margin:0 0 8px;font-size:14px;color:#334155;line-height:1.55}
+.gl-task-box p:last-child{margin-bottom:0}
+.gl-task-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:12.5px;color:#475569}
+
+/* Geometry Lab toolbar & canvas */
+.gl-toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.gl-tb-grp{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:3px}
+.gl-btn{border:1px solid #cbd5e1;background:#fff;color:#1e293b;font:inherit;font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:7px;cursor:pointer;transition:background .14s,border-color .14s,color .14s}
+.gl-btn:hover{border-color:#2563eb;color:#1d4ed8;background:#eff6ff}
+.gl-btn.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.gl-btn.pr{background:#2563eb;border-color:#2563eb;color:#fff}
+.gl-btn.pr:hover{background:#1d4ed8}
+.gl-btn.ok{background:#059669;border-color:#059669;color:#fff}
+.gl-btn.ok:hover{background:#047857}
+.gl-btn.sm{font-size:12px;padding:4px 8px}
+.gl-sel{font:inherit;font-size:12.5px;font-weight:700;color:#0f172a;padding:5px 10px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;cursor:pointer}
+
+.gl-canvas-wrap{position:relative;border:1.5px solid #cbd5e1;border-radius:12px;overflow:hidden;background:#fff}
+.gl-canvas{display:block;width:100%;height:390px;touch-action:none;cursor:grab}
+.gl-canvas:active{cursor:grabbing}
+.gl-meas-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:6px;margin-top:8px}
+.gl-meas-chip{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 9px;font-size:12px;color:#334155}
+.gl-meas-chip b{display:block;font-size:11px;color:#64748b;margin-bottom:2px;text-transform:uppercase;letter-spacing:.02em}
+.gl-meas-chip span{font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums}
+
+.gl-meas-tbl-wrap{margin-top:10px;max-height:165px;overflow:auto;border:1px solid #e2e8f0;border-radius:9px}
+.gl-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.gl-tbl th,.gl-tbl td{padding:6px 8px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:top}
+.gl-tbl th{background:#f8fafc;color:#334155;font-weight:700;position:sticky;top:0}
+
+/* Right: AI Discovery Tutor */
+.gl-ai{position:sticky;top:82px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 100px)}
+.gl-ai-modes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.gl-ai-m{border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;padding:5px 2px;font:inherit;font-size:11px;font-weight:700;color:#475569;cursor:pointer;text-align:center}
+.gl-ai-m:hover{border-color:#2563eb;color:#1d4ed8}
+.gl-ai-m.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.gl-ai-desc{font-size:12px;color:#475569;background:#f8fafc;border-left:3px solid #2563eb;padding:6px 9px;border-radius:0 7px 7px 0}
+.gl-ai-feed{flex:1;min-height:220px;max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px;scrollbar-width:thin}
+.gl-msg{border-radius:11px;padding:9px 11px;font-size:13.2px;line-height:1.52}
+.gl-msg.stu{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;align-self:flex-end;max-width:92%}
+.gl-msg.ai{background:#f8fafc;border:1px solid #e2e8f0;color:#1e293b;align-self:flex-start;max-width:96%}
+.gl-msg-h{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;font-weight:700;color:#64748b;margin-bottom:4px}
+.gl-ai-quick{display:flex;flex-wrap:wrap;gap:5px}
+.gl-ai-q{border:1px solid #dbeafe;background:#eff6ff;color:#1d4ed8;font:inherit;font-size:11.5px;font-weight:600;padding:4px 8px;border-radius:999px;cursor:pointer;text-align:left}
+.gl-ai-q:hover{background:#dbeafe}
+.gl-ai-form{display:flex;gap:6px;align-items:flex-end}
+.gl-ai-in{flex:1;min-width:0;font:inherit;font-size:13px;border:1.5px solid #cbd5e1;border-radius:9px;padding:8px 10px;resize:none;min-height:42px;max-height:96px}
+.gl-ai-in:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+
+/* Bottom: Discovery Journal & Step 8 Apply Quiz */
+.gl-bottom{margin-top:16px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+.gl-jgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gl-jf{display:flex;flex-direction:column;gap:4px}
+.gl-jf.full{grid-column:1/-1}
+.gl-jf label{font-size:12.5px;font-weight:700;color:#1e293b}
+.gl-jf textarea{width:100%;box-sizing:border-box;font:inherit;font-size:13.5px;border:1.5px solid #cbd5e1;border-radius:9px;padding:8px 10px;min-height:66px;resize:vertical;background:#fff}
+.gl-jf textarea:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.gl-katex-prev{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:9px;padding:8px 10px;font-size:13.5px;color:#0f172a;margin-top:4px}
+.gl-snap-box{margin-top:10px;border:1px solid #e2e8f0;border-radius:10px;padding:8px;background:#f8fafc;text-align:center}
+.gl-snap-box img{max-width:100%;max-height:210px;border-radius:6px;border:1px solid #cbd5e1}
+
+/* Quiz & Rubric */
+.gl-qitem{border:1px solid #e2e8f0;border-radius:10px;padding:11px 12px;margin-bottom:10px;background:#fff}
+.gl-qopts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.gl-qopt{display:flex;align-items:center;gap:7px;padding:7px 9px;border:1.5px solid #e2e8f0;border-radius:8px;cursor:pointer;font-size:13px;background:#f8fafc}
+.gl-qopt:hover{border-color:#93c5fd;background:#eff6ff}
+.gl-qopt.ok{border-color:#10b981;background:#ecfdf5;color:#065f46}
+.gl-qopt.bad{border-color:#ef4444;background:#fef2f2;color:#991b1b}
+
+.gl-rubric-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.gl-rubric-tbl th,.gl-rubric-tbl td{border:1px solid #e2e8f0;padding:7px 8px;vertical-align:top}
+.gl-rubric-tbl th{background:#f1f5f9;color:#0f172a;font-weight:700}
+.gl-rlvl{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;font-weight:800;font-size:12px}
+.gl-rlvl.l1{background:#fee2e2;color:#b91c1c}
+.gl-rlvl.l2{background:#fef3c7;color:#b45309}
+.gl-rlvl.l3{background:#dbeafe;color:#1d4ed8}
+.gl-rlvl.l4{background:#d1fae5;color:#047857}
+
+/* Teacher Analytics Dashboard */
+.gl-an-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.gl-kpi{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:13px 15px}
+.gl-kpi b{display:block;font-size:24px;font-weight:800;color:#1e3a8a;font-variant-numeric:tabular-nums}
+.gl-kpi span{font-size:12.5px;color:#64748b;font-weight:600}
+.gl-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-bottom:16px}
+.gl-chart-box{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px}
+.gl-chart-box h3{margin:0 0 10px;font-size:14.5px;font-weight:800;color:#0f172a}
+.gl-hm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gl-hm-cell{border-radius:8px;padding:8px;font-size:12px;border:1px solid #e2e8f0}
+.gl-bar-row{display:grid;grid-template-columns:115px minmax(0,1fr) 48px;gap:8px;align-items:center;margin:6px 0;font-size:12.5px}
+.gl-bar-tr{height:10px;background:#f1f5f9;border-radius:999px;overflow:hidden}
+.gl-bar-tr i{display:block;height:100%;background:#2563eb;border-radius:999px}
+
+/* Consent banner & modal */
+.gl-consent{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px 14px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:#78350f}
+.gl-modal-ov{position:fixed;inset:0;z-index:110;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.gl-modal{background:#fff;border-radius:16px;max-width:740px;width:100%;max-height:90vh;overflow:auto;padding:20px 22px;box-shadow:0 24px 60px -15px rgba(15,23,42,.45)}
+
+/* Responsive */
+@media (max-width:1200px){
+  .gl-workspace{grid-template-columns:230px minmax(0,1fr)}
+  .gl-ai{position:static;max-height:none;grid-column:1/-1}
+}
+@media (max-width:900px){
+  .gl-workspace{grid-template-columns:1fr}
+  .gl-path{position:static;max-height:none}
+  .gl-topic-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+  .gl-stepper{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .gl-bottom{grid-template-columns:1fr}
+  .gl-jgrid{grid-template-columns:1fr}
+  .gl-qopts{grid-template-columns:1fr}
+}
+/* Không để nút Zalo/Messenger che khuất khung chat AI Discovery */
+body:has(#glAppRoot) .ct-fab{right:10px;bottom:10px;transform:scale(.82);transform-origin:bottom right}
+@media (min-width:1201px){
+  body:has(#glAppRoot) .gl-shell{padding-right:76px}
+}
+@media (max-width:560px){
+  .gl-shell{padding:12px 12px 76px}
+  .gl-tabs{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  .gl-tab{font-size:12px;padding:7px 5px;line-height:1.25;text-align:center}
+  .gl-canvas{height:310px}
+  .gl-stepper{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
