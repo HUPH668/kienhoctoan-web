@@ -17,6 +17,9 @@ TURNSTILE_SECRET=
 # Khoá gửi sang Supabase (p_key), khớp server_keys.reg_db_key; chuỗi ngẫu nhiên >= 32 ký tự
 REG_DB_KEY=
 
+# --- IndexNow (/api/indexnow POST): thiếu thì POST trả 503; gọi kèm header X-Indexnow-Secret ---
+INDEXNOW_SECRET=
+
 # --- AI-GeoLab: BẮT BUỘC đủ 5 biến, thiếu biến nào thì trang /ai-geolab từ chối đăng nhập ---
 # Mã học sinh nhập khi vào phòng thí nghiệm
 GEOLAB_PASSCODE=

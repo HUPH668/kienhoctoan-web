@@ -1,4 +1,5 @@
 // POST /api/indexnow : Gửi thông báo URL mới/cập nhật tới IndexNow (Bing, Cốc Cốc, ChatGPT Search)
+// Cần header X-Indexnow-Secret = biến môi trường INDEXNOW_SECRET (chỉ chủ trang biết). INDEXNOW_KEY bên dưới là khoá công khai theo chuẩn IndexNow.
 import { MAIN_ORIGIN, siteOrigin } from "../_lib.js";
 
 const INDEXNOW_KEY = "kht-indexnow-2026a8f4c9d1e2b3";
@@ -11,13 +12,30 @@ export async function onRequestGet() {
       endpoint: "/api/indexnow",
       method: "POST",
       keyLocation: `${MAIN_ORIGIN}/${INDEXNOW_KEY}.txt`,
-      usage: 'POST JSON { "urls": ["https://kienhoctoan.vn/de/..."] }',
+      usage: 'POST JSON { "urls": ["https://kienhoctoan.vn/de/..."] } với header X-Indexnow-Secret',
     }),
     { status: 200, headers: JSON_HEADERS }
   );
 }
 
+// So khớp khoá bí mật, thời gian so sánh không phụ thuộc nội dung
+function secretOk(context) {
+  const want = String((context.env || {}).INDEXNOW_SECRET || "");
+  const got = String(context.request.headers.get("X-Indexnow-Secret") || "");
+  const enc = new TextEncoder(), a = enc.encode(got), b = enc.encode(want);
+  if (a.length !== b.length) return false;
+  if (crypto.subtle && crypto.subtle.timingSafeEqual) return crypto.subtle.timingSafeEqual(a, b);
+  let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]; return d === 0;
+}
+
 export async function onRequestPost(context) {
+  if (!(context.env || {}).INDEXNOW_SECRET) {
+    console.error("indexnow: thiếu biến môi trường INDEXNOW_SECRET");
+    return new Response(JSON.stringify({ ok: false, error: "Chức năng chưa được cấu hình." }), { status: 503, headers: JSON_HEADERS });
+  }
+  if (!secretOk(context)) {
+    return new Response(JSON.stringify({ ok: false, error: "Không có quyền." }), { status: 401, headers: JSON_HEADERS });
+  }
   let body = {};
   try {
     body = await context.request.json();
