@@ -13,13 +13,14 @@ export const KIND = {
   TNTHPT: ["Thi thử TN THPT", "Đề thi thử tốt nghiệp THPT"],
   DGNL: ["Đánh giá năng lực", "Đề thi thử Đánh giá năng lực"],
   HSG: ["Học sinh giỏi", "Đề thi học sinh giỏi"],
+  CASIO: ["Giải toán Casio", "Đề thi giải toán trên máy tính cầm tay (Casio)"],
   BAI: ["Theo bài", "Đề kiểm tra theo bài"], KHAC: ["Đề khác", "Đề kiểm tra"],
 };
-export const KIND_ORDER = ["GHK1", "CHK1", "GHK2", "CHK2", "TS6", "TS10", "TNTHPT", "DGNL", "HSG", "BAI", "KHAC"];
+export const KIND_ORDER = ["GHK1", "CHK1", "GHK2", "CHK2", "TS6", "TS10", "TNTHPT", "DGNL", "HSG", "CASIO", "BAI", "KHAC"];
 export const KIND_SLUG = {
   GHK1: "giua-ki-1", CHK1: "cuoi-ki-1", GHK2: "giua-ki-2", CHK2: "cuoi-ki-2",
   TS6: "tuyen-sinh-lop-6", TS10: "tuyen-sinh-lop-10", TNTHPT: "thi-thu-tn-thpt",
-  DGNL: "danh-gia-nang-luc", HSG: "hoc-sinh-gioi", BAI: "theo-bai",
+  DGNL: "danh-gia-nang-luc", HSG: "hoc-sinh-gioi", CASIO: "giai-toan-casio", BAI: "theo-bai",
 };
 export const SLUG_TO_KIND = Object.fromEntries(Object.entries(KIND_SLUG).map(([k, s]) => [s, k]));
 export const kindPath = (g, k) => (KIND_SLUG[k] ? `/de/lop-${g}/${KIND_SLUG[k]}` : `/de/lop-${g}?loai=${k}`);
@@ -202,7 +203,14 @@ export function papersInCollection(col, all) {
     const matched = all.filter((p) => {
       if (seen.has(p.id)) return false;
       if (col.filter_grade && p.g !== +col.filter_grade) return false;
-      if (col.filter_kind && p.kind !== col.filter_kind) return false;
+      if (col.filter_kind) {
+        if (col.filter_kind === "CASIO") {
+          const ptags = Array.isArray(p.tags) ? p.tags.map(fold) : [];
+          const hay = fold((p.title || "") + " " + (p.src || ""));
+          const isCasio = p.kind === "CASIO" || ptags.some((t) => t.includes("casio") || t.includes("mtct")) || /\b(casio|mtct)\b|may tinh cam tay/.test(hay);
+          if (!isCasio) return false;
+        } else if (p.kind !== col.filter_kind) return false;
+      }
       if (wantProv && fold(p.province || "") !== wantProv) return false;
       if (wantTag) {
         const ptags = Array.isArray(p.tags) ? p.tags.map(fold) : [];

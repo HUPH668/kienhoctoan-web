@@ -37,12 +37,12 @@ const hashN = (s, n) => { let h = 0; for (const c of String(s)) h = (h * 31 + c.
 export const KIND_FULL = {
   GHK1: "Giữa học kì 1", CHK1: "Cuối học kì 1", GHK2: "Giữa học kì 2", CHK2: "Cuối học kì 2",
   TS6: "Tuyển sinh vào lớp 6", TS10: "Tuyển sinh vào lớp 10", TNTHPT: "Thi thử tốt nghiệp THPT",
-  DGNL: "Thi thử Đánh giá năng lực", HSG: "Thi học sinh giỏi", BAI: "Theo bài học", KHAC: "Đề kiểm tra khác",
+  DGNL: "Thi thử Đánh giá năng lực", HSG: "Thi học sinh giỏi", CASIO: "Giải toán Casio (MTCT)", BAI: "Theo bài học", KHAC: "Đề kiểm tra khác",
 };
 export const KIND_SHORT = {
   GHK1: "Giữa kì 1", CHK1: "Cuối kì 1", GHK2: "Giữa kì 2", CHK2: "Cuối kì 2",
   TS6: "Tuyển sinh 6", TS10: "Tuyển sinh 10", TNTHPT: "Thi thử TN THPT",
-  DGNL: "Đánh giá năng lực", HSG: "Học sinh giỏi", BAI: "Theo bài", KHAC: "Đề kiểm tra",
+  DGNL: "Đánh giá năng lực", HSG: "Học sinh giỏi", CASIO: "Giải toán Casio", BAI: "Theo bài", KHAC: "Đề kiểm tra",
 };
 // tên ngắn để in lên bìa / thẻ: trường, hoặc tên bài (bỏ "Đề số …", "Toán 11 (Kết nối tri thức)")
 export function shortTitle(p) {

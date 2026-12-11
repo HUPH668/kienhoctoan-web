@@ -489,9 +489,9 @@
   const PAPER_KINDS = {
     GHK1: "Giữa kì 1", CHK1: "Cuối kì 1", GHK2: "Giữa kì 2", CHK2: "Cuối kì 2",
     TS6: "Tuyển sinh lớp 6", TS10: "Tuyển sinh lớp 10", TNTHPT: "Thi thử TN THPT",
-    DGNL: "Đánh giá năng lực", HSG: "Học sinh giỏi", BAI: "Theo bài", KHAC: "Đề khác",
+    DGNL: "Đánh giá năng lực", HSG: "Học sinh giỏi", CASIO: "Giải toán Casio (MTCT)", BAI: "Theo bài", KHAC: "Đề khác",
   };
-  const PAPER_ORDER = ["CHK1", "GHK1", "CHK2", "GHK2", "TS6", "TS10", "TNTHPT", "DGNL", "HSG", "BAI", "KHAC"];
+  const PAPER_ORDER = ["CHK1", "GHK1", "CHK2", "GHK2", "TS6", "TS10", "TNTHPT", "DGNL", "HSG", "CASIO", "BAI", "KHAC"];
   const SCOPE_MAP = { "": "Đề thường / cấp trường", PROVINCE: "Đề chung Sở GD&ĐT", STRUCT: "Cấu trúc / Tham khảo Sở GD" };
   let pmMode = "list", pmState = { g: "", kind: "", status: "all", q: "", tag: "", province: "", offset: 0 };
 
@@ -1023,6 +1023,7 @@
       { label: "+ Mẫu Đề Sở GD Hà Nội", title: "Đề chung Sở GD&ĐT Hà Nội", subtitle: "Tổng hợp đề thi học kì và khảo sát chất lượng môn Toán của Sở GD&ĐT Hà Nội, có đáp án & tải PDF miễn phí.", badge: "Sở GD Hà Nội", color: "teal", tag_match: "", filter_province: "Hà Nội", filter_grade: "", filter_kind: "" },
       { label: "+ Mẫu Tuyển sinh lớp 10", title: "Bộ đề Tuyển sinh vào lớp 10", subtitle: "Tổng hợp đề thi chính thức và đề thi thử vào lớp 10 môn Toán các tỉnh thành, có đáp án chi tiết.", badge: "Tuyển sinh 10", color: "gold", tag_match: "", filter_province: "", filter_grade: "9", filter_kind: "TS10" },
       { label: "+ Mẫu Đánh giá năng lực", title: "Thi thử Đánh giá năng lực (ĐGNL)", subtitle: "Bộ đề luyện tư duy Toán học theo cấu trúc ĐHQG TP.HCM, ĐHQG Hà Nội và ĐGTD Bách Khoa.", badge: "ĐGNL 2026", color: "rose", tag_match: "", filter_province: "", filter_grade: "12", filter_kind: "DGNL" },
+      { label: "+ Mẫu Đề thi Casio (MTCT)", title: "Bộ đề Giải toán trên máy tính cầm tay (Casio)", subtitle: "Tuyển tập đề thi HSG Giải toán Casio (MTCT) và 8 chuyên đề luyện tập trả lời ngắn có chấm điểm tự động & máy tính fx-580.", badge: "Casio MTCT", color: "teal", tag_match: "", filter_province: "", filter_grade: "", filter_kind: "CASIO" },
       { label: "+ Mẫu Thi thử TN THPT", title: "Bộ đề Thi thử Tốt nghiệp THPT", subtitle: "Tuyển tập đề thi thử tốt nghiệp THPT Toán 12 theo cấu trúc mới (Trắc nghiệm, Đúng/Sai, Trả lời ngắn).", badge: "TN THPT 2026", color: "indigo", tag_match: "", filter_province: "", filter_grade: "12", filter_kind: "TNTHPT" },
     ];
     const slugVi = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d")
