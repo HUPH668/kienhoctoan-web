@@ -7,3 +7,9 @@
   Cache-Control: public, max-age=0, must-revalidate
 /assets/*
   Cache-Control: public, max-age=0, must-revalidate
+# Bảo mật cho mọi file tĩnh (trang do Functions tạo thì đặt trong functions/_lib.js SEC_HEADERS; giữ hai chỗ giống nhau)
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: frame-ancestors 'self'
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()

@@ -2,7 +2,7 @@
 // Cổng truy cập 2 vai trò:
 //  - Học sinh: Nhập Họ tên + (Lớp) + khoá học sinh (GEOLAB_PASSCODE) -> vào trực tiếp phòng khám phá, tự động lưu mọi hoạt động về báo cáo Giáo viên.
 //  - Giáo viên: Nhập khoá giáo viên (GEOLAB_TEACHER_PASSCODE) -> vào trực tiếp trang Quản lí & Báo cáo Nghiên cứu (phục vụ viết bài báo / luận án).
-import { siteOrigin, oldHost, breadcrumbLd, BRAND, esc, env } from "./_lib.js";
+import { siteOrigin, oldHost, breadcrumbLd, BRAND, esc, env, SEC_HEADERS } from "./_lib.js";
 import { page } from "./_ui.js";
 import { getGeolabSession, verifyPasscode, buildSessionCookie, getDbKey, geolabConfigProblems } from "./_geolab-auth.js";
 
@@ -14,7 +14,7 @@ const IC_TEA = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M7 
 function privateHtml(s, status = 200, extraHeaders = {}) {
   return new Response(s, {
     status,
-    headers: Object.assign({
+    headers: Object.assign({}, SEC_HEADERS, {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "private, no-store, max-age=0",
     }, extraHeaders),

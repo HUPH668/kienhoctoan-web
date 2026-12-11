@@ -11,6 +11,12 @@
 # --- Địa chỉ chính (không bắt buộc: bỏ trống thì tự nhận địa chỉ đang mở, vd. http://localhost:8788) ---
 # SITE_ORIGIN=
 
+# --- Đăng ký học sinh online (/api/dang-ky): BẮT BUỘC cả 2, thiếu thì đăng ký online báo "đang bảo trì" ---
+# Khoá bí mật Turnstile. Chạy thử trên máy dùng khoá thử của Cloudflare: 1x0000000000000000000000000000000AA
+TURNSTILE_SECRET=
+# Khoá gửi sang Supabase (p_key), khớp server_keys.reg_db_key; chuỗi ngẫu nhiên >= 32 ký tự
+REG_DB_KEY=
+
 # --- AI-GeoLab: BẮT BUỘC đủ 5 biến, thiếu biến nào thì trang /ai-geolab từ chối đăng nhập ---
 # Mã học sinh nhập khi vào phòng thí nghiệm
 GEOLAB_PASSCODE=

@@ -1,5 +1,5 @@
 // "/" : trang chủ công khai (banner quảng cáo + tìm kiếm + các đề thi mới tải lên). Lấy index.html tĩnh rồi chèn phần công khai.
-import { oldHost, bust, allPapers, allBanners, allCollections, papersInCollection, newest, GRADES, esc, kindPath } from "./_lib.js";
+import { oldHost, bust, allPapers, allBanners, allCollections, papersInCollection, newest, GRADES, esc, kindPath, SEC_HEADERS } from "./_lib.js";
 import { siteHeader, siteFooter, bookCard, cover, secHead, KIND_SHORT, I } from "./_ui.js";
 
 const safeImg = (s) => /^(?:https?:\/\/|\/|data:image\/(?:png|jpeg|jpg|webp|gif);base64,)/i.test(String(s || "").trim());
@@ -19,7 +19,7 @@ export async function onRequestGet(context) {
   const main = home(papers, banners, cols);
   page = page.replace("<!--PORTAL_HEAD-->", siteHeader("home")).replace("<!--PORTAL_MAIN-->", main).replace("<!--PORTAL_FOOT-->", siteFooter({ noCta: true }));
   page = bust(page);
-  return new Response(page, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
+  return new Response(page, { status: 200, headers: { ...SEC_HEADERS, "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" } });
 }
 
 function bannerBlock(banners) {

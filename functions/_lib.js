@@ -217,8 +217,16 @@ export function papersInCollection(col, all) {
 export const byNewest = (a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")) || (a.id < b.id ? -1 : 1);
 export const newest = (list, n, skip) => list.filter((p) => !skip || p.id !== skip).slice().sort(byNewest).slice(0, n);
 
+// Header bảo mật cho mọi trang HTML do Functions tạo ra (file _headers không áp dụng cho Functions).
+// Giữ giống khối "/*" trong _headers.
+export const SEC_HEADERS = {
+  "Strict-Transport-Security": "max-age=31536000",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Content-Security-Policy": "frame-ancestors 'self'",
+  "Permissions-Policy": "camera=(self), microphone=(), geolocation=(), payment=()",
+};
 export function html(s, status = 200, maxAge = 600) {
-  return new Response(s, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": `public, max-age=${maxAge}` } });
+  return new Response(s, { status, headers: { ...SEC_HEADERS, "Content-Type": "text/html; charset=utf-8", "Cache-Control": `public, max-age=${maxAge}` } });
 }
 export const breadcrumbLd = (origin, items) => ({
   "@context": "https://schema.org", "@type": "BreadcrumbList",
