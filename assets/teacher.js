@@ -2398,7 +2398,8 @@
     box.append(h("section", { class: "panel sp-head" },
       h("div", { class: "sp-av", "aria-hidden": "true" }, ini),
       h("div", { class: "sp-id" }, h("h2", {}, s.name),
-        h("div", { class: "sp-meta" }, h("span", {}, "SBD ", h("b", { class: "mono" }, s.sbd || s.code)), s.class ? h("span", {}, "Lớp " + s.class) : null, h("span", {}, "PIN ", h("span", { class: "mono" }, s.pin)),
+        h("div", { class: "sp-meta" }, h("span", {}, "SBD ", h("b", { class: "mono" }, s.sbd || s.code)), s.class ? h("span", {}, "Lớp " + s.class) : null, h("span", {}, isAdm() ? "PIN " : null, isAdm() ? h("span", { class: "mono" }, pinCell(s)) : null,
+            h("button", { class: "linkbtn", style: isAdm() ? "margin-left:8px" : "", onclick: () => resetPin(s, () => render()) }, "Đổi PIN")),
           s.phone ? h("a", { href: "tel:" + s.phone }, s.phone) : null, s.old_code ? h("span", { class: "sub" }, "mã cũ " + s.old_code) : null),
         h("div", { class: "sp-meta" }, h("span", { class: "lvcell" }, KT.levelBadge(lv, "xs"), KT.titleOf(lv) + " · " + KT.num(s.xp || 0) + " KN"),
           rk.all_rank ? h("span", {}, "Hạng " + rk.all_rank + " trung tâm") : null, s.streak ? h("span", {}, s.streak + " ngày học liên tiếp") : null,
@@ -3031,12 +3032,19 @@
       h("div", {}, h("button", { class: "btn", onclick: async () => {
         const names = ta.value.split(/\r?\n/).map((x) => x.split("\t").filter((y) => y.trim() && !/^\d+$/.test(y.trim()))[0] || "").map((x) => x.trim()).filter(Boolean);
         if (!names.length) return;
-        try { await T("t_students_add", { p_class: curClass, p_names: names }); KT.toast("Đã thêm " + names.length + " học sinh", "ok"); ov = await T("t_overview"); render(); } catch (e) { fail(e); }
+        try {
+          const r = await T("t_students_add", { p_class: curClass, p_names: names });
+          KT.toast("Đã thêm " + names.length + " học sinh", "ok"); ov = await T("t_overview"); render();
+          if (r && Array.isArray(r.created) && r.created.length) pinOnce(r.created, "Đã thêm " + r.created.length + " học sinh vào lớp " + cname, cname);
+        } catch (e) { fail(e); }
       } }, "Thêm vào lớp"))));
     if (!sts.length) { box.append(h("div", { class: "empty" }, "Lớp chưa có học sinh.")); return; }
     box.append(h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 10px" },
-      h("button", { class: "btn sm", onclick: () => printCards(cname, sts) }, "In phiếu đăng nhập"),
-      h("button", { class: "btn ghost sm", onclick: () => download("DanhSach_" + cname + ".csv", [["Số báo danh (đăng nhập)", "Họ tên", "PIN"]].concat(sts.map((s) => ["'" + s.code, s.name, "'" + s.pin]))) }, "Xuất danh sách (Excel)")));
+      h("button", { class: "btn sm", onclick: () => printCards(cname, isAdm() ? sts : sts.map((s) => Object.assign({}, s, { pin: null }))) }, "In phiếu đăng nhập"),
+      h("button", { class: "btn ghost sm", onclick: () => download("DanhSach_" + cname + ".csv", isAdm()
+        ? [["Số báo danh (đăng nhập)", "Họ tên", "PIN"]].concat(sts.map((s) => ["'" + s.code, s.name, "'" + (s.pin || "")]))
+        : [["Số báo danh (đăng nhập)", "Họ tên"]].concat(sts.map((s) => ["'" + s.code, s.name]))) }, "Xuất danh sách (Excel)"),
+      isAdm() ? null : h("span", { class: "sub", style: "align-self:center" }, "PIN chỉ hiện một lần khi thêm học sinh hoặc khi bấm “Đổi PIN”.")));
     // chuyển lớp (một em hoặc nhiều em đã tích chọn)
     const picked = new Set();
     const others = ov.classes.filter((c) => c.id !== curClass);
@@ -3061,18 +3069,18 @@
     const syncBulk = () => { bulkBtn.disabled = !picked.size; bulkBtn.textContent = picked.size ? "Chuyển lớp " + picked.size + " em đã chọn" : "Chuyển lớp các em đã chọn"; };
     const allCb = h("input", { type: "checkbox", "aria-label": "Chọn tất cả", onchange: () => { tbody.querySelectorAll("input.pick").forEach((cb) => { cb.checked = allCb.checked; cb.dispatchEvent(new Event("change")); }); } });
     box.lastChild.append(bulkBtn);
-    const tb = h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, h("th", {}, allCb), ["SBD (đăng nhập)", "Họ tên", "Cấp", "PIN", "Trạng thái", ""].map((x) => h("th", {}, x)))));
+    const tb = h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, h("th", {}, allCb), ["SBD (đăng nhập)", "Họ tên", "Cấp"].concat(isAdm() ? ["PIN"] : [], ["Trạng thái", ""]).map((x) => h("th", {}, x)))));
     const tbody = h("tbody");
     const act = async (s, args, msg) => { try { await T("t_student_update", Object.assign({ p_id: s.id }, args)); if (msg) KT.toast(msg, "ok"); render(); } catch (e) { fail(e); } };
     sts.forEach((s) => tbody.append(h("tr", {}, h("td", {}, h("input", { type: "checkbox", class: "pick", "aria-label": "Chọn " + s.name, onchange: (e) => { (e.target.checked ? picked.add(s.id) : picked.delete(s.id)); syncBulk(); }, "data-id": s.id })),
       h("td", { class: "mono", title: s.old_code ? "Mã cũ: " + s.old_code : "" }, s.code), h("td", {}, h("button", { class: "linkbtn", onclick: () => openStudent(s.id) }, s.name)),
       h("td", {}, h("span", { class: "lvcell" }, KT.levelBadge(KT.lvOf(s.xp), "xs"), KT.titleOf(KT.lvOf(s.xp)) + " · " + KT.num(s.xp) + " KN", s.hide_rank ? h("span", { class: "pill", title: "Không hiện trên bảng vinh danh" }, "Ẩn") : null)),
-      h("td", { class: "mono" }, s.pin),
+      isAdm() ? h("td", { class: "mono" }, pinCell(s)) : null,
       h("td", {}, (s.locked != null ? s.locked : s.failed >= 10) ? h("span", { class: "pill bad", title: "Nhập sai PIN nhiều lần, đang tạm khoá" }, "Bị khoá") : !s.active ? h("span", { class: "pill" }, "Ngừng") : h("span", { class: "pill ok" }, "Hoạt động")),
       h("td", {}, h("div", { style: "display:flex;gap:6px;flex-wrap:wrap" },
         h("button", { class: "btn ghost sm", onclick: () => editStudentCourses(s, () => render()) }, "Khoá học" + (Array.isArray(s.courses) && s.courses.length ? " (" + s.courses.length + ")" : "")),
         (s.locked != null ? s.locked : s.failed >= 10) ? h("button", { class: "btn ghost sm", onclick: () => act(s, { p_unlock: true }, "Đã mở khoá") }, "Mở khoá") : null,
-        h("button", { class: "btn ghost sm", onclick: () => act(s, { p_reset_pin: true }, "Đã đổi PIN") }, "Đổi PIN"),
+        h("button", { class: "btn ghost sm", onclick: () => resetPin(Object.assign({ class: cname }, s), () => render()) }, "Đổi PIN"),
         h("button", { class: "btn ghost sm", title: "Hiện/ẩn tên em này trên bảng vinh danh", onclick: () => act(s, { p_hide_rank: !s.hide_rank }, s.hide_rank ? "Đã hiện lại trên bảng vinh danh" : "Đã ẩn khỏi bảng vinh danh") }, s.hide_rank ? "Hiện vinh danh" : "Ẩn vinh danh"),
         h("button", { class: "btn ghost sm", onclick: () => { const n = prompt("Sửa họ tên", s.name); if (n) act(s, { p_name: n }); } }, "Sửa tên"),
         h("button", { class: "btn ghost sm", onclick: () => moveDlg([s]) }, "Chuyển lớp"),
@@ -3080,12 +3088,60 @@
     tb.append(tbody);
     box.append(h("div", { class: "tbl-wrap" }, tb));
   }
+  // PIN: chỉ quản trị xem lại được; giáo viên khác chỉ thấy PIN một lần (khi thêm học sinh / đổi PIN)
+  const isAdm = () => !!(ov && ov.me && ov.me.role === "admin");
+  function pinOnce(list, title, cname) {
+    const rows = list.map((x) => h("tr", {}, h("td", { class: "mono" }, x.code), h("td", {}, x.name), h("td", { class: "mono", style: "font-size:18px;font-weight:700;letter-spacing:.08em" }, x.pin)));
+    const text = list.map((x) => x.name + " – SBD " + x.code + " – PIN " + x.pin).join("\n");
+    let close;
+    close = KT.modal([h("h3", {}, title),
+      h("div", { class: "note bad" }, isAdm() ? "Thầy ghi lại hoặc in phiếu cho học sinh. Tài khoản quản trị xem lại được PIN bằng nút con mắt." : "PIN chỉ hiện MỘT lần. Thầy cô ghi lại, in phiếu hoặc tải danh sách ngay; đóng hộp này là không xem lại được."),
+      h("div", { class: "tbl-wrap" }, h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, ["SBD (đăng nhập)", "Họ tên", "PIN"].map((x) => h("th", {}, x)))), h("tbody", {}, rows))),
+      h("div", { class: "acts" },
+        h("button", { class: "btn ghost", onclick: () => { navigator.clipboard.writeText(text).then(() => KT.toast("Đã sao chép", "ok"), () => KT.toast("Không sao chép được, thầy cô ghi tay nhé.", "bad")); } }, "Sao chép"),
+        h("button", { class: "btn ghost", onclick: () => printCards(cname || "", list) }, "In phiếu"),
+        h("button", { class: "btn ghost", onclick: () => download("PIN_" + (cname || "hoc-sinh") + ".csv", [["Số báo danh (đăng nhập)", "Họ tên", "PIN"]].concat(list.map((x) => ["'" + x.code, x.name, "'" + x.pin]))) }, "Tải danh sách (Excel)"),
+        h("button", { class: "btn", onclick: () => close() }, "Đã ghi lại, đóng"))], { sticky: !isAdm() });
+  }
+  function resetPin(s, done) {
+    KT.confirm("Đổi PIN?", "Đổi PIN của <b>" + esc(s.name) + "</b> (SBD " + esc(s.code) + ")? Em sẽ bị đăng xuất và phải đăng nhập lại bằng PIN mới.", "Đổi PIN", async () => {
+      try {
+        const r = await T("t_student_update", { p_id: s.id, p_reset_pin: true });
+        if (done) done();
+        if (r && r.pin) pinOnce([{ code: s.code, name: s.name, pin: r.pin }], "PIN mới của " + s.name, s.class || "");
+        else KT.toast("Đã đổi PIN", "ok");
+      } catch (e) { fail(e); }
+    });
+  }
+  // ô PIN: "••••••"; quản trị có nút con mắt để hiện/ẩn PIN ngay tại chỗ (lấy từ máy chủ lần đầu bấm)
+  const EYE = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+  const EYE_OFF = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.1 6.1A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 4.9-1.3M9.9 9.9a3 3 0 0 0 4.2 4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  function pinCell(s) {
+    const txt = h("span", {}, "••••••");
+    if (!isAdm()) return txt;
+    let pin = null, shown = false;
+    const btn = h("button", { class: "linkbtn", type: "button", style: "margin-left:6px;vertical-align:middle", title: "Hiện PIN", "aria-label": "Hiện PIN của " + s.name, html: EYE });
+    btn.onclick = async () => {
+      if (!shown && pin == null) {
+        try {
+          const r = await T("t_student_pin", { p_id: s.id });
+          if (!r || r.error) return KT.toast((r && r.error) || "Không xem được PIN.", "bad");
+          pin = r.pin;
+        } catch (e) { return fail(e); }
+      }
+      shown = !shown;
+      txt.textContent = shown ? pin : "••••••";
+      btn.innerHTML = shown ? EYE_OFF : EYE;
+      btn.title = shown ? "Ẩn PIN" : "Hiện PIN"; btn.setAttribute("aria-label", (shown ? "Ẩn PIN của " : "Hiện PIN của ") + s.name);
+    };
+    return h("span", { style: "white-space:nowrap" }, txt, btn);
+  }
   function printCards(cname, sts) {
     const url = location.href.replace(/giaovien\.html.*$/, "");
     const wnd = window.open("", "_blank");
     if (!wnd) return KT.toast("Trình duyệt chặn cửa sổ in. Cho phép pop-up rồi thử lại.", "bad");
     wnd.document.write('<!doctype html><meta charset="utf-8"><title>Phiếu đăng nhập ' + esc(cname) + '</title><style>body{font-family:Segoe UI,Arial,sans-serif;margin:16px;color:#000}h2{margin:0 0 10px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.c{border:1px dashed #888;border-radius:8px;padding:10px;font-size:13px;break-inside:avoid}.c b{font-size:15px}.k{font-family:Consolas,monospace;font-size:16px}</style>' +
-      "<h2>" + esc(KT.BRAND.name) + " – Phiếu đăng nhập lớp " + esc(cname) + "</h2><p style=\"margin:-4px 0 12px\">" + esc(KT.BRAND.teacher) + (KT.BRAND.phone ? " – ĐT " + esc(KT.phoneFmt(KT.BRAND.phone)) : "") + "</p><div class=g>" + sts.map((s) => '<div class=c><b>' + esc(s.name) + '</b><br>Trang web: ' + esc(url) + '<br>Số báo danh (đăng nhập): <span class=k>' + esc(s.code) + '</span><br>PIN: <span class=k>' + esc(s.pin) + "</span>" + "</div>").join("") + "</div><script>print()<\/script>");
+      "<h2>" + esc(KT.BRAND.name) + " – Phiếu đăng nhập lớp " + esc(cname) + "</h2><p style=\"margin:-4px 0 12px\">" + esc(KT.BRAND.teacher) + (KT.BRAND.phone ? " – ĐT " + esc(KT.phoneFmt(KT.BRAND.phone)) : "") + "</p><div class=g>" + sts.map((s) => '<div class=c><b>' + esc(s.name) + '</b><br>Trang web: ' + esc(url) + '<br>Số báo danh (đăng nhập): <span class=k>' + esc(s.code) + '</span><br>PIN: ' + (s.pin ? '<span class=k>' + esc(s.pin) + '</span>' : '<i>thầy cô gửi riêng</i>') + "</div>").join("") + "</div><script>print()<\/script>");
     wnd.document.close();
   }
 

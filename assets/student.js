@@ -27,7 +27,10 @@
   }
   function logout(expired) {
     if (sess) api.rpc("student_logout", { p_token: sess.token }).catch(() => { });
-    sess = null; gateOk = false; store.del("kt_stu"); KT.setCenter(null); stopTimers(); if (window.KHCalc) window.KHCalc.close(); if (expired) renderLogin("Phiên đăng nhập đã hết, em đăng nhập lại nhé."); else showPortal();
+    // phiên hết hạn: báo bằng toast, đóng popup video bắt buộc (nếu đang mở) rồi về màn hình đăng nhập (không kèm dòng lỗi)
+    if (expired) KT.toast("Phiên đăng nhập đã hết, em đăng nhập lại nhé.", "bad");
+    if (gateClose) gateClose();
+    sess = null; gateOk = false; store.del("kt_stu"); KT.setCenter(null); stopTimers(); if (window.KHCalc) window.KHCalc.close(); if (expired) renderLogin(); else showPortal();
   }
   let beatId = null, examEnd = 0;
   let mustTimer = null;
@@ -1299,7 +1302,7 @@
 
   /* ----- Học tập ----- */
   // video bắt buộc của thầy cô: phải bấm xem và xem đủ thời gian mới dùng được trang
-  let gateOk = false, gateEl = null;
+  let gateOk = false, gateEl = null, gateClose = null;
   function showGate(g) {
     if (gateEl) gateEl.remove();
     let left = g.left, timer = null, opened = !!g.opened;
@@ -1343,7 +1346,8 @@
         status, doneBtn,
         h("button", { class: "gate-out", type: "button", onclick: () => { close(); logout(); } }, "Đăng xuất")));
     document.body.append(gateEl); document.body.classList.add("gate-on");
-    const close = () => { clearInterval(timer); if (gateEl) gateEl.remove(); gateEl = null; document.body.classList.remove("gate-on"); };
+    const close = () => { clearInterval(timer); if (gateEl) gateEl.remove(); gateEl = null; gateClose = null; document.body.classList.remove("gate-on"); };
+    gateClose = close;
     // chặn bấm phím Tab ra khỏi hộp
     gateEl.addEventListener("keydown", (e) => { if (e.key !== "Tab") return; const f = [...gateEl.querySelectorAll("a,button:not([disabled]),iframe")]; if (!f.length) return;
       if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } });
