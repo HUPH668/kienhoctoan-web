@@ -86,6 +86,8 @@
     "ĐGNL ĐHQG TP.HCM",
     "ĐGNL ĐHQG Hà Nội",
     "ĐGTD Bách Khoa",
+    "Giải toán Casio",
+    "Casio",
     "Đề minh hoạ 2026"
   ];
 
@@ -150,6 +152,37 @@
     }).join("\n");
   }
 
+  var CASIO_KEYS = {
+    casioon: "ON", casioac: "AC", casiomode: "MODE", casiodel: "DEL", casiophay: ",",
+    casioshift: "SHIFT", casioalpha: "ALPHA",
+    casiolen: "▲", casioxuong: "▼", casiotrai: "◀", casiotraib: "◀", casiophai: "▶",
+    casiobay: "7", casiogiaithua: "x!", casiosokhoahoc: "×10ˣ", casiotuanhoan: "■",
+    casiophanso: "a/b", casiohonso: "d/c", casiophansohonso: "a b/c", casiosd: "S⇔D",
+    casionghichdao: "x⁻¹", casiophantram: "%", casiophantramb: "%",
+    casiotru: "−", casiotrub: "−", casionhan: "×", casiochia: "÷",
+    casiochiar: "÷R", casiochiarb: "÷R",
+    casiobinh: "x²", casiolap: "x³", casiomuoimu: "10ˣ", casiomuoimub: "10ˣ",
+    casiomu: "x■", casioemu: "eˣ", casiocanhai: "√", casiocanba: "∛", casiocan: "ˣ√",
+    casiolog: "log", casioln: "ln", casiologa: "log■",
+    casiohamtong: "Σ", casiohamtich: "Π", casiodaoham: "d/dx", casiotichphan: "∫",
+    casioi: "i", casiogoc: "∠", casiosin: "sin", casiocos: "cos", casiotan: "tan",
+    casiocosb: "cos⁻¹", casiosinb: "sin⁻¹", casiotanb: "tan⁻¹",
+    casiodophutgiay: "° ′ ″", casiodrg: "DRG",
+    casiox: "X", casioy: "Y", casioans: "Ans", casiorcl: "RCL",
+    casioabs: "Abs", casiocalc: "CALC", casioconv: "CONV", casioeff: "EFF",
+    casioeng: "ENG", casioexe: "EXE", casiohyp: "hyp", casiopi: "π", casiorep: "Rép"
+  };
+
+  function replaceCasioMacros(s, inMath) {
+    s = s.replace(/\\(casio[a-z]+)\b/g, function (m, k) {
+      var lbl = CASIO_KEYS[k];
+      if (!lbl) return m;
+      return inMath ? "\\mathrm{[" + lbl + "]}" : '<kbd class="ckey">' + lbl + "</kbd>";
+    });
+    s = s.replace(/\\casio\{([^{}]*)\}/g, inMath ? "\\mathrm{[$1]}" : '<kbd class="ckey">$1</kbd>');
+    return s;
+  }
+
   /* Chuyển đổi cơ bản văn bản LaTeX sang HTML + KaTeX tương thích kho đề */
   function texToHtml(raw) {
     var s = String(raw || "").trim();
@@ -177,8 +210,10 @@
 
     // Gỡ một số môi trường căn lề phổ biến
     s = s.replace(/\\begin\{center\}/g, '<div style="text-align:center">').replace(/\\end\{center\}/g, "</div>");
+    s = s.replace(/\\begin\{note\}/g, '<div class="note-box">').replace(/\\end\{note\}/g, "</div>");
+    s = s.replace(/\\begin\{listEX\}(?:\[[^\]]*\])?/g, '<ol type="a">').replace(/\\end\{listEX\}/g, "</ol>");
     s = s.replace(/\\begin\{(?:itemize|enumerate)\}(?:\[[^\]]*\])?/g, "<ul>").replace(/\\end\{(?:itemize|enumerate)\}/g, "</ul>");
-    s = s.replace(/\\item\b/g, "<li>");
+    s = s.replace(/\\item(?:\[[^\]]*\])?\b/g, "<li>");
 
     // Định dạng chữ thường gặp ngoài toán học
     var fmtCmd = function (cmd, tag) {
@@ -187,7 +222,8 @@
       while ((m = re.exec(s)) !== null) {
         var b = readBrace(s, m.index + cmd.length + 1);
         if (!b) break;
-        s = s.slice(0, m.index) + "<" + tag + ">" + b.val + "</" + tag + ">" + s.slice(b.end);
+        var inner = cmd === "texttt" ? b.val.replace(/\\\^\{\}/g, "^") : b.val;
+        s = s.slice(0, m.index) + "<" + tag + ">" + inner + "</" + tag + ">" + s.slice(b.end);
         re.lastIndex = m.index + tag.length + 2;
       }
     };
@@ -195,16 +231,21 @@
     fmtCmd("textit", "i");
     fmtCmd("emph", "i");
     fmtCmd("underline", "u");
+    fmtCmd("texttt", "code");
 
     // Xoá lệnh khoảng cách thừa của LaTeX
     s = s.replace(/\\(?:noindent|vspace\*?\{[^}]*\}|hspace\*?\{[^}]*\}|hfill|newline)\b/g, " ");
     // Đổi \\ (xuống dòng ngoài khối \begin{...}...\end{...}) thành <br>
-    var parts = s.split(/(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\$[^$\n]+\$|\\\([\s\S]*?\\\))/g);
-    for (var i = 0; i < parts.length; i += 2) {
-      parts[i] = parts[i]
-        .replace(/\\\\(?:\[[^\]]*\])?/g, "<br>")
-        .replace(/\n{2,}/g, "<br>")
-        .replace(/[ \t]+/g, " ");
+    var parts = s.split(/(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\$[^$]+\$|\\\([\s\S]*?\\\))/g);
+    for (var i = 0; i < parts.length; i++) {
+      if (i % 2 === 0) {
+        parts[i] = replaceCasioMacros(parts[i], false)
+          .replace(/\\\\(?:\[[^\]]*\])?/g, "<br>")
+          .replace(/\n{2,}/g, "<br>")
+          .replace(/[ \t]+/g, " ");
+      } else {
+        parts[i] = replaceCasioMacros(parts[i], true);
+      }
     }
     return parts.join("").trim();
   }
@@ -223,7 +264,7 @@
         var s = parts[pi].trim().replace(/^\[+|\]+$/g, "").trim().toUpperCase().replace(/\s*-\s*/g, "-");
         if (!s) continue;
         var v4M = s.match(/^0?([1-9]|1[0-2])B0?(\d{1,2})(?:-(NB|TH|VD|VDC|CB|NC|[1-4]))?$/);
-        var tsM = s.match(/^(TS6|TS10|DGNL)-([A-Z0-9-]+?)-(NB|TH|VD|VDC|CB|NC|[1-4])$/);
+        var tsM = s.match(/^(TS6|TS10|DGNL|CASIO)-([A-Z0-9-]+?)-(NB|TH|VD|VDC|CB|NC|[1-4])$/);
         var chM = s.match(/^(0[DBSHT][1-9][1-9A-Z])-([1-3])$/);
         if (v4M) {
           var gn = parseInt(v4M[1], 10), ln = parseInt(v4M[2], 10);
@@ -235,7 +276,7 @@
         } else if (tsM) {
           var lvc2 = lvMap[tsM[3]] || "TH";
           s = tsM[1] + "-" + tsM[2] + "-" + lvc2;
-          if (gFromTag == null) gFromTag = tsM[1] === "TS6" ? 5 : (tsM[1] === "TS10" ? 9 : 12);
+          if (gFromTag == null) gFromTag = tsM[1] === "TS6" ? 5 : ((tsM[1] === "TS10" || tsM[1] === "CASIO") ? 9 : 12);
           if (!tagsArr.length) lv = lvc2;
         } else if (chM) {
           s = chM[1] + "-" + chM[2];
@@ -261,7 +302,7 @@
       if (tagsArr.length) tag = tagsArr[0];
     }
 
-    var clean = stripComments(body).replace(/%\[[0-9A-Za-z-]+\]/g, "").trim();
+    var clean = stripComments(body).replace(/%\[[^\]]*\](?:\[[^\]]*\])?/g, "").trim();
 
     // Tách \loigiai{...}
     var sol = "";
@@ -349,7 +390,7 @@
     else if (/tuyen sinh.*10|vao.*10|\bts10\b|thi vao lop 10/.test(hay)) kind = "TS10";
     else if (/tuyen sinh.*6|vao.*6|\bts0?6\b|thi vao lop 6|tran dai nghia|\btdn\b/.test(hay)) kind = "TS6";
     else if (/tot nghiep|tnthpt|tn thpt|thi thu thpt/.test(hay)) kind = "TNTHPT";
-    else if (/hoc sinh gioi|\bhsg\b/.test(hay)) kind = "HSG";
+    else if (/hoc sinh gioi|\bhsg\b|casio|\bmtct\b|may tinh cam tay|may tinh bo tui/.test(hay)) kind = "HSG";
     else if (/giua.*ki.*1|ghk\s*1|gk\s*1/.test(hay)) kind = "GHK1";
     else if (/cuoi.*ki.*1|chk\s*1|ck\s*1|hk\s*1/.test(hay)) kind = "CHK1";
     else if (/giua.*ki.*2|ghk\s*2|gk\s*2/.test(hay)) kind = "GHK2";
@@ -389,6 +430,7 @@
     if (/tran dai nghia|\btdn\b/.test(hay)) addT("Trần Đại Nghĩa");
     if (/amsterdam|\bams\b/.test(hay)) addT("Hà Nội - Amsterdam");
     if (/\bclc\b|chat luong cao/.test(hay)) addT("Chất lượng cao");
+    if (/casio|\bmtct\b|may tinh cam tay|may tinh bo tui/.test(hay)) { addT("Casio"); addT("MTCT"); addT("Giải toán Casio"); }
     if (/chuyen toan|truong chuyen/.test(hay)) addT("Chuyên Toán");
     if (/minh hoa.*202[56]/.test(hay)) addT("Đề minh hoạ 2026");
 

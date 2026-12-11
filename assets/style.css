@@ -3233,3 +3233,7 @@ body.bd-teach .top{visibility:hidden}
   .crs-ch{flex-wrap:wrap}
   .crs-cha{width:100%;justify-content:flex-end}
 }
+
+/* Phím máy tính Casio & hộp lưu ý trong lời giải MTCT */
+kbd.ckey{display:inline-block;padding:1px 6px;margin:0 2px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82em;font-weight:700;line-height:1.4;color:#1e1b4b;background:#f1f5f9;border:1px solid #cbd5e1;border-bottom-width:2px;border-radius:5px;vertical-align:baseline}
+.note-box{margin:8px 0;padding:10px 12px;border-left:3px solid var(--brand);background:var(--surface-2);border-radius:0 8px 8px 0;font-size:.94em}

@@ -2356,6 +2356,7 @@
     setSave("Đã lưu ✓", "ok");
     const guardEl = h("span", { class: "guard", title: "Mỗi lần em chuyển sang tab hoặc ứng dụng khác đều được ghi lại và thầy sẽ thấy." });
     const head = h("div", { class: "exam-head" }, h("div", { class: "wrap" }, h("h2", {}, cur.title), guardEl, saveEl, progEl, timerEl,
+      window.KHCalc ? h("button", { type: "button", class: "btn ghost sm", title: "Mở máy tính Casio fx-580VN X ngay khi làm bài", onclick: () => window.KHCalc.open() }, "🧮 Máy tính") : null,
       h("button", { class: "btn acc sm", onclick: askSubmit }, "Nộp bài")));
     // hiển thị từng câu một: trả lời xong mới sang câu tiếp theo (không xem được cả đề cùng lúc)
     const n = cur.items.length;

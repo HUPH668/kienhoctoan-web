@@ -439,7 +439,7 @@
       });
       box.append(wrapEl);
     } else {
-      const inp = h("input", { type: "text", inputmode: "decimal", value: it.ans ?? "", placeholder: "Nhập đáp số", disabled: mode !== "exam", "aria-label": "Đáp số câu " + (num + 1),
+      const inp = h("input", { type: "text", inputmode: "text", value: it.ans ?? "", placeholder: "Nhập đáp số (VD: 1,8204 hoặc 17/19)", disabled: mode !== "exam", "aria-label": "Đáp số câu " + (num + 1),
         oninput: (e) => { it.ans = e.target.value; onChange && onChange(it); } });
       // bàn phím số của điện thoại (nhất là iPhone) không có dấu trừ: nút ± đổi dấu
       const neg = mode === "exam" ? h("button", { type: "button", class: "neg", "aria-label": "Đổi dấu âm/dương câu " + (num + 1),
@@ -450,8 +450,14 @@
           it.ans = inp.value; onChange && onChange(it);
           if (document.activeElement === inp) { const n = inp.value.length; inp.setSelectionRange(n, n); }
         } }, "±") : null;
-      box.append(h("div", { class: "sa" }, h("div", { class: "sa-in" }, neg, inp), mode === "exam" ? h("span", { class: "hint" }, "Số âm: bấm ± (hoặc gõ dấu −). Số thập phân dùng dấu phẩy hoặc chấm, ví dụ −1,5") : null));
-      if (mode === "review" && hasKey) box.append(h("div", { class: "keyline", html: "Đáp án: <b>" + KT.esc(String(it.key).replace(/\\[dt]?frac\{([^}]*)\}\{([^}]*)\}/g, "$1/$2").replace(/\$/g, "")) + "</b>" }));
+      box.append(h("div", { class: "sa" }, h("div", { class: "sa-in" }, neg, inp), mode === "exam" ? h("span", { class: "hint" }, "Số âm: bấm ±. Thập phân dùng dấu phẩy hoặc chấm (1,8204), phân số dùng / (17/19), nhiều giá trị ngăn bởi dấu ;") : null));
+      if (mode === "review" && hasKey) {
+        const rawKey = String(it.key).replace(/\\[dt]?frac\{([^}]*)\}\{([^}]*)\}/g, "$1/$2").replace(/\$/g, "");
+        const alts = rawKey.split("||").map((x) => x.trim()).filter(Boolean);
+        const dispKey = alts.length > 1 && alts[0].includes(";") ? alts[0] : alts.slice(0, 2).join(" (hoặc ");
+        const dispFinal = alts.length > 1 && !alts[0].includes(";") ? dispKey + ")" : dispKey;
+        box.append(h("div", { class: "keyline", html: "Đáp án: <b>" + KT.esc(dispFinal) + "</b>" }));
+      }
     }
     if (mode === "exam" && opt.conf !== false) {
       const mk = (v, lab) => h("button", { type: "button", class: "cf" + (it.conf === v ? " on" : ""), "aria-pressed": String(it.conf === v), onclick: (e) => {
