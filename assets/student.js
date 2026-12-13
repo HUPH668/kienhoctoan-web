@@ -352,6 +352,22 @@
     });
     return tsLoading;
   }
+  // Ô xác minh Cloudflare Turnstile dùng chung cho 2 form đăng ký (máy chủ /api/dang-ky kiểm lại mã này)
+  function turnstileWidget() {
+    const box = h("div", { class: "ts-box", style: "margin:12px 0 4px;min-height:65px" });
+    let tok = "", id = null;
+    const key = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? "1x00000000000000000000AA" : ((window.KT_CONFIG || {}).TURNSTILE_SITEKEY || "");
+    loadTurnstile().then(() => {
+      id = window.turnstile.render(box, { sitekey: key, language: "vi", callback: (t) => { tok = t; }, "expired-callback": () => { tok = ""; }, "error-callback": () => { tok = ""; } });
+    }).catch(() => { box.textContent = "Không tải được ô xác minh. Em kiểm tra mạng rồi tải lại trang nhé."; });
+    return { box, token: () => tok, reset: () => { tok = ""; try { if (id != null) window.turnstile.reset(id); } catch (_) { } } };
+  }
+  async function postRegister(body) {
+    const rr = await fetch("/api/dang-ky", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const r = await rr.json().catch(() => ({}));
+    if (!rr.ok || !r || r.error || !r.code) throw new Error((r && r.error) || "Chưa đăng ký được. Em thử lại sau ít phút nhé.");
+    return r;
+  }
 
   /* ---------------- đăng ký tự học online (chọn 1 hoặc nhiều khoá học) ---------------- */
   async function registerOnline(info, shell, back, modeBox) {
@@ -364,14 +380,7 @@
     const pin2 = h("input", { id: "oPin2", type: "password", inputmode: "numeric", autocomplete: "new-password", placeholder: "Nhập lại 6 chữ số", required: true, maxlength: 6 });
     const phone = h("input", { id: "oPhone", type: "tel", inputmode: "tel", autocomplete: "tel", placeholder: "Không bắt buộc" });
     const err = h("div", { class: "note bad hidden" });
-    // Cloudflare Turnstile: chặn bot đăng ký hàng loạt (máy chủ /api/dang-ky kiểm lại mã này)
-    const tsBox = h("div", { class: "ts-box", style: "margin:12px 0 4px;min-height:65px" });
-    let tsToken = "", tsId = null;
-    const tsKey = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? "1x00000000000000000000AA" : ((window.KT_CONFIG || {}).TURNSTILE_SITEKEY || "");
-    loadTurnstile().then(() => {
-      tsId = window.turnstile.render(tsBox, { sitekey: tsKey, language: "vi", callback: (t) => { tsToken = t; }, "expired-callback": () => { tsToken = ""; }, "error-callback": () => { tsToken = ""; } });
-    }).catch(() => { tsBox.textContent = "Không tải được ô xác minh. Em kiểm tra mạng rồi tải lại trang nhé."; });
-    const tsReset = () => { tsToken = ""; try { if (tsId != null) window.turnstile.reset(tsId); } catch (_) { } };
+    const ts = turnstileWidget();
     const btn = h("button", { class: "btn", type: "submit" }, "Tạo tài khoản và vào học");
     const form = h("form", { class: "login panel reg-courses-form", onsubmit: async (e) => {
       e.preventDefault(); err.classList.add("hidden");
@@ -383,15 +392,13 @@
       const firstG = catalog.find((c) => picked.includes(c.id) && c.category === "grade" && c.grade)
         || catalog.find((c) => picked.includes(c.id) && c.grade);
       const inferredG = (firstG && firstG.grade) || 9;
-      if (!tsToken) return bad("Em đợi ô xác minh hiện dấu tích ✓ rồi bấm lại nhé.");
+      if (!ts.token()) return bad("Em đợi ô xác minh hiện dấu tích ✓ rồi bấm lại nhé.");
       btn.disabled = true;
       try {
-        const rr = await fetch("/api/dang-ky", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        const r = await postRegister({
           p_name: name.value, p_grade: inferredG, p_pin: pin.value,
-          p_phone: phone.value || null, p_center: +info.center || null, p_courses: picked, turnstile: tsToken,
-        }) });
-        const r = await rr.json().catch(() => ({}));
-        if (!rr.ok || !r || r.error || !r.code) throw new Error((r && r.error) || "Chưa đăng ký được. Em thử lại sau ít phút nhé.");
+          p_phone: phone.value || null, p_center: +info.center || null, p_courses: picked, turnstile: ts.token(),
+        });
         store.set("kt_reg_code", r.code);
         grade = +r.grade || inferredG; store.set("kt_grade", grade);
         curCourse = picked[0]; store.set("kt_course", curCourse);
@@ -403,7 +410,7 @@
           h("p", { class: "mono", style: "font-size:30px;font-weight:800;letter-spacing:.12em;text-align:center;margin:10px 0" }, r.code),
           h("p", {}, "Em đã đăng ký ", h("b", {}, picked.length + " khoá học"), ". Ghi lại số báo danh và mã PIN để đăng nhập lần sau nhé!" + (r.credits ? " Em được tặng " + r.credits + " điểm làm bài." : "")),
           h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => { cl(); runPending(); } }, "Em đã ghi lại, vào học ngay"))]);
-      } catch (ex) { bad(ex.message); tsReset(); btn.disabled = false; }
+      } catch (ex) { bad(ex.message); ts.reset(); btn.disabled = false; }
     } },
       h("h1", {}, "Đăng ký tài khoản học sinh"), pendingNote(), modeBox,
       h("p", { class: "sub" }, "Chọn 1 hoặc nhiều khoá học em quan tâm — hệ thống sẽ tập trung đề xuất đúng bài giảng, bài tập và đề thi của khoá đó." + (info.online_credits ? " Tặng " + info.online_credits + " điểm làm bài." : "")),
@@ -415,7 +422,7 @@
         h("div", {}, h("label", { for: "oPin2" }, "Nhập lại mã PIN"), pin2)),
       h("label", { style: "margin-top:12px" }, "Chọn khoá học muốn theo học (có thể chọn nhiều)"),
       picker ? picker.el : null,
-      tsBox, err, btn, back);
+      ts.box, err, btn, back);
     shell(form, true);
     name.focus({ preventScroll: true });
   }
@@ -459,6 +466,7 @@
     const pin2 = h("input", { id: "rPin2", type: "password", inputmode: "numeric", autocomplete: "new-password", placeholder: "Nhập lại 6 chữ số", required: true, maxlength: 6 });
     const phone = h("input", { id: "rPhone", type: "tel", inputmode: "tel", autocomplete: "tel", placeholder: "Không bắt buộc" });
     const note = h("input", { id: "rNote", placeholder: "VD: học ca tối thứ 3 – 5 (không bắt buộc)", maxlength: 200 });
+    const ts = turnstileWidget();
     const err = h("div", { class: "note bad hidden" });
     const btn = h("button", { class: "btn", type: "submit" }, "Gửi đăng ký");
     const form = h("form", { class: "login panel", onsubmit: async (e) => {
@@ -467,10 +475,11 @@
       if (!cls.value) return bad("Em chọn lớp nhé.");
       if (!/^[0-9]{6}$/.test(pin.value)) return bad("Mã PIN phải gồm đúng 6 chữ số.");
       if (pin.value !== pin2.value) return bad("Hai lần nhập mã PIN chưa giống nhau.");
+      if (!ts.token()) return bad("Em đợi ô xác minh hiện dấu tích ✓ rồi bấm lại nhé.");
       btn.disabled = true;
       try {
         const picked = extraPicker ? extraPicker.getSelected() : [];
-        const r = await api.rpc("student_register", { p_center: +info.center || null, p_name: name.value, p_class: cls.value === "none" ? null : +cls.value, p_pin: pin.value, p_phone: phone.value || null, p_note: note.value || null, p_courses: picked.length ? picked : null });
+        const r = await postRegister({ mode: "center", p_center: +info.center || null, p_name: name.value, p_class: cls.value === "none" ? null : +cls.value, p_pin: pin.value, p_phone: phone.value || null, p_note: note.value || null, p_courses: picked.length ? picked : null, turnstile: ts.token() });
         store.set("kt_reg_code", r.code);
         shell(h("div", { class: "login panel regdone" },
           h("h1", {}, "Đã gửi đăng ký!"),
@@ -479,7 +488,7 @@
           h("p", {}, "Em ghi lại mã này. Khi ", B.teacher || "thầy", " duyệt xong, em đăng nhập bằng mã này và mã PIN em vừa đặt."),
           B.phone ? h("p", { class: "sub" }, "Muốn được duyệt nhanh, em nhắn ", B.teacher || "thầy", " qua số ", h("a", { href: "tel:" + B.phone }, KT.phoneFmt(B.phone)), ".") : null,
           h("button", { class: "btn", type: "button", onclick: () => renderLogin() }, "Về trang đăng nhập")));
-      } catch (ex) { bad(ex.message); btn.disabled = false; }
+      } catch (ex) { bad(ex.message); ts.reset(); btn.disabled = false; }
     } },
       h("h1", {}, "Đăng ký tài khoản"), pendingNote(), modeBox,
       h("p", { class: "sub" }, "Dành cho học sinh đang học ở trung tâm. Tài khoản dùng được sau khi thầy duyệt."),
@@ -490,7 +499,7 @@
       h("label", { for: "rPhone" }, "Số điện thoại của em hoặc phụ huynh"), phone,
       h("label", { for: "rNote" }, "Lời nhắn cho thầy"), note,
       extraPicker ? h("details", { class: "cpk-det" }, h("summary", {}, "Chọn thêm khoá luyện thi online (tuỳ chọn)"), extraPicker.el) : null,
-      err, btn, back);
+      ts.box, err, btn, back);
     shell(form, true);
     name.focus();
   }

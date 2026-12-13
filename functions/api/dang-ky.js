@@ -1,6 +1,10 @@
-// POST /api/dang-ky : đăng ký tài khoản học sinh online, có kiểm Cloudflare Turnstile để chặn bot.
-// Trình duyệt gửi { p_name, p_grade, p_pin, p_phone, p_center, p_courses, turnstile }.
-// Máy chủ kiểm Turnstile (TURNSTILE_SECRET) rồi mới gọi RPC student_register_online kèm khoá máy chủ REG_DB_KEY.
+// POST /api/dang-ky : đăng ký tài khoản học sinh, có kiểm Cloudflare Turnstile để chặn bot.
+// Hai kiểu đăng ký, đều đi qua đây (trình duyệt không gọi thẳng RPC đăng ký):
+//  - tự học online (mặc định): { p_name, p_grade, p_pin, p_phone, p_center, p_courses, turnstile }
+//      -> RPC student_register_online (dùng được ngay)
+//  - học ở trung tâm: { mode: "center", p_name, p_class, p_pin, p_phone, p_note, p_center, p_courses, turnstile }
+//      -> RPC student_register (chờ thầy cô duyệt)
+// Máy chủ kiểm Turnstile (TURNSTILE_SECRET) rồi mới gọi RPC kèm khoá máy chủ REG_DB_KEY.
 import { env } from "../_lib.js";
 
 const JSON_HDR = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
@@ -41,26 +45,46 @@ export async function onRequestPost(context) {
     return res({ error: "Chưa xác minh được em là người thật. Em tải lại trang rồi thử lại nhé." }, 403);
   }
 
+  const center = b.mode === "center";
+  const posInt = (v) => (Number.isFinite(+v) && +v > 0 ? Math.trunc(+v) : null);
   const courses = Array.isArray(b.p_courses) ? b.p_courses.slice(0, 40).map((x) => String(x).slice(0, 40)) : null;
-  const args = {
-    p_name: str(b.p_name, 120),
-    p_grade: Number.isFinite(+b.p_grade) && b.p_grade !== null && b.p_grade !== "" ? Math.trunc(+b.p_grade) : null,
-    p_pin: str(b.p_pin, 12),
-    p_phone: str(b.p_phone, 20),
-    p_center: Number.isFinite(+b.p_center) && +b.p_center > 0 ? Math.trunc(+b.p_center) : null,
-    p_courses: courses,
-    p_key: e.REG_DB_KEY,
-  };
+  let rpc, args;
+  if (center) {
+    // lớp: số dương hoặc bỏ trống ("Chưa có lớp – thầy sẽ xếp lớp"); giá trị khác là dữ liệu lạ
+    if (b.p_class != null && b.p_class !== "" && posInt(b.p_class) === null) return res({ error: "Dữ liệu không hợp lệ." }, 400);
+    rpc = "student_register";
+    args = {
+      p_name: str(b.p_name, 120),
+      p_class: posInt(b.p_class),
+      p_pin: str(b.p_pin, 12),
+      p_phone: str(b.p_phone, 20),
+      p_note: str(b.p_note, 200),
+      p_center: posInt(b.p_center),
+      p_courses: courses,
+      p_key: e.REG_DB_KEY,
+    };
+  } else {
+    rpc = "student_register_online";
+    args = {
+      p_name: str(b.p_name, 120),
+      p_grade: Number.isFinite(+b.p_grade) && b.p_grade !== null && b.p_grade !== "" ? Math.trunc(+b.p_grade) : null,
+      p_pin: str(b.p_pin, 12),
+      p_phone: str(b.p_phone, 20),
+      p_center: posInt(b.p_center),
+      p_courses: courses,
+      p_key: e.REG_DB_KEY,
+    };
+  }
   const { url, key } = env(context);
   try {
-    const r = await fetch(`${url}/rest/v1/rpc/student_register_online`, {
+    const r = await fetch(`${url}/rest/v1/rpc/${rpc}`, {
       method: "POST",
       headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify(args),
     });
     const txt = await r.text();
     if (!r.ok) {
-      console.error("dang-ky rpc", r.status, txt.slice(0, 200));
+      console.error("dang-ky rpc", rpc, r.status, txt.slice(0, 200));
       return res({ error: "Chưa đăng ký được. Em thử lại sau ít phút nhé." }, 502);
     }
     const d = JSON.parse(txt);

@@ -259,14 +259,15 @@ export const newest = (list, n, skip) => list.filter((p) => !skip || p.id !== sk
 // Giữ giống khối "/*" trong _headers.
 // CSP (B5): đang ở chế độ Report-Only: trình duyệt chỉ BÁO vi phạm về /api/csp-report, không chặn gì.
 // Giữ GIỐNG HỆT dòng Content-Security-Policy-Report-Only trong _headers (scripts/check.sh kiểm tra).
-// Thêm host mới (ảnh, video, API…) thì sửa cả hai chỗ. frame-ancestors không có tác dụng ở Report-Only nên vẫn để ở CSP thật bên dưới.
+// Thêm host mới (ảnh, video, API…) thì sửa cả hai chỗ. static.cloudflareinsights.com + cloudflareinsights.com: Cloudflare Web Analytics
+// (Cloudflare tự chèn beacon.min.js vào mọi trang HTML, không có trong repo). frame-ancestors không có tác dụng ở Report-Only nên vẫn để ở CSP thật bên dưới.
 export const CSP = [
   "default-src 'self'",
-  "script-src 'self' https://challenges.cloudflare.com",
+  "script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://img.vietqr.io",
   "font-src 'self' data:",
-  "connect-src 'self' https://zzsmzgapalhlnynkxidk.supabase.co https://kienhoctoan.vn",
+  "connect-src 'self' https://zzsmzgapalhlnynkxidk.supabase.co https://kienhoctoan.vn https://cloudflareinsights.com",
   "frame-src 'self' blob: https://www.youtube-nocookie.com https://www.tiktok.com https://challenges.cloudflare.com",
   "media-src 'self' blob:",
   "worker-src 'self' blob:",
