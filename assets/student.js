@@ -237,8 +237,7 @@
     const id = pendingThi(); if (!id || !sess) return;
     try { sessionStorage.removeItem("kt_thi"); } catch (e) { }
     try {
-      const all = await api.rpc("pub_papers", {});
-      const p = (all || []).find((x) => x.id === id);
+      const p = await api.rpc("pub_paper_brief", { p_id: id });
       if (!p) return KT.toast("Không tìm thấy đề này, có thể đề đã được gỡ.", "bad");
       const c = p.counts || {};
       if ((c.TL || 0) > 0 && !(c.MC || 0) && !(c.TF || 0) && !(c.SA || 0)) return openPaperSolutions(id);
@@ -693,8 +692,7 @@
   async function startPaperById(pid) {
     if (!pid) return;
     try {
-      const all = await api.rpc("pub_papers", {});
-      const p = (all || []).find((x) => x.id === pid);
+      const p = await api.rpc("pub_paper_brief", { p_id: pid });
       if (!p) return KT.toast("Không tìm thấy đề thi mã " + pid + ".", "bad");
       startPaper(p);
     } catch (e) { fail(e); }
