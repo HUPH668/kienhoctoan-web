@@ -176,7 +176,7 @@
     const htmlDoc = '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Báo cáo Thực nghiệm AI-GeoLab</title>'
       + '<style>body{font-family:"Be Vietnam Pro",system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 18px;color:#0f172a;line-height:1.55}h1{font-size:20px;color:#1e1b4b;margin:0 0 4px}h2{font-size:15px;color:#4527a0;border-bottom:1.5px solid #cbd5e1;padding-bottom:4px;margin:18px 0 8px}.meta{font-size:12.5px;color:#475569;margin-bottom:14px}table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:12px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}th{background:#f1f5f9;font-weight:700}.num{text-align:right;font-variant-numeric:tabular-nums}@media print{.noprint{display:none}}</style>'
       + '</head><body>'
-      + '<div class="noprint" style="text-align:right;margin-bottom:10px"><button onclick="window.print()" style="padding:8px 16px;background:#4527a0;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer">In / Lưu Báo cáo PDF (A4)</button></div>'
+      + '<div class="noprint" style="text-align:right;margin-bottom:10px"><button type="button" id="glPrintBtn" style="padding:8px 16px;background:#4527a0;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer">In / Lưu Báo cáo PDF (A4)</button></div>'
       + '<h1>BÁO CÁO KẾT QUẢ THỰC NGHIỆM SƯ PHẠM — AI-GEOLAB (CHƯƠNG TỨ GIÁC TOÁN 8)</h1>'
       + '<div class="meta">Phạm vi: <b>' + esc(clsLabel) + '</b> · Cỡ mẫu thực nghiệm: <b>N = ' + st.nTotal + ' học sinh</b> · Ngày xuất báo cáo: ' + new Date().toLocaleString("vi-VN") + '</div>'
       + '<h2>Bảng 1. Thống kê mô tả và so sánh kết quả Trước – Sau thực nghiệm (Chuẩn APA)</h2>'
@@ -208,6 +208,9 @@
       }).join("") + '</tbody></table>'
       + '</body></html>';
     w.document.open(); w.document.write(htmlDoc); w.document.close();
+    // Cửa sổ trống mang theo CSP của trang mẹ: gắn nút In từ đây thay cho onclick viết thẳng.
+    const pb = w.document.getElementById("glPrintBtn");
+    if (pb) pb.addEventListener("click", function () { w.print(); });
   }
 
   async function renderTeacherDashboard(container) {
@@ -523,7 +526,9 @@
         }
         drawModal();
       } catch (err) {
-        ov.querySelector(".gl-modal").innerHTML = '<p style="color:#b91c1c">Lỗi tải hồ sơ: ' + esc(err.message) + '</p><button class="gl-btn sm" onclick="this.closest(\'.gl-modal-ov\').remove()">Đóng</button>';
+        const md = ov.querySelector(".gl-modal");
+        md.innerHTML = '<p style="color:#b91c1c">Lỗi tải hồ sơ: ' + esc(err.message) + '</p><button type="button" class="gl-btn sm">Đóng</button>';
+        md.querySelector("button").addEventListener("click", function () { ov.remove(); });
       }
     }
 

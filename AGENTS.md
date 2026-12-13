@@ -45,6 +45,8 @@ Trả lời và viết chữ trên giao diện bằng **tiếng Việt**, giọn
 - Tiêu đề đề thi có nhiều kiểu đặt tên, ví dụ "ĐỀ KIỂM TRA … TRƯỜNG X (2025 - 2026)", "CHK1 T11 THPT X", "ĐỀ THI GHK1 TOÁN 10 X 2025". Sửa `paperInfo()` thì đổi `slug`. Đường dẫn cũ vẫn tự chuyển (301) theo mã đề.
 - Đề có tiêu đề bắt đầu bằng `LocCauHoiID` là file rác do công cụ tự sinh, đã bị lọc qua `isJunk()`.
 - Không dựng số liệu giả như lượt xem hay lượt tải, và không làm nút bấm không có chức năng.
+- **CSP (Content-Security-Policy):** đang chạy chế độ **Report-Only** (trình duyệt chỉ báo vi phạm về `/api/csp-report`, chưa chặn). Policy nằm ở `CSP` trong `functions/_lib.js` và dòng `Content-Security-Policy-Report-Only` trong `_headers`, **hai chỗ phải giống hệt** (`scripts/check.sh` bước 9 kiểm tra). Dùng host mới (ảnh, video, API, script…) thì thêm host vào đúng directive ở cả hai chỗ. Riêng `/bangphu` có thêm `'unsafe-eval'` (`CSP_BANGPHU`, gắn trong `_static-page.js`). Xem báo cáo: `npx wrangler pages deployment tail --project-name kienhoctoan` (dòng bắt đầu bằng `csp `).
+- **Không viết script thẳng trong HTML** (kể cả `onclick="…"` trong chuỗi `innerHTML`): `scripts/check.sh` sẽ chặn. Xem mục 7 của "Kiểm tra trước khi commit".
 - Kiểm tra giao diện ở các khổ 1440, 768, 390 và 360 px: không được tràn ngang.
 
 ## Kiểm tra trước khi commit
@@ -60,8 +62,10 @@ Script kiểm tra:
 3. Không có khoá bí mật (`sb_secret_…`, JWT, `sk-…`, `AIza…`, private key). Khoá `sb_publishable_` thì được.
 4. `assets/config.js` không trỏ về `localhost`.
 5. Macro TeX trong `assets/core.js` và `functions/_ui.js` giống nhau.
-6. ESLint theo `eslint.config.mjs`: chỉ các rule bắt lỗi thật (biến chưa khai báo, key trùng, code không chạy tới, `eval`…) cộng `no-var`, `prefer-const`, `eqeqeq` (smart), `no-empty` (cho phép `catch {}`). Cảnh báo (`warning`) không chặn commit, lỗi (`error`) thì chặn.
-7. File mới ở gốc repo (hoặc thư mục mới ngoài `assets/`, `functions/`) phải được chặn khỏi web bằng một function trỏ về `functions/_not-found.js`; script báo đúng file cần tạo.
+6. File mới ở gốc repo (hoặc thư mục mới ngoài `assets/`, `functions/`) phải được chặn khỏi web bằng một function trỏ về `functions/_not-found.js`; script báo đúng file cần tạo.
+7. Không có script viết thẳng trong trang: `<script>` không có `src` (trừ `type="application/ld+json"` / `"application/json"` là dữ liệu), thuộc tính `onclick=` / `onload=`… trong HTML (kể cả HTML viết trong chuỗi JS), `href="javascript:"`. Lý do: để bật CSP không có `'unsafe-inline'`. Cách làm đúng: code để trong file `assets/*.js` và gắn bằng `addEventListener`; dữ liệu cho JS dùng `<script type="application/json" id="…">` rồi `JSON.parse`; cửa sổ in (`window.open("")` / iframe) thì gọi `w.print()` và gắn nút từ trang mẹ. Thư viện ngoài để trong `assets/vendor/` (không tải từ CDN).
+8. CSP trong `functions/_lib.js` (`CSP`) và trong `_headers` (`Content-Security-Policy-Report-Only`) giống hệt nhau.
+9. ESLint theo `eslint.config.mjs`: chỉ các rule bắt lỗi thật (biến chưa khai báo, key trùng, code không chạy tới, `eval`…) cộng `no-var`, `prefer-const`, `eqeqeq` (smart), `no-empty` (cho phép `catch {}`). Cảnh báo (`warning`) không chặn commit, lỗi (`error`) thì chặn.
 
 Biến dùng chung giữa các file trong `assets/` (`KT`, `OMR`, `KT_CONFIG`) đã khai báo trong `eslint.config.mjs`. Thêm biến toàn cục dùng chung mới thì khai báo ở đó, đừng tắt `no-undef`.
 `package.json` chỉ để cài ESLint (dùng **npm**, không dùng yarn/pnpm, không tạo thêm lockfile khác). Web vẫn không có bước build.

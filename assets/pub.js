@@ -224,4 +224,41 @@
       }
     } catch (e) { }
   })();
+  // Máy tính khoa học (/tien-ich/may-tinh-khoa-hoc) và công thức trong trang đề (#de).
+  // Trước đây là script viết thẳng trong HTML (functions/_ui.js); chuyển ra đây để CSP không cần 'unsafe-inline'.
+  // pub.js nạp "defer" trước calc.js / katex nên chờ DOMContentLoaded (lúc đó mọi script defer đã chạy xong).
+  addEventListener("DOMContentLoaded", function () {
+    const m = document.getElementById("khcMount");
+    if (m && window.KHCalc) window.KHCalc.mount(m);
+    const de = document.getElementById("de"), mx = document.getElementById("kxMacros");
+    if (!de || !mx) return;
+    let macros = {};
+    try { macros = JSON.parse(mx.textContent); } catch { /* giữ rỗng */ }
+    let t = 0;
+    const i = setInterval(function () {
+      if (!window.renderMathInElement && ++t <= 50) return;
+      clearInterval(i);
+      if (window.renderMathInElement) window.renderMathInElement(de, {
+        delimiters: [{ left: "$$", right: "$$", display: true }, { left: "\\[", right: "\\]", display: true },
+          { left: "$", right: "$", display: false }, { left: "\\(", right: "\\)", display: false }],
+        macros: macros, throwOnError: false, strict: "ignore",
+      });
+    }, 60);
+  });
+  // Bảng phụ trong trang tiện ích: nút "Toàn màn hình" (trước đây là script trong functions/_tien-ich.js).
+  (function () {
+    const box = document.getElementById("utBoardBox"), fsBtn = document.getElementById("utFsBtn");
+    if (!fsBtn || !box) return;
+    fsBtn.addEventListener("click", function () {
+      const fe = document.fullscreenElement || document.webkitFullscreenElement;
+      if (fe) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+      const rq = box.requestFullscreen || box.webkitRequestFullscreen;
+      if (rq) try { rq.call(box); } catch { /* trình duyệt không cho: bỏ qua */ }
+    });
+    document.addEventListener("fullscreenchange", function () {
+      fsBtn.textContent = (document.fullscreenElement === box) ? "Thoát toàn màn hình" : "Toàn màn hình";
+    });
+  })();
+  // Phiếu rèn chữ: form chỉ để nhóm ô nhập, không gửi đi (trước đây là onsubmit="return false").
+  document.addEventListener("submit", function (e) { if (e.target && e.target.id === "lwForm") e.preventDefault(); });
 })();

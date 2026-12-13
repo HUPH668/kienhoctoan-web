@@ -204,22 +204,7 @@ function boardView(faqs, fullUrl, title) {
   <div class="ut-board" id="utBoardBox">
     <iframe id="utBoardFrame" title="Bảng phụ vẽ hình" src="/bangphu.html?solo=1" allow="fullscreen; clipboard-read; clipboard-write" allowfullscreen></iframe>
   </div>
-</section>${faqSection("Câu hỏi thường gặp về bảng phụ vẽ hình học", faqs)}
-<script>
-(function(){
-  var box=document.getElementById("utBoardBox"), fsBtn=document.getElementById("utFsBtn");
-  if(!fsBtn||!box) return;
-  fsBtn.addEventListener("click",function(){
-    var fe=document.fullscreenElement||document.webkitFullscreenElement;
-    if(fe){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return;}
-    var rq=box.requestFullscreen||box.webkitRequestFullscreen;
-    if(rq) try{rq.call(box);}catch(e){}
-  });
-  document.addEventListener("fullscreenchange",function(){
-    fsBtn.textContent=(document.fullscreenElement===box)?"Thoát toàn màn hình":"Toàn màn hình";
-  });
-})();
-</script>`;
+</section>${faqSection("Câu hỏi thường gặp về bảng phụ vẽ hình học", faqs)}`;
 }
 
 function writeView(faqs, fullUrl, title) {
@@ -247,7 +232,7 @@ function writeView(faqs, fullUrl, title) {
 </div></section>
 <section class="w lw-shell">
   <div class="lw-grid" id="lwApp">
-    <form class="lw-panel" id="lwForm" onsubmit="return false">
+    <form class="lw-panel" id="lwForm">
 
       <div class="lw-card">
         <div class="lw-step"><span class="lw-num">1</span><div><b>Chọn nội dung rèn viết</b><small>Rèn 1 chữ cái/số hoặc cả cụm từ, câu ngắn</small></div></div>

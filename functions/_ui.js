@@ -181,9 +181,9 @@ ${siteHeader(active)}
 ${siteFooter()}
 <script src="/assets/pub.js" defer></script>
 ${calc ? `<script src="/assets/calc.js" defer></script>
-<script>addEventListener("DOMContentLoaded",function(){var m=document.getElementById("khcMount");if(window.KHCalc&&m)window.KHCalc.mount(m);});</script>` : ""}
+` : ""}
 ${katex ? `<script src="/assets/katex/katex.min.js" defer></script><script src="/assets/katex/auto-render.min.js" defer></script>
-<script>addEventListener("DOMContentLoaded",function(){var t=0,i=setInterval(function(){if(window.renderMathInElement||++t>50){clearInterval(i);var el=document.getElementById("de");if(window.renderMathInElement&&el)renderMathInElement(el,{delimiters:[{left:"$$",right:"$$",display:true},{left:"\\\\[",right:"\\\\]",display:true},{left:"$",right:"$",display:false},{left:"\\\\(",right:"\\\\)",display:false}],macros:${KATEX_MACROS},throwOnError:false,strict:"ignore"});}},60);});</script>` : ""}
+<script type="application/json" id="kxMacros">${KATEX_MACROS.replace(/</g, "\\u003c")}</script>` : ""}
 ${pdf ? '<script src="/assets/exam-pdf.js" defer></script>' : ""}
 ${luyenChu ? '<script src="/assets/luyen-chu.js" defer></script>' : ""}
 ${geolab ? '<script src="/assets/config.js" defer></script><script src="/assets/geolab-data.js" defer></script><script src="/assets/geolab-activities.js" defer></script><script src="/assets/geolab-canvas.js" defer></script><script src="/assets/geolab-video.js" defer></script><script src="/assets/geolab-analytics.js" defer></script><script src="/assets/geolab-app.js" defer></script>' : ""}

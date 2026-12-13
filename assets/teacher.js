@@ -2128,7 +2128,7 @@
   }
   // xuất Excel: tải thư viện SheetJS khi cần
   let xlsxP = null;
-  const loadXlsx = () => xlsxP || (xlsxP = new Promise((ok, bad) => { if (window.XLSX) return ok(window.XLSX); const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = () => ok(window.XLSX); s.onerror = () => { xlsxP = null; bad(new Error("Không tải được thư viện Excel")); }; document.head.append(s); }));
+  const loadXlsx = () => xlsxP || (xlsxP = new Promise((ok, bad) => { if (window.XLSX) return ok(window.XLSX); const s = document.createElement("script"); s.src = "/assets/vendor/xlsx.full.min.js"; /* SheetJS 0.18.5 chép nguyên từ cdnjs (SRI khớp): CSP không cần host ngoài */ s.onload = () => ok(window.XLSX); s.onerror = () => { xlsxP = null; bad(new Error("Không tải được thư viện Excel")); }; document.head.append(s); }));
   async function feeExcel(rows, months) {
     let X; try { X = await loadXlsx(); } catch (e) { KT.toast("Không tải được công cụ xuất Excel, thầy kiểm tra mạng rồi thử lại.", "bad"); return; }
     const wb = X.utils.book_new();
@@ -3127,8 +3127,10 @@
     const wnd = window.open("", "_blank");
     if (!wnd) return KT.toast("Trình duyệt chặn cửa sổ in. Cho phép pop-up rồi thử lại.", "bad");
     wnd.document.write('<!doctype html><meta charset="utf-8"><title>Phiếu đăng nhập ' + esc(cname) + '</title><style>body{font-family:Segoe UI,Arial,sans-serif;margin:16px;color:#000}h2{margin:0 0 10px}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.c{border:1px dashed #888;border-radius:8px;padding:10px;font-size:13px;break-inside:avoid}.c b{font-size:15px}.k{font-family:Consolas,monospace;font-size:16px}</style>' +
-      "<h2>" + esc(KT.BRAND.name) + " – Phiếu đăng nhập lớp " + esc(cname) + "</h2><p style=\"margin:-4px 0 12px\">" + esc(KT.BRAND.teacher) + (KT.BRAND.phone ? " – ĐT " + esc(KT.phoneFmt(KT.BRAND.phone)) : "") + "</p><div class=g>" + sts.map((s) => '<div class=c><b>' + esc(s.name) + '</b><br>Trang web: ' + esc(url) + '<br>Số báo danh (đăng nhập): <span class=k>' + esc(s.code) + '</span><br>PIN: ' + (s.pin ? '<span class=k>' + esc(s.pin) + '</span>' : '<i>thầy cô gửi riêng</i>') + "</div>").join("") + "</div><script>print()<\/script>");
+      "<h2>" + esc(KT.BRAND.name) + " – Phiếu đăng nhập lớp " + esc(cname) + "</h2><p style=\"margin:-4px 0 12px\">" + esc(KT.BRAND.teacher) + (KT.BRAND.phone ? " – ĐT " + esc(KT.phoneFmt(KT.BRAND.phone)) : "") + "</p><div class=g>" + sts.map((s) => '<div class=c><b>' + esc(s.name) + '</b><br>Trang web: ' + esc(url) + '<br>Số báo danh (đăng nhập): <span class=k>' + esc(s.code) + '</span><br>PIN: ' + (s.pin ? '<span class=k>' + esc(s.pin) + '</span>' : '<i>thầy cô gửi riêng</i>') + "</div>").join("") + "</div>");
     wnd.document.close();
+    // in từ trang giáo viên: cửa sổ trống mang theo CSP của trang mẹ nên không chạy được script viết thẳng trong trang
+    setTimeout(() => { try { wnd.focus(); wnd.print(); } catch { /* người dùng đã đóng cửa sổ */ } }, 300);
   }
 
   /* ================================================================ KHOÁ HỌC ONLINE (20 khoá) */

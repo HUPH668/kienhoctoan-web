@@ -153,7 +153,7 @@
       h("div", { class: "dd-sep" }), mi("out", "Đăng xuất", out));
     who.append(dd(av, um));
   }
-  document.getElementById("goHome").addEventListener("click", () => { if (cur && cur.status === "doing") { KT.confirm("Rời bài đang làm?", "Bài làm được lưu trên máy chủ, em có thể quay lại làm tiếp (đồng hồ vẫn chạy).", "Về trang chủ", () => { flush(); renderHome(); }); } else if (sess) renderHome(); });
+  document.getElementById("goHome").addEventListener("click", (ev) => { ev.preventDefault(); if (cur && cur.status === "doing") { KT.confirm("Rời bài đang làm?", "Bài làm được lưu trên máy chủ, em có thể quay lại làm tiếp (đồng hồ vẫn chạy).", "Về trang chủ", () => { flush(); renderHome(); }); } else if (sess) renderHome(); });
 
   /* ---------------- trang chủ công khai + thi thử đề từ trang công khai ---------------- */
   function landing(on) {

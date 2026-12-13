@@ -61,6 +61,8 @@ Supabase (Postgres + RPC, Auth, Edge Function chấm tự luận)
 │   ├── teacher.js        Trang giáo viên
 │   ├── pub.js, pub.css   Phần công khai (nhà sách)
 │   ├── geolab-*.js       AI-GeoLab
+│   ├── head.js           Chạy sớm trong <head>: chuyển địa chỉ cũ, tránh nháy trang
+│   ├── vendor/           Thư viện ngoài chép vào repo (SheetJS xuất Excel)
 │   └── …                 Tự luận, phiếu tô, khoá học, trò chơi, tiện ích
 ├── functions/            Cloudflare Pages Functions (file bắt đầu bằng _ là module dùng chung)
 │   ├── _lib.js, _ui.js   Hàm dùng chung, khung trang công khai
@@ -116,7 +118,7 @@ npm run check    # = sh scripts/check.sh: kiểm tra đầy đủ
 npm run lint     # chỉ chạy ESLint
 ```
 - Sau `npm ci`, mỗi lần `git commit` sẽ tự chạy `scripts/check.sh`. Có lỗi thì commit bị chặn.
-- Script kiểm tra: cú pháp JS, không có file `.sql` / `.dev.vars` / `.env`, không có khoá bí mật, `assets/config.js` không trỏ về `localhost`, macro TeX khớp ở hai nơi, ESLint, và file mới ở gốc repo đã được chặn khỏi web.
+- Script kiểm tra: cú pháp JS, không có file `.sql` / `.dev.vars` / `.env`, không có khoá bí mật, `assets/config.js` không trỏ về `localhost`, macro TeX khớp ở hai nơi, file mới ở gốc repo đã được chặn khỏi web, không có script viết thẳng trong trang (`<script>` không có `src`, `onclick=`…), CSP giống nhau ở `functions/_lib.js` và `_headers`, và ESLint.
 - Cảnh báo ESLint không chặn commit, lỗi thì chặn. Không dùng `git commit --no-verify` hay tắt rule để cho qua.
 - Chưa có test tự động và chưa có CI. Sau khi sửa giao diện, kiểm tra tay ở các khổ 1440, 768, 390 và 360 px.
 
@@ -142,6 +144,8 @@ git push origin main
 - **File mới ở gốc repo sẽ bị phục vụ công khai** trừ khi có function chặn (`scripts/check.sh` báo file cần tạo).
 - Macro TeX khai báo ở hai nơi (`assets/core.js` và `functions/_ui.js`): thêm macro thì sửa cả hai.
 - Không dựng số liệu giả (lượt xem, lượt tải), không làm nút bấm không có chức năng.
+- Không viết script thẳng trong HTML (`<script>…</script>`, `onclick="…"`): đặt code trong `assets/*.js`. Thư viện ngoài để trong `assets/vendor/`.
+- **CSP** (đang ở chế độ Report-Only, chỉ báo không chặn): dùng host ngoài mới thì thêm vào `CSP` trong `functions/_lib.js` **và** dòng `Content-Security-Policy-Report-Only` trong `_headers` (phải giống hệt).
 
 Đầy đủ: [AGENTS.md](AGENTS.md).
 

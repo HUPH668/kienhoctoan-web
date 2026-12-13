@@ -116,40 +116,7 @@ function renderGatePage(origin, opt = {}) {
     </form>
   </div>
 </section>
-<script>
-(function(){
-  var bStu=document.getElementById("glRoleBtnStu"), bTea=document.getElementById("glRoleBtnTea");
-  var stuBox=document.getElementById("glStuBlock"), teaBox=document.getElementById("glTeaBlock");
-  var roleIn=document.getElementById("glRoleField"), nameIn=document.getElementById("glStuName");
-  var passIn=document.getElementById("glPassInput"), subBtn=document.getElementById("glGateSubmit");
-  var tog=document.getElementById("glTogglePass");
-  function setRole(r){
-    var isT = r === "teacher";
-    roleIn.value = r;
-    stuBox.hidden = isT;
-    teaBox.hidden = !isT;
-    nameIn.required = !isT;
-    bStu.setAttribute("aria-selected", String(!isT));
-    bTea.setAttribute("aria-selected", String(isT));
-    bStu.style.background = !isT ? "#4527a0" : "transparent";
-    bStu.style.color = !isT ? "#fff" : "#475569";
-    bStu.style.boxShadow = !isT ? "0 6px 14px -6px rgba(69,39,160,.65)" : "none";
-    bTea.style.background = isT ? "#4527a0" : "transparent";
-    bTea.style.color = isT ? "#fff" : "#475569";
-    bTea.style.boxShadow = isT ? "0 6px 14px -6px rgba(69,39,160,.65)" : "none";
-    subBtn.textContent = isT ? "Vào trang Quản lí & Nghiên cứu Giáo viên" : "Vào phòng thí nghiệm AI-GeoLab";
-    (isT ? passIn : nameIn).focus();
-  }
-  bStu.addEventListener("click", function(){ setRole("student"); });
-  bTea.addEventListener("click", function(){ setRole("teacher"); });
-  tog.addEventListener("click", function(){
-    var s = passIn.type === "password";
-    passIn.type = s ? "text" : "password";
-    tog.textContent = s ? "Ẩn" : "Hiện";
-    passIn.focus();
-  });
-})();
-</script>`;
+<script src="/assets/geolab-gate.js" defer></script>`;
 
   return privateHtml(page({
     title, desc, path, origin, body, noindex: true, active: "tools",
@@ -196,7 +163,7 @@ function renderWorkspacePage(origin, sess, cfEnv = {}) {
     </div>
   </div>
 </section>
-<script>window.KHT_GEOLAB_SESSION = ${JSON.stringify(clientSession).replace(/</g, "\\u003c")};</script>
+<script type="application/json" id="glSession">${JSON.stringify(clientSession).replace(/</g, "\\u003c")}</script>
 <section class="gl-shell">
   <div id="glAppRoot" aria-live="polite">
     <div class="gl-card" style="text-align:center;padding:36px 20px;color:#475569">

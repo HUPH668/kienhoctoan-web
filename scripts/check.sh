@@ -82,7 +82,40 @@ for d in $(printf '%s\n' "$FILES" | grep / | cut -d/ -f1 | sort -u); do
   [ -f "functions/$d/[[path]].js" ] || fail "/$d/ sẽ bị lộ lên web: thêm functions/$d/[[path]].js (export { onRequest } from \"../_not-found.js\";)"
 done
 
-step "8. ESLint (rule trong eslint.config.mjs; cảnh báo không chặn)"
+step "8. Không có script viết thẳng trong trang (để bật được CSP không có 'unsafe-inline')"
+# Bắt: <script> không có src (trừ type="application/ld+json" / "application/json" là dữ liệu), thuộc tính on…= (onclick, onload…),
+# và href="javascript:". Quét *.html ở gốc, functions/**/*.js, assets/*.js (bỏ thư viện ngoài trong assets/katex, assets/vendor).
+# Cách sửa: chuyển code ra file .js trong assets/ và gắn bằng addEventListener; dữ liệu thì dùng <script type="application/json">.
+printf '%s\n' "$FILES" | grep -E '^[^/]+\.html$|^functions/.*\.js$|^assets/[^/]+\.js$' | node -e '
+const fs = require("fs");
+const files = require("fs").readFileSync(0, "utf8").split("\n").filter(Boolean);
+let bad = 0;
+const report = (f, s, i, what) => { const line = s.slice(0, i).split("\n").length; console.log("  ✗ " + f + ":" + line + " " + what); bad = 1; };
+for (const f of files) {
+  if (!fs.existsSync(f)) continue;
+  const s = fs.readFileSync(f, "utf8");
+  for (const m of s.matchAll(/<script\b([^>]*)>/gi)) {
+    const a = m[1];
+    if (/\bsrc\s*=/i.test(a)) continue;
+    if (/type\s*=\s*\\?["\x27]?application\/(ld\+)?json/i.test(a)) continue;
+    report(f, s, m.index, "<script> viết thẳng (không có src)");
+  }
+  for (const m of s.matchAll(/<[a-zA-Z][^<>\n]*?\s(on[a-z]+)\s*=\s*\\?["\x27]/g)) report(f, s, m.index, "thuộc tính " + m[1] + "= trong HTML");
+  for (const m of s.matchAll(/href\s*=\s*\\?["\x27]\s*javascript:/gi)) report(f, s, m.index, "href=\"javascript:…\"");
+}
+process.exit(bad);
+' || FAIL=1
+
+step "9. CSP giống nhau ở _headers và functions/_lib.js"
+CSP_OUT=$(node --no-warnings --input-type=module -e '
+const [m, fs] = await Promise.all([import("./functions/_lib.js"), import("node:fs")]);
+const h = fs.readFileSync("_headers", "utf8").match(/Content-Security-Policy-Report-Only:\s*(.+)/);
+if (!h) console.log("  ✗ _headers thiếu dòng Content-Security-Policy-Report-Only");
+else if (h[1].trim() !== m.CSP) console.log("  ✗ CSP trong _headers khác CSP trong functions/_lib.js: sửa cho giống hệt");
+else console.log("OK");' 2>&1)
+[ "$CSP_OUT" = "OK" ] || { printf '%s\n' "$CSP_OUT" | grep -q '✗' || CSP_OUT="  ✗ Không kiểm tra được CSP: $CSP_OUT"; printf '%s\n' "$CSP_OUT"; FAIL=1; }
+
+step "10. ESLint (rule trong eslint.config.mjs; cảnh báo không chặn)"
 if [ ! -x node_modules/.bin/eslint ] && [ "${CF_PAGES:-}" = "1" ]; then
   npm ci --no-audit --no-fund >/dev/null 2>&1
 fi

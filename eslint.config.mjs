@@ -66,7 +66,7 @@ const rules = {
 
 export default [
   // katex: thư viện; gamedata.js: sinh từ công cụ ngoài repo
-  { ignores: ["assets/katex/**", "assets/gamedata.js", ".wrangler/**", "node_modules/**"] },
+  { ignores: ["assets/katex/**", "assets/vendor/**", "assets/gamedata.js", ".wrangler/**", "node_modules/**"] },
   {
     files: ["functions/**/*.js"],
     languageOptions: { ecmaVersion: "latest", sourceType: "module", globals: { ...globals.serviceworker } },

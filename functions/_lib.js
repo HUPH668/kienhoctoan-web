@@ -257,11 +257,32 @@ export const newest = (list, n, skip) => list.filter((p) => !skip || p.id !== sk
 
 // Header bảo mật cho mọi trang HTML do Functions tạo ra (file _headers không áp dụng cho Functions).
 // Giữ giống khối "/*" trong _headers.
+// CSP (B5): đang ở chế độ Report-Only: trình duyệt chỉ BÁO vi phạm về /api/csp-report, không chặn gì.
+// Giữ GIỐNG HỆT dòng Content-Security-Policy-Report-Only trong _headers (scripts/check.sh kiểm tra).
+// Thêm host mới (ảnh, video, API…) thì sửa cả hai chỗ. frame-ancestors không có tác dụng ở Report-Only nên vẫn để ở CSP thật bên dưới.
+export const CSP = [
+  "default-src 'self'",
+  "script-src 'self' https://challenges.cloudflare.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://img.vietqr.io",
+  "font-src 'self' data:",
+  "connect-src 'self' https://zzsmzgapalhlnynkxidk.supabase.co https://kienhoctoan.vn",
+  "frame-src 'self' blob: https://www.youtube-nocookie.com https://www.tiktok.com https://challenges.cloudflare.com",
+  "media-src 'self' blob:",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "report-uri /api/csp-report",
+].join("; ");
+// Bảng phụ vẽ đồ thị bằng new Function (công thức đã lọc chỉ còn số, x, hàm toán, + - * / ^ ( )) nên cần 'unsafe-eval', chỉ ở /bangphu.
+export const CSP_BANGPHU = CSP.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'");
 export const SEC_HEADERS = {
   "Strict-Transport-Security": "max-age=31536000",
   "X-Frame-Options": "SAMEORIGIN",
   "Content-Security-Policy": "frame-ancestors 'self'",
   "Permissions-Policy": "camera=(self), microphone=(), geolocation=(), payment=()",
+  "Content-Security-Policy-Report-Only": CSP,
 };
 export function html(s, status = 200, maxAge = 600) {
   return new Response(s, { status, headers: { ...SEC_HEADERS, "Content-Type": "text/html; charset=utf-8", "Cache-Control": `public, max-age=${maxAge}` } });

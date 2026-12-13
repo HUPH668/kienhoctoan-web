@@ -102,7 +102,9 @@
       return;
     }
 
-    const sess = global.KHT_GEOLAB_SESSION || { role: "student", name: "", className: "", anonCode: "" };
+    let sess = null;
+    try { const el = document.getElementById("glSession"); if (el) sess = JSON.parse(el.textContent); } catch { /* dùng mặc định */ }
+    sess = sess || global.KHT_GEOLAB_SESSION || { role: "student", name: "", className: "", anonCode: "" };
     const isTeacher = sess.role === "teacher";
     const APP_VERSION = DATA.APP_VERSION || "1.0.0";
     const AI_MODE = (sess.aiMode === "off" || sess.aiMode === "full") ? sess.aiMode : "limited";
@@ -338,7 +340,7 @@
         + '<link rel="stylesheet" href="/assets/katex/katex.min.css">'
         + '<style>body{font-family:"Be Vietnam Pro",system-ui,sans-serif;max-width:800px;margin:24px auto;padding:0 18px;color:#0f172a;line-height:1.55}h1{font-size:20px;color:#312e81;margin:0 0 4px}h2{font-size:14.5px;color:#4527a0;border-bottom:1.5px solid #cbd5e1;padding-bottom:4px;margin:16px 0 8px}.meta{font-size:12.5px;color:#475569;margin-bottom:14px}.box{border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;margin-bottom:10px;background:#f8fafc}.box b{display:block;font-size:12.5px;color:#334155;margin-bottom:4px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left}th{background:#f1f5f9}img{max-width:100%;max-height:280px;border:1px solid #cbd5e1;border-radius:6px;display:block;margin:8px auto}@media print{.noprint{display:none}}</style>'
         + '</head><body>'
-        + '<div class="noprint" style="text-align:right;margin-bottom:10px"><button onclick="window.print()" style="padding:8px 16px;background:#4527a0;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer">In / Lưu thành PDF</button></div>'
+        + '<div class="noprint" style="text-align:right;margin-bottom:10px"><button type="button" id="glPrintBtn" style="padding:8px 16px;background:#4527a0;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer">In / Lưu thành PDF</button></div>'
         + '<h1>NHẬT KÍ KHÁM PHÁ HÌNH HỌC — AI-GEOLAB</h1>'
         + '<div class="meta">Học sinh: <b>' + esc(sess.name || "Giáo viên xem thử") + '</b> (' + esc(sess.className || "—") + ' · Mã NC: <b>' + esc(sess.anonCode || "PREVIEW") + '</b>) · Bài ' + topic.order + ': <b>' + esc(topic.title) + '</b> · Mức AI cao nhất: <b>Mức ' + (p.max_ai_level || 0) + '/5</b> · Ngày: ' + new Date().toLocaleDateString("vi-VN") + '</div>'
         + (j.snapshot_data ? '<h2>Sản phẩm hình học động</h2><img src="' + j.snapshot_data + '" alt="Sản phẩm khám phá">' : "")
@@ -357,9 +359,20 @@
             + '<div class="box"><b>8. Cảm nhận / Khó khăn</b>' + mdInline(j.difficulties || "(Không ghi nhận)") + '</div>';
         })()
         + '<script src="/assets/katex/katex.min.js"><\/script><script src="/assets/katex/auto-render.min.js"><\/script>'
-        + '<script>window.addEventListener("load",function(){if(window.renderMathInElement)renderMathInElement(document.body,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}],throwOnError:false});});<\/script>'
         + '</body></html>';
       w.document.open(); w.document.write(htmlDoc); w.document.close();
+      // Cửa sổ trống mang theo CSP của trang mẹ: không dùng onclick hay script viết thẳng, gắn từ đây.
+      const pb = w.document.getElementById("glPrintBtn");
+      if (pb) pb.addEventListener("click", function () { w.print(); });
+      let tries = 0;
+      const typeset = setInterval(function () {
+        if (w.closed || ++tries > 60) { clearInterval(typeset); return; }
+        if (!w.renderMathInElement) return;
+        clearInterval(typeset);
+        try {
+          w.renderMathInElement(w.document.body, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false });
+        } catch { /* công thức lỗi thì để nguyên chữ */ }
+      }, 100);
     }
 
     async function askAi(promptText) {
