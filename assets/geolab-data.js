@@ -1,18 +1,42 @@
-/* Học liệu chuẩn sư phạm Chương III – Tứ giác (Toán 8 GDPT 2018 – SGK Kết nối tri thức)
-   Dựa trên 4 nền tảng: Lí thuyết kiến tạo, Bruner (8 bước), Vygotsky ZPD (6 mức 0–5), Van Hiele (3 mức). */
+/* Học liệu Chương III – Tứ giác (Toán 8, GDPT 2018 – SGK Kết nối tri thức)
+   Phiên bản nghiên cứu v1.0 (12/2026).
+   Khung lí thuyết:
+   - Thất bại có ích (Productive Failure – Kapur, 2008; Sinha & Kapur, 2021): học sinh tự giải quyết
+     vấn đề TRƯỚC (Pha 1 – Tự khám phá), sau đó mới được đối chiếu với kiến thức chuẩn (Pha 2 – Củng cố).
+   - Thang tư duy hình học van Hiele (1986): dùng làm thước đo và để sắp xếp trình tự chủ đề.
+   - Giàn giáo giảm dần (Wood, Bruner & Ross, 1976): thang hỗ trợ của trợ lí AI (Mức 0–5).
+   Chu trình khám phá do nhóm tác giả xây dựng; KHÔNG phải "8 bước của Bruner".
+   Hai điều kiện thực nghiệm: "ps-i" (khám phá trước – dạy sau) và "i-ps" (dạy trước – khám phá sau). */
 (function (global) {
   "use strict";
 
-  var BRUNER_STEPS = [
-    { no: 1, key: "A", name: "Khởi động", short: "Tình huống", desc: "Đọc tình huống thực tế / hình học có vấn đề và xác định câu hỏi cần khám phá." },
-    { no: 2, key: "B", name: "Khám phá", short: "Thao tác", desc: "Kéo thả đỉnh, đo cạnh, đo góc, dựng đường chéo và ghi số đo trên Geometry Lab." },
-    { no: 3, key: "C", name: "Phát hiện", short: "Quy luật", desc: "So sánh số đo qua nhiều cấu hình kéo thả để phát hiện yếu tố bất biến và mối quan hệ." },
-    { no: 4, key: "D", name: "Dự đoán", short: "Giả thuyết", desc: "Tự viết giả thuyết ban đầu của em vào Nhật kí khám phá (AI không viết thay)." },
-    { no: 5, key: "E", name: "Kiểm chứng", short: "Kiểm tra", desc: "Thay đổi hình về nhiều trường hợp đặc biệt/biên để kiểm chứng hoặc phản biện giả thuyết." },
-    { no: 6, key: "F", name: "Giải thích", short: "Lập luận", desc: "Phân biệt dự đoán thực nghiệm với chứng minh toán học; trình bày lập luận giải thích." },
-    { no: 7, key: "G", name: "Khái quát hóa", short: "Kết luận", desc: "Phát biểu tính chất, định lí hoặc dấu hiệu nhận biết bằng ngôn ngữ toán học chính xác." },
-    { no: 8, key: "H", name: "Vận dụng", short: "Bài tập", desc: "Giải bài toán mới và tự đánh giá năng lực theo Rubric." },
-  ];
+  var APP_VERSION = "1.0.0-nc";
+
+  // Các bước của chu trình. phase: "explore" = Pha 1 (tự khám phá) | "consolidate" = Pha 2 (củng cố sau khi có kiến thức chuẩn)
+  var STEP_DEFS = {
+    situation: { key: "situation", name: "Tình huống", short: "Tình huống", phase: "explore", desc: "Xem tình huống có vấn đề và xác định câu hỏi cần trả lời." },
+    predict: { key: "predict", name: "Dự đoán", short: "Dự đoán", phase: "explore", desc: "Tự đưa ra dự đoán và lí do TRƯỚC khi đo (chưa có số đo)." },
+    explore: { key: "explore", name: "Khám phá", short: "Khám phá", phase: "explore", desc: "Kéo thả, đo đạc, thử nhiều hình dạng khác nhau và ghi lại điều em quan sát được bằng lời của em." },
+    hypothesis: { key: "hypothesis", name: "Giả thuyết", short: "Giả thuyết", phase: "explore", desc: "Tự phát biểu giả thuyết bằng lời của em." },
+    verify: { key: "verify", name: "Kiểm chứng", short: "Kiểm chứng", phase: "explore", desc: "Thử các trường hợp đặc biệt, trường hợp biên để giữ hoặc sửa giả thuyết." },
+    compare: { key: "compare", name: "Đối chiếu & Giải thích", short: "Đối chiếu", phase: "consolidate", desc: "So sánh giả thuyết của em với kiến thức chuẩn và giải thích vì sao kết luận đúng." },
+    lecture: { key: "lecture", name: "Học kiến thức mới", short: "Kiến thức", phase: "consolidate", desc: "Đọc kiến thức chuẩn và cách chứng minh, rồi giải thích lại bằng lời của em." },
+    practice: { key: "practice", name: "Thực hành trên hình", short: "Thực hành", phase: "consolidate", desc: "Kéo thả, đo đạc để quan sát kiến thức vừa học trên nhiều hình dạng." },
+    generalize: { key: "generalize", name: "Khái quát hóa", short: "Khái quát", phase: "consolidate", desc: "Phát biểu chính xác tính chất / dấu hiệu nhận biết." },
+    apply: { key: "apply", name: "Vận dụng", short: "Vận dụng", phase: "consolidate", desc: "Giải bài tập vận dụng." },
+  };
+
+  // Hai điều kiện thực nghiệm – CÙNG nội dung, CÙNG công cụ, chỉ khác TRÌNH TỰ.
+  var CONDITIONS = {
+    "ps-i": { code: "ps-i", name: "Khám phá trước – Dạy sau (PS-I)", seq: ["situation", "predict", "explore", "hypothesis", "verify", "compare", "generalize", "apply"] },
+    "i-ps": { code: "i-ps", name: "Dạy trước – Khám phá sau (I-PS)", seq: ["situation", "lecture", "practice", "generalize", "apply"] },
+  };
+
+  // Tương thích ngược (bản cũ dùng BRUNER_STEPS): danh sách bước của điều kiện PS-I.
+  var BRUNER_STEPS = CONDITIONS["ps-i"].seq.map(function (k, i) {
+    var d = STEP_DEFS[k];
+    return { no: i + 1, key: k, name: d.name, short: d.short, desc: d.desc };
+  });
 
   var VAN_HIELE = {
     1: { level: 1, name: "Mức 1 – Nhận biết trực quan", short: "VH1 · Nhận biết", color: "#0284c7", desc: "Nhận dạng, phân biệt hình qua hình dạng tổng thể và yếu tố cơ bản." },
@@ -20,14 +44,31 @@
     3: { level: 3, name: "Mức 3 – Suy luận không hình thức", short: "VH3 · Suy luận", color: "#7c3aed", desc: "Thiết lập quan hệ bao hàm giữa các tứ giác, lập luận suy diễn và bác bỏ mệnh đề sai bằng phản ví dụ." },
   };
 
+  // Thang hỗ trợ giảm dần của trợ lí AI (giàn giáo – Wood, Bruner & Ross, 1976).
+  // Trong Pha 1 (tự khám phá) AI chỉ được dùng Mức 1–2 để không "giải cứu" học sinh quá sớm.
   var SCAFFOLD_MODES = [
     { level: 0, code: "independent", name: "Mức 0 · Tự thực hiện", desc: "Học sinh tự khám phá độc lập, chưa cần AI hỗ trợ." },
     { level: 1, code: "guide", name: "Mức 1 · Gợi mở", desc: "Đặt câu hỏi định hướng, không tiết lộ đáp án." },
     { level: 2, code: "observe", name: "Mức 2 · Quan sát", desc: "Hướng dẫn đo đạc, kéo thả và so sánh yếu tố hình học." },
-    { level: 3, code: "discover", name: "Mức 3 · Phát hiện", desc: "Gợi ý mối quan hệ hình học trọng tâm cần chú ý." },
-    { level: 4, code: "reason", name: "Mức 4 · Lập luận", desc: "Gợi ý hướng giải thích, kiểm chứng và chứng minh toán học." },
-    { level: 5, code: "synthesize", name: "Mức 5 · Hệ thống hóa", desc: "Hỗ trợ hoàn thiện phát biểu sau khi đã tự khám phá." },
+    { level: 3, code: "discover", name: "Mức 3 · Phát hiện", desc: "Gợi ý mối quan hệ hình học trọng tâm cần chú ý (chỉ ở Pha 2)." },
+    { level: 4, code: "reason", name: "Mức 4 · Lập luận", desc: "Gợi ý hướng giải thích, chứng minh toán học (chỉ ở Pha 2)." },
+    { level: 5, code: "synthesize", name: "Mức 5 · Hệ thống hóa", desc: "Hỗ trợ hoàn thiện phát biểu sau khi đã tự khám phá (chỉ ở Pha 2)." },
   ];
+  var PHASE_AI_CAP = { explore: 2, consolidate: 5 };
+
+  // Câu hỏi DỰ ĐOÁN cho từng bài (trả lời trước khi được đo). k = chỉ số phương án đúng.
+  // Các phương án sai là những ngộ nhận phổ biến – để học sinh có cơ hội "thất bại có ích".
+  var PREDICT = {
+    t1: { q: "Khi em kéo các đỉnh để thay đổi hình dạng tứ giác lồi $ABCD$, tổng bốn góc $\\widehat{A}+\\widehat{B}+\\widehat{C}+\\widehat{D}$ sẽ thế nào?", o: ["Luôn bằng một số cố định, không phụ thuộc hình dạng", "Thay đổi theo hình dạng của tứ giác", "Càng lớn khi tứ giác càng to", "Luôn bằng $180^\\circ$ giống tam giác"], k: 0 },
+    t2: { q: "Hình thang $ABCD$ ($AB \\parallel CD$). Khi kéo thay đổi độ nghiêng các cạnh bên, hai góc $\\widehat{A}$ và $\\widehat{D}$ (cùng kề cạnh bên $AD$) có quan hệ gì?", o: ["Luôn bằng nhau", "Luôn có tổng không đổi", "Không có quan hệ cố định nào", "Luôn có một góc vuông"], k: 1 },
+    t3: { q: "Hình thang cân $ABCD$ ($AB \\parallel CD$, $\\widehat{C}=\\widehat{D}$). Theo em, hai đường chéo $AC$ và $BD$:", o: ["Luôn bằng nhau", "Luôn vuông góc với nhau", "Chỉ bằng nhau khi hình thang cân có góc vuông", "Không có quan hệ gì đặc biệt"], k: 0 },
+    t4: { q: "Hình bình hành $ABCD$ có hai đường chéo cắt nhau tại $O$. Theo em, điều nào luôn đúng khi kéo thay đổi hình?", o: ["$AC = BD$", "$AC \\perp BD$", "$O$ là trung điểm của $AC$ và của $BD$", "Không có điều gì luôn đúng"], k: 2 },
+    t5: { q: "Hình chữ nhật $ABCD$. Theo em, hai đường chéo $AC$ và $BD$:", o: ["Bằng nhau và cắt nhau tại trung điểm mỗi đường", "Vuông góc với nhau", "Bằng nhau nhưng không cắt nhau tại trung điểm", "Không bằng nhau khi hình chữ nhật dài và hẹp"], k: 0 },
+    t6: { q: "Hình thoi $ABCD$ (bốn cạnh bằng nhau). Khi ép dẹt hoặc kéo giãn hình thoi, hai đường chéo $AC$ và $BD$:", o: ["Luôn bằng nhau", "Luôn vuông góc với nhau", "Chỉ vuông góc khi hình thoi là hình vuông", "Không có quan hệ cố định"], k: 1 },
+    t7: { q: "Hình vuông $ABCD$. Theo em, hai đường chéo $AC$ và $BD$ có những tính chất nào?", o: ["Chỉ bằng nhau", "Chỉ vuông góc với nhau", "Bằng nhau, vuông góc và cắt nhau tại trung điểm mỗi đường", "Không có tính chất nào đặc biệt"], k: 2 },
+    t8: { q: "Bạn Bình nói: *“Tứ giác có hai đường chéo vuông góc là hình thoi.”* Theo em:", o: ["Đúng, vì hình thoi có hai đường chéo vuông góc", "Sai – có tứ giác có hai đường chéo vuông góc nhưng không phải hình thoi", "Chỉ đúng khi tứ giác lồi", "Không thể biết được"], k: 1 },
+    t9: { q: "Khung cửa $ABCD$ đã có $AB = CD$, $AD = BC$. Chỉ có thước dây, bác thợ cần đo thêm gì để chắc chắn khung có 4 góc vuông?", o: ["Đo thêm xem $AB = AD$ không", "Đo hai đường chéo $AC$, $BD$ xem có bằng nhau không", "Không cần đo thêm, khung đã vuông", "Đo chu vi khung"], k: 1 },
+  };
 
   // Rubric 8 tiêu chí × 4 mức có mô tả hành vi cụ thể (Module 5)
   var RUBRIC = [
@@ -291,7 +332,7 @@
       ],
       applyQuiz: [
         { q: "Trong hình thoi $ABCD$ có hai đường chéo cắt nhau tại $O$, khẳng định nào sau đây LUÔN ĐÚNG?", o: ["$AC = BD$", "$\\widehat{A} = 90^\\circ$", "$AC \\perp BD$ và $AC$ là phân giác $\\widehat{A}$", "$OA = OB$"], k: 2, exp: "Hai đường chéo của hình thoi vuông góc với nhau và là các đường phân giác của các góc của hình thoi." },
-        { q: "Hình thoi $ABCD$ có hai đường chéo $AC = 6\\text{ cm}$, $BD = 8\\text{ cm}$. Độ dài cạnh hình thoi bằng:", o: ["$5\\text{ cm}$", "$7\\text{ cm}$", "$10\\text{ cm}$", "$4\\text{ cm}$"], k: 0, exp: "Vì $AC \\perp BD$ tại trung điểm $O$ nên $OA=3, OB=4$. Theo định lí Pythagore: $AB = \\sqrt{3^2+4^2} = 5\\text{ cm}$." },
+        { q: "Hình thoi $ABCD$ có $\\widehat{A} = 60^\\circ$. Tam giác $ABD$ là tam giác gì?", o: ["Tam giác vuông", "Tam giác đều", "Tam giác tù", "Tam giác vuông cân"], k: 1, exp: "$AB = AD$ (cạnh hình thoi) nên $\\triangle ABD$ cân tại $A$; lại có $\\widehat{A} = 60^\\circ$ nên $\\triangle ABD$ là tam giác đều." },
         { q: "Hình bình hành $ABCD$ là hình thoi khi có thêm điều kiện:", o: ["$AC = BD$", "$\\widehat{A} = 90^\\circ$", "$AC \\perp BD$", "$\\widehat{A} + \\widehat{B} = 180^\\circ$"], k: 2, exp: "Hình bình hành có hai đường chéo vuông góc (hoặc hai cạnh kề bằng nhau, hoặc một đường chéo là phân giác một góc) là hình thoi." },
       ],
     },
@@ -391,30 +432,67 @@
     },
   ];
 
-  // Đề kiểm tra trước (Pre-test) & sau học tập (Post-test) đồng cấu trúc 3 mức Van Hiele (phục vụ nghiên cứu)
+  // ĐỀ KIỂM TRA TRƯỚC (PRETEST) và SAU (POSTTEST) – 2 đề song song, mỗi đề 20 câu, 3 phần:
+  //   part "P" = Kiến thức thủ tục (tính toán)        – 6 câu
+  //   part "C" = Kiến thức khái niệm (quan hệ, tính chất ≠ dấu hiệu, phản ví dụ, đo ≠ chứng minh) – 8 câu
+  //   part "T" = Chuyển giao (tình huống / hình chưa học trực tiếp) – 6 câu
+  // Câu cùng số thứ tự ở hai đề đo cùng một nội dung (đề song song). Không dùng định lí Pythagore (chưa học ở chương này).
+  // Lưu ý cho nghiên cứu: cần dạy thử đề ở 1 lớp ngoài mẫu để tính độ tin cậy (KR-20) và độ khó/độ phân biệt từng câu.
   var PRETEST = [
-    { id: "p1", vh: 1, q: "Tứ giác $ABCD$ có $\\widehat{A}=80^\\circ, \\widehat{B}=100^\\circ, \\widehat{C}=75^\\circ$. Số đo góc $\\widehat{D}$ là:", o: ["$95^\\circ$", "$105^\\circ$", "$115^\\circ$", "$85^\\circ$"], k: 1 },
-    { id: "p2", vh: 1, q: "Hình thang là tứ giác có:", o: ["Hai cạnh đối bằng nhau", "Hai cạnh đối song song", "Bốn góc bằng nhau", "Hai đường chéo vuông góc"], k: 1 },
-    { id: "p3", vh: 2, q: "Tính chất nào sau đây LUÔN ĐÚNG với mọi hình bình hành?", o: ["Hai đường chéo bằng nhau", "Hai đường chéo vuông góc", "Hai đường chéo cắt nhau tại trung điểm mỗi đường", "Bốn cạnh bằng nhau"], k: 2 },
-    { id: "p4", vh: 2, q: "Trong hình thoi $ABCD$, hai đường chéo $AC$ và $BD$ có quan hệ:", o: ["Bằng nhau", "Vuông góc với nhau tại trung điểm mỗi đường", "Song song với nhau", "Chỉ bằng nhau khi $\\widehat{A}=60^\\circ$"], k: 1 },
-    { id: "p5", vh: 2, q: "Khẳng định nào sau đây là dấu hiệu nhận biết ĐÚNG của hình thang cân?", o: ["Hình thang có hai cạnh bên bằng nhau", "Hình thang có hai đường chéo bằng nhau", "Tứ giác có hai cạnh đối bằng nhau", "Tứ giác có hai đường chéo bằng nhau"], k: 1 },
-    { id: "p6", vh: 3, q: "Khẳng định nào sau đây ĐÚNG về mối quan hệ giữa các loại tứ giác?", o: ["Mọi hình chữ nhật là hình vuông", "Mọi hình bình hành là hình thoi", "Mọi hình vuông vừa là hình chữ nhật vừa là hình thoi", "Mọi hình thang cân là hình bình hành"], k: 2 },
-    { id: "p7", vh: 3, q: "Hình chữ nhật $ABCD$ trở thành hình vuông khi có thêm điều kiện nào?", o: ["$AC = BD$", "$OA = OC$", "$AC \\perp BD$", "$AB \\parallel CD$"], k: 2 },
-    { id: "p8", vh: 3, q: "Một tứ giác có hai đường chéo bằng nhau và cắt nhau tại trung điểm mỗi đường là:", o: ["Hình chữ nhật", "Hình thoi", "Hình thang cân không vuông", "Chưa đủ để kết luận"], k: 0 },
+    { id: "p1", part: "P", vh: 1, q: "Tứ giác $ABCD$ có $\\widehat{A}=80^\\circ$, $\\widehat{B}=100^\\circ$, $\\widehat{C}=75^\\circ$. Số đo góc $\\widehat{D}$ là:", o: ["$95^\\circ$", "$105^\\circ$", "$115^\\circ$", "$85^\\circ$"], k: 1 },
+    { id: "p2", part: "P", vh: 1, q: "Hình thang $ABCD$ ($AB \\parallel CD$) có $\\widehat{A}=110^\\circ$. Số đo góc $\\widehat{D}$ là:", o: ["$110^\\circ$", "$70^\\circ$", "$80^\\circ$", "$90^\\circ$"], k: 1 },
+    { id: "p3", part: "P", vh: 2, q: "Hình bình hành $ABCD$ có $\\widehat{A}=50^\\circ$. Số đo $\\widehat{C}$ và $\\widehat{B}$ lần lượt là:", o: ["$50^\\circ$ và $130^\\circ$", "$130^\\circ$ và $50^\\circ$", "$50^\\circ$ và $50^\\circ$", "$130^\\circ$ và $130^\\circ$"], k: 0 },
+    { id: "p4", part: "P", vh: 2, q: "Hình bình hành $ABCD$ có hai đường chéo cắt nhau tại $O$, $AC = 10\\text{ cm}$. Độ dài $OA$ là:", o: ["$5\\text{ cm}$", "$10\\text{ cm}$", "$20\\text{ cm}$", "$2{,}5\\text{ cm}$"], k: 0 },
+    { id: "p5", part: "P", vh: 2, q: "Hình thang cân $ABCD$ ($AB \\parallel CD$) có $\\widehat{D}=65^\\circ$. Số đo $\\widehat{C}$ và $\\widehat{A}$ lần lượt là:", o: ["$65^\\circ$ và $115^\\circ$", "$115^\\circ$ và $65^\\circ$", "$65^\\circ$ và $65^\\circ$", "$25^\\circ$ và $155^\\circ$"], k: 0 },
+    { id: "p6", part: "P", vh: 2, q: "Hình chữ nhật $ABCD$ có $AC = 12\\text{ cm}$, hai đường chéo cắt nhau tại $O$. Độ dài $OB$ là:", o: ["$6\\text{ cm}$", "$12\\text{ cm}$", "$24\\text{ cm}$", "$3\\text{ cm}$"], k: 0 },
+    { id: "p7", part: "C", vh: 1, q: "Hình thang là tứ giác có:", o: ["Hai cạnh đối bằng nhau", "Hai cạnh đối song song", "Bốn góc bằng nhau", "Hai đường chéo vuông góc"], k: 1 },
+    { id: "p8", part: "C", vh: 2, q: "Tính chất nào sau đây LUÔN ĐÚNG với mọi hình bình hành?", o: ["Hai đường chéo bằng nhau", "Hai đường chéo vuông góc", "Hai đường chéo cắt nhau tại trung điểm của mỗi đường", "Bốn cạnh bằng nhau"], k: 2 },
+    { id: "p9", part: "C", vh: 2, q: "Tính chất nào của hai đường chéo hình thoi KHÔNG phải lúc nào cũng đúng?", o: ["Vuông góc với nhau", "Cắt nhau tại trung điểm của mỗi đường", "Bằng nhau", "Là đường phân giác của các góc hình thoi"], k: 2 },
+    { id: "p10", part: "C", vh: 3, q: "Khẳng định nào sau đây ĐÚNG?", o: ["Mọi hình chữ nhật đều là hình vuông", "Mọi hình bình hành đều là hình thoi", "Mọi hình vuông vừa là hình chữ nhật vừa là hình thoi", "Mọi hình thang đều là hình bình hành"], k: 2 },
+    { id: "p11", part: "C", vh: 3, q: "Khẳng định nào là dấu hiệu nhận biết ĐÚNG của hình thang cân?", o: ["Hình thang có hai cạnh bên bằng nhau", "Hình thang có hai đường chéo bằng nhau", "Tứ giác có hai đường chéo bằng nhau", "Tứ giác có hai cạnh đối bằng nhau"], k: 1 },
+    { id: "p12", part: "C", vh: 3, q: "Hình chữ nhật $ABCD$ trở thành hình vuông khi có thêm điều kiện nào?", o: ["$AC = BD$", "$OA = OC$", "$AC \\perp BD$", "$AB \\parallel CD$"], k: 2 },
+    { id: "p13", part: "C", vh: 3, q: "Mệnh đề *“Tứ giác có hai đường chéo bằng nhau là hình chữ nhật”* là:", o: ["Đúng", "Sai, vì có hình thang cân (không có góc vuông) có hai đường chéo bằng nhau", "Sai, vì hai đường chéo hình chữ nhật vuông góc", "Đúng, vì đó là dấu hiệu nhận biết hình chữ nhật"], k: 1 },
+    { id: "p14", part: "C", vh: 3, q: "Bạn Lan đo bằng phần mềm 5 tứ giác khác nhau, lần nào tổng bốn góc cũng bằng $360^\\circ$. Vì sao như vậy vẫn CHƯA phải là chứng minh?", o: ["Vì phần mềm đo sai", "Vì mới kiểm tra một số hữu hạn trường hợp và phép đo chỉ gần đúng", "Vì định lí này sai với tứ giác lồi", "Vì phải đo đủ 10 tứ giác mới được"], k: 1 },
+    { id: "p15", part: "T", vh: 3, q: "Tứ giác $ABCD$ có $AB = BC = CD = DA = 5\\text{ cm}$ và $\\widehat{A} = 90^\\circ$. Tứ giác $ABCD$ là:", o: ["Hình thoi nhưng không phải hình vuông", "Hình vuông", "Hình chữ nhật nhưng không phải hình vuông", "Hình thang cân không phải hình bình hành"], k: 1 },
+    { id: "p16", part: "T", vh: 3, q: "Tứ giác $ABCD$ có $AB = AD$, $CB = CD$ và $AB \\neq CB$ (hình “cái diều”). Khẳng định nào ĐÚNG?", o: ["$ABCD$ là hình thoi", "Hai đường chéo $AC$ và $BD$ vuông góc với nhau", "Hai đường chéo bằng nhau", "$ABCD$ là hình bình hành"], k: 1 },
+    { id: "p17", part: "T", vh: 3, q: "Một tứ giác có bốn góc bằng nhau. Tứ giác đó là:", o: ["Hình thoi", "Hình chữ nhật", "Hình thang cân không phải hình chữ nhật", "Chưa đủ để kết luận"], k: 1 },
+    { id: "p18", part: "T", vh: 3, q: "Cho tam giác $ABC$, $M$ là trung điểm $BC$. Lấy điểm $D$ sao cho $M$ là trung điểm $AD$. Tứ giác $ABDC$ là:", o: ["Hình thang cân", "Hình bình hành", "Hình thoi", "Hình chữ nhật"], k: 1 },
+    { id: "p19", part: "T", vh: 3, q: "Một tứ giác lồi có thể có cả bốn góc đều nhọn không?", o: ["Có, nếu tứ giác nhỏ", "Không, vì khi đó tổng bốn góc nhỏ hơn $360^\\circ$", "Có, với hình thoi", "Không, vì tứ giác luôn có một góc vuông"], k: 1 },
+    { id: "p20", part: "T", vh: 3, q: "Một tấm kính dạng tứ giác có hai đường chéo cắt nhau tại trung điểm của mỗi đường và vuông góc với nhau. Tấm kính CHẮC CHẮN có dạng:", o: ["Hình chữ nhật", "Hình thoi", "Hình vuông", "Hình thang cân"], k: 1 },
   ];
 
   var POSTTEST = [
-    { id: "q1", vh: 1, q: "Tứ giác $MNPQ$ có $\\widehat{M}=65^\\circ, \\widehat{N}=115^\\circ, \\widehat{P}=90^\\circ$. Số đo góc $\\widehat{Q}$ là:", o: ["$80^\\circ$", "$90^\\circ$", "$100^\\circ$", "$110^\\circ$"], k: 1 },
-    { id: "q2", vh: 1, q: "Trong hình thang $ABCD$ ($AB \\parallel CD$), hai góc kề một cạnh bên có tổng luôn bằng:", o: ["$90^\\circ$", "$180^\\circ$", "$270^\\circ$", "$360^\\circ$"], k: 1 },
-    { id: "q3", vh: 2, q: "Cho hình bình hành $ABCD$ có $\\widehat{A}=70^\\circ$, giao điểm hai đường chéo là $O$. Khẳng định nào ĐÚNG?", o: ["$AC = BD$", "$\\widehat{B} = 70^\\circ$", "$OA = OC$ và $\\widehat{C} = 70^\\circ$", "$AC \\perp BD$"], k: 2 },
-    { id: "q4", vh: 2, q: "Hình thoi $ABCD$ có $AC = 12\\text{ cm}, BD = 16\\text{ cm}$. Độ dài cạnh $AB$ bằng:", o: ["$10\\text{ cm}$", "$14\\text{ cm}$", "$20\\text{ cm}$", "$8\\text{ cm}$"], k: 0 },
-    { id: "q5", vh: 2, q: "Vì sao mệnh đề *“Hình thang có hai cạnh bên bằng nhau là hình thang cân”* là SAI?", o: ["Vì hình thang cân không có hai cạnh bên bằng nhau", "Vì tồn tại phản ví dụ là hình bình hành (không có góc vuông)", "Vì hình thang không có hai đáy song song", "Vì hai đường chéo không bằng nhau"], k: 1 },
-    { id: "q6", vh: 3, q: "Mệnh đề nào sau đây ĐÚNG về quan hệ bao hàm?", o: ["Mọi hình bình hành đều là hình chữ nhật", "Mọi hình chữ nhật đều là hình thang cân", "Mọi tứ giác có 2 đường chéo vuông góc đều là hình thoi", "Mọi hình thoi đều là hình vuông"], k: 1 },
-    { id: "q7", vh: 3, q: "Hình thoi $ABCD$ trở thành hình vuông khi có thêm điều kiện tối thiểu nào?", o: ["$AB = CD$", "$AC \\perp BD$", "$AC = BD$", "$OA = OC$"], k: 2 },
-    { id: "q8", vh: 3, q: "Bác thợ mộc đã đóng khung $ABCD$ có $AB=CD, AD=BC$. Để chắc chắn khung vuông góc bằng thước dây, bác cần đo thêm:", o: ["$AB = AD$", "$AC = BD$", "$\\widehat{A} + \\widehat{C} = 180^\\circ$", "$AB \\parallel CD$"], k: 1 },
+    { id: "q1", part: "P", vh: 1, q: "Tứ giác $MNPQ$ có $\\widehat{M}=65^\\circ$, $\\widehat{N}=115^\\circ$, $\\widehat{P}=90^\\circ$. Số đo góc $\\widehat{Q}$ là:", o: ["$80^\\circ$", "$90^\\circ$", "$100^\\circ$", "$110^\\circ$"], k: 1 },
+    { id: "q2", part: "P", vh: 1, q: "Hình thang $ABCD$ ($AB \\parallel CD$) có $\\widehat{D}=55^\\circ$. Số đo góc $\\widehat{A}$ là:", o: ["$55^\\circ$", "$125^\\circ$", "$135^\\circ$", "$35^\\circ$"], k: 1 },
+    { id: "q3", part: "P", vh: 2, q: "Hình bình hành $ABCD$ có $\\widehat{B}=120^\\circ$. Số đo $\\widehat{D}$ và $\\widehat{A}$ lần lượt là:", o: ["$120^\\circ$ và $60^\\circ$", "$60^\\circ$ và $120^\\circ$", "$120^\\circ$ và $120^\\circ$", "$60^\\circ$ và $60^\\circ$"], k: 0 },
+    { id: "q4", part: "P", vh: 2, q: "Hình bình hành $ABCD$ có hai đường chéo cắt nhau tại $O$, $BD = 14\\text{ cm}$. Độ dài $OD$ là:", o: ["$7\\text{ cm}$", "$14\\text{ cm}$", "$28\\text{ cm}$", "$3{,}5\\text{ cm}$"], k: 0 },
+    { id: "q5", part: "P", vh: 2, q: "Hình thang cân $ABCD$ ($AB \\parallel CD$) có $\\widehat{A}=120^\\circ$. Số đo $\\widehat{B}$ và $\\widehat{D}$ lần lượt là:", o: ["$120^\\circ$ và $60^\\circ$", "$60^\\circ$ và $120^\\circ$", "$120^\\circ$ và $120^\\circ$", "$60^\\circ$ và $60^\\circ$"], k: 0 },
+    { id: "q6", part: "P", vh: 2, q: "Hình chữ nhật $MNPQ$ có $MP = 18\\text{ cm}$, hai đường chéo cắt nhau tại $O$. Độ dài $OQ$ là:", o: ["$9\\text{ cm}$", "$18\\text{ cm}$", "$36\\text{ cm}$", "$6\\text{ cm}$"], k: 0 },
+    { id: "q7", part: "C", vh: 1, q: "Hình bình hành là tứ giác có:", o: ["Hai cạnh đối song song", "Các cạnh đối song song", "Bốn cạnh bằng nhau", "Hai đường chéo bằng nhau"], k: 1 },
+    { id: "q8", part: "C", vh: 2, q: "Tính chất nào sau đây LUÔN ĐÚNG với mọi hình chữ nhật?", o: ["Hai đường chéo vuông góc", "Hai đường chéo bằng nhau", "Bốn cạnh bằng nhau", "Hai đường chéo là đường phân giác của các góc"], k: 1 },
+    { id: "q9", part: "C", vh: 2, q: "Tính chất nào của hai đường chéo hình chữ nhật KHÔNG phải lúc nào cũng đúng?", o: ["Bằng nhau", "Cắt nhau tại trung điểm của mỗi đường", "Vuông góc với nhau", "$OA = OB = OC = OD$"], k: 2 },
+    { id: "q10", part: "C", vh: 3, q: "Khẳng định nào sau đây ĐÚNG về quan hệ giữa các tứ giác?", o: ["Mọi hình thoi đều là hình vuông", "Mọi hình chữ nhật đều là hình bình hành", "Mọi hình thang cân đều là hình chữ nhật", "Mọi hình bình hành đều là hình chữ nhật"], k: 1 },
+    { id: "q11", part: "C", vh: 3, q: "Khẳng định nào là dấu hiệu nhận biết ĐÚNG của hình bình hành?", o: ["Tứ giác có hai cạnh đối song song", "Tứ giác có hai cạnh đối song song và hai cạnh còn lại bằng nhau", "Tứ giác có hai đường chéo cắt nhau tại trung điểm của mỗi đường", "Tứ giác có hai đường chéo bằng nhau"], k: 2 },
+    { id: "q12", part: "C", vh: 3, q: "Hình thoi $ABCD$ trở thành hình vuông khi có thêm điều kiện nào?", o: ["$AC \\perp BD$", "$AB = BC$", "$AC = BD$", "$OA = OC$"], k: 2 },
+    { id: "q13", part: "C", vh: 3, q: "Mệnh đề *“Hình thang có hai cạnh bên bằng nhau là hình thang cân”* là:", o: ["Đúng", "Sai, vì có hình bình hành (không phải hình chữ nhật) là hình thang có hai cạnh bên bằng nhau", "Sai, vì hình thang cân không có hai cạnh bên bằng nhau", "Đúng, vì đó là định nghĩa hình thang cân"], k: 1 },
+    { id: "q14", part: "C", vh: 3, q: "Bạn Nam đo bằng phần mềm 6 hình bình hành khác nhau, lần nào hai đường chéo cũng cắt nhau tại trung điểm của mỗi đường. Điều đó cho thấy:", o: ["Đã chứng minh xong tính chất", "Đây là một dự đoán có cơ sở, vẫn cần chứng minh bằng lập luận", "Tính chất chỉ đúng với 6 hình đó", "Phần mềm đã chứng minh hộ"], k: 1 },
+    { id: "q15", part: "T", vh: 3, q: "Tứ giác $ABCD$ có bốn góc vuông và $AC \\perp BD$. Tứ giác $ABCD$ là:", o: ["Hình chữ nhật nhưng không phải hình vuông", "Hình vuông", "Hình thoi nhưng không phải hình vuông", "Hình thang cân không phải hình bình hành"], k: 1 },
+    { id: "q16", part: "T", vh: 3, q: "Tứ giác $MNPQ$ có $MN = MQ$, $PN = PQ$ và $MN \\neq PN$. Khẳng định nào ĐÚNG?", o: ["$MNPQ$ là hình bình hành", "Hai đường chéo $MP$ và $NQ$ vuông góc với nhau", "Hai đường chéo bằng nhau", "$MNPQ$ là hình thoi"], k: 1 },
+    { id: "q17", part: "T", vh: 3, q: "Tứ giác lồi $ABCD$ có $\\widehat{A}=\\widehat{C}=90^\\circ$ và $\\widehat{B}=\\widehat{D}$. Tứ giác đó là:", o: ["Hình thoi", "Hình chữ nhật", "Hình thang cân không phải hình chữ nhật", "Chưa đủ để kết luận"], k: 1 },
+    { id: "q18", part: "T", vh: 3, q: "Hai thanh tre $AC$ và $BD$ dài bằng nhau, được buộc lại tại trung điểm $O$ của mỗi thanh. Tứ giác $ABCD$ luôn là:", o: ["Hình thoi", "Hình chữ nhật", "Hình thang cân không phải hình chữ nhật", "Hình bình hành không phải hình chữ nhật"], k: 1 },
+    { id: "q19", part: "T", vh: 3, q: "Một tứ giác lồi có thể có cả bốn góc đều tù không?", o: ["Có, nếu tứ giác rất lớn", "Không, vì khi đó tổng bốn góc lớn hơn $360^\\circ$", "Có, với hình thoi", "Có, với hình thang cân"], k: 1 },
+    { id: "q20", part: "T", vh: 3, q: "Một khung thép dạng tứ giác có hai đường chéo bằng nhau, vuông góc với nhau và cắt nhau tại trung điểm của mỗi đường. Khung đó CHẮC CHẮN có dạng:", o: ["Hình chữ nhật không phải hình vuông", "Hình thoi không phải hình vuông", "Hình vuông", "Hình thang cân"], k: 2 },
   ];
 
+  var TEST_PARTS = { P: "Kiến thức thủ tục", C: "Kiến thức khái niệm", T: "Chuyển giao" };
+
   global.KHGeoLabData = {
+    APP_VERSION: APP_VERSION,
+    STEP_DEFS: STEP_DEFS,
+    CONDITIONS: CONDITIONS,
+    PREDICT: PREDICT,
+    PHASE_AI_CAP: PHASE_AI_CAP,
+    TEST_PARTS: TEST_PARTS,
     BRUNER_STEPS: BRUNER_STEPS,
     VAN_HIELE: VAN_HIELE,
     SCAFFOLD_MODES: SCAFFOLD_MODES,

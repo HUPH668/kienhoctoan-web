@@ -623,10 +623,15 @@
 
     function onUp() {
       if (!drag) return;
-      var now = Date.now();
-      if (opts.onEvent && now - lastEventAt > 900) {
-        lastEventAt = now;
-        opts.onEvent("drag", { preset: state.preset, target: drag.kind + "_" + drag.idx });
+      // Ghi lại MỖI lần thả chuột kèm tóm tắt hình dạng lúc thả (phục vụ phân tích chiến lược khám phá).
+      lastEventAt = Date.now();
+      if (opts.onEvent) {
+        var mm = getMeasurements();
+        opts.onEvent("drag", {
+          preset: state.preset, target: drag.kind + "_" + drag.idx, convex: !!mm.convex,
+          sides: mm.sides, angles: mm.angles,
+          diag: { AC: mm.diagonals.AC, BD: mm.diagonals.BD, angleO: mm.diagonals.angleO },
+        });
       }
       drag = null;
       draw();

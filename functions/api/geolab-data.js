@@ -96,6 +96,24 @@ export async function onRequestPost(context) {
       return jsonRes(data);
     }
 
+    if (action === "save_prediction") {
+      if (sess.role !== "student" || !sess.pid) return jsonRes({ ok: true, skipped: "teacher_preview" });
+      const data = await sbRpc(context, "geolab_r_log_event", {
+        p_key: pKey,
+        p_pid: sess.pid,
+        p_topic_id: String(body.topic_id || "t1"),
+        p_step_no: 2,
+        p_event_type: "prediction_locked",
+        p_payload: {
+          choice: body.choice,
+          correct: !!body.correct,
+          reason: String(body.reason || ""),
+          question: String(body.question || ""),
+        },
+      });
+      return jsonRes(data);
+    }
+
     if (action === "log_event") {
       if (sess.role !== "student" || !sess.pid) return jsonRes({ ok: true, skipped: "teacher_preview" });
       const data = await sbRpc(context, "geolab_r_log_event", {

@@ -157,17 +157,24 @@ function renderGatePage(origin, opt = {}) {
   }), errMsg ? 401 : 200);
 }
 
-function renderWorkspacePage(origin, sess) {
+function renderWorkspacePage(origin, sess, cfEnv = {}) {
   const path = "/ai-geolab";
   const isTeacher = sess.role === "teacher";
   const title = (isTeacher ? "AI-GeoLab – Trang Quản lí & Nghiên cứu Giáo viên" : "AI-GeoLab – Phòng thí nghiệm khám phá Tứ giác (Toán 8)") + ` | ${BRAND.name}`;
   const desc = `Phòng thí nghiệm khám phá hình học thông minh AI-GeoLab (Chương III: Tứ giác – Toán 8).`;
+
+  const rawAiMode = String(cfEnv.GEOLAB_AI_MODE || "limited").toLowerCase().trim();
+  const aiMode = (rawAiMode === "off" || rawAiMode === "full") ? rawAiMode : "limited";
+  const ipsClasses = String(cfEnv.GEOLAB_IPS_CLASSES || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  const condition = ipsClasses.includes(String(sess.className || "").trim().toLowerCase()) ? "I-PS" : "PS-I";
 
   const clientSession = {
     role: sess.role,
     name: sess.name || "",
     className: sess.className || "",
     anonCode: sess.anonCode || "",
+    condition,
+    aiMode,
   };
 
   const body = `<section class="gl-hero">
@@ -209,7 +216,7 @@ export async function onRequestGet(context) {
   const origin = siteOrigin(context);
   const sess = await getGeolabSession(context);
   if (!sess) return renderGatePage(origin);
-  return renderWorkspacePage(origin, sess);
+  return renderWorkspacePage(origin, sess, context.env || {});
 }
 
 export async function onRequestPost(context) {

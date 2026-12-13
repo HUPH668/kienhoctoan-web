@@ -1,8 +1,8 @@
-/* Module 6 — Teacher Analytics & Research Paper Command Center (v2)
-   Dành riêng cho Giáo viên / Nghiên cứu sinh (truy cập bằng khoá giáo viên).
-   Hiển thị 100% dữ liệu thực từ Supabase, tính thống kê APA/SPSS (Mean, SD, Paired t, Cohen's d, Hake <g>),
-   6 biểu đồ, bảng quản lí học sinh (có nút bật/tắt ẩn danh), chấm Rubric 8 tiêu chí, sao chép bảng Word,
-   in báo cáo PDF A4 và xuất 5 bộ CSV chuẩn SPSS/Excel. */
+/* Trang Quản lí & Dữ liệu nghiên cứu cho Giáo viên – v1.0
+   - Thống kê mô tả trước/sau, TÁCH THEO ĐIỀU KIỆN thực nghiệm (PS-I / I-PS).
+   - Hiệu ứng ghép cặp trong một nhóm được ghi rõ là d_z (= Δ trung bình / SD của Δ); KHÔNG so với ngưỡng 0,2/0,5/0,8 của d thông thường.
+   - So sánh hai nhóm chính thức cần làm bằng ANCOVA (điểm sau ~ điều kiện + điểm trước) trong SPSS/R từ file CSV xuất ra.
+   - File CSV xuất ra KHÔNG chứa họ tên học sinh. */
 (function (global) {
   "use strict";
 
@@ -46,10 +46,8 @@
     var sdDiff = diffs.length >= 2 ? sd(diffs) : null;
     var tStat = (diffs.length >= 2 && sdDiff > 0) ? (mDiff / (sdDiff / Math.sqrt(diffs.length))) : null;
     var cohenD = (diffs.length >= 2 && sdDiff > 0) ? (mDiff / sdDiff) : null;
-    var effectLabel = cohenD == null ? "Cần ≥ 2 HS có đủ Pre & Post"
-      : (Math.abs(cohenD) >= 0.8 ? "Ảnh hưởng RẤT LỚN (d ≥ 0.8)"
-        : (Math.abs(cohenD) >= 0.5 ? "Ảnh hưởng TRUNG BÌNH (0.5 ≤ d < 0.8)"
-          : (Math.abs(cohenD) >= 0.2 ? "Ảnh hưởng NHỎ (0.2 ≤ d < 0.5)" : "Không đáng kể (d < 0.2)")));
+    var effectLabel = cohenD == null ? "Cần ≥ 2 HS có đủ điểm trước & sau"
+      : "d_z ghép cặp trong nhóm – chỉ mang tính mô tả; so sánh 2 nhóm dùng ANCOVA";
     var hakeG = (pPre.length && mean(pPre) < 10) ? ((mean(pPost) - mean(pPre)) / (10 - mean(pPre))) : null;
 
     var aiArr = students.map(function (s) { return Number(s.avg_ai_level || 0); });
@@ -74,6 +72,17 @@
       totalRev: totalRev, totalEvents: totalEvents, totalAiReq: totalAiReq, totalJournals: totalJournals,
     };
   }
+
+  function byCondition(students, paired) {
+    var out = {};
+    ["ps-i", "i-ps"].forEach(function (c) {
+      var ss = students.filter(function (s) { return s.condition === c; });
+      var pp = (paired || []).filter(function (p) { return p.condition === c; });
+      if (ss.length) out[c] = calcResearchStats(ss, pp);
+    });
+    return out;
+  }
+  var COND_NAME = { "ps-i": "PS-I (khám phá trước – dạy sau)", "i-ps": "I-PS (dạy trước – khám phá sau)" };
 
   async function api(action, payload) {
     var r = await fetch("/api/geolab-data", {
@@ -176,7 +185,7 @@
       + '<tr><td>Điểm Pre-test (Mean ± SD)</td><td class="num">' + (st.mPre != null ? fmt(st.mPre) + ' ± ' + fmt(st.sdPre || 0) : '—') + '</td><td>n = ' + st.nPre + (st.minPre != null ? ' (Min ' + st.minPre + ' – Max ' + st.maxPre + ')' : '') + '</td></tr>'
       + '<tr><td>Điểm Post-test (Mean ± SD)</td><td class="num">' + (st.mPost != null ? fmt(st.mPost) + ' ± ' + fmt(st.sdPost || 0) : '—') + '</td><td>n = ' + st.nPost + (st.minPost != null ? ' (Min ' + st.minPost + ' – Max ' + st.maxPost + ')' : '') + '</td></tr>'
       + '<tr><td>Độ tăng trung bình Δ (Sau − Trước, ghép cặp)</td><td class="num">' + (st.mDiff != null ? (st.mDiff >= 0 ? '+' : '') + fmt(st.mDiff) + ' ± ' + fmt(st.sdDiff || 0) : '—') + '</td><td>n ghép cặp = ' + st.nPaired + '</td></tr>'
-      + '<tr><td>Kiểm định t ghép cặp / Hiệu lực Cohen\'s d</td><td class="num">' + (st.tStat != null ? 't = ' + fmt(st.tStat) + ' | d = ' + fmt(st.cohenD) : '—') + '</td><td>' + esc(st.effectLabel) + '</td></tr>'
+      + '<tr><td>Kiểm định t ghép cặp / d_z (mô tả)</td><td class="num">' + (st.tStat != null ? 't = ' + fmt(st.tStat) + ' | d = ' + fmt(st.cohenD) : '—') + '</td><td>' + esc(st.effectLabel) + '</td></tr>'
       + '<tr><td>Hệ số tiến bộ chuẩn hoá Hake &lt;g&gt;</td><td class="num">' + (st.hakeG != null ? fmt(st.hakeG, 3) : '—') + '</td><td>&lt;g&gt; = (Sau − Trước) / (10 − Trước)</td></tr>'
       + '<tr><td>Mức hỗ trợ giàn giáo AI trung bình (0–5)</td><td class="num">' + fmt(st.mAi) + ' ± ' + fmt(st.sdAi) + '</td><td>Tổng ' + st.totalAiReq + ' lượt hỏi AI · Tỉ lệ độc lập: ' + st.indepRate + '%</td></tr>'
       + '<tr><td>Mức độ tham gia khám phá (Nhật kí / Giả thuyết / Thao tác)</td><td class="num">' + st.totalJournals + ' / ' + st.totalRev + ' / ' + st.totalEvents + '</td><td>Số nhật kí đã viết / Lần chỉnh sửa giả thuyết / Thao tác hình học</td></tr>'
@@ -187,10 +196,10 @@
         return '<tr><td>TC' + (i + 1) + '</td><td>' + esc(c.name) + '</td><td class="num"><b>' + fmt(rub["c" + (i + 1)] || 0, 2) + '</b></td></tr>';
       }).join("") + '</tbody></table>'
       + '<h2>Bảng 3. Mức độ hoàn thành và mức hỗ trợ AI theo 9 chủ đề chương Tứ giác</h2>'
-      + '<table><thead><tr><th>Bài</th><th>Chủ đề</th><th class="num">HS tham gia</th><th class="num">Hoàn thành 8/8</th><th class="num">Bước TB</th><th class="num">Mức AI TB</th></tr></thead><tbody>'
+      + '<table><thead><tr><th>Bài</th><th>Chủ đề</th><th class="num">HS tham gia</th><th class="num">Hoàn thành</th><th class="num">Bước TB</th><th class="num">Mức AI TB</th></tr></thead><tbody>'
       + DATA.TOPICS.map(function (t) {
         var ts = topicMap[t.id] || { participants: 0, completed: 0, avg_steps: 0, avg_ai: 0 };
-        return '<tr><td>Bài ' + t.order + '</td><td>' + esc(t.title) + '</td><td class="num">' + ts.participants + '</td><td class="num">' + ts.completed + '</td><td class="num">' + ts.avg_steps + '/8</td><td class="num">M' + ts.avg_ai + '</td></tr>';
+        return '<tr><td>Bài ' + t.order + '</td><td>' + esc(t.title) + '</td><td class="num">' + ts.participants + '</td><td class="num">' + ts.completed + '</td><td class="num">' + ts.avg_steps + '</td><td class="num">M' + ts.avg_ai + '</td></tr>';
       }).join("") + '</tbody></table>'
       + '<h2>Bảng 4. Danh sách học sinh ẩn danh phục vụ phụ lục nghiên cứu (N = ' + students.length + ')</h2>'
       + '<table><thead><tr><th>Mã ẩn danh</th><th>Lớp</th><th class="num">Bài xong</th><th class="num">Pre</th><th class="num">Post</th><th class="num">Δ</th><th class="num">AI TB</th><th class="num">Rubric TB</th></tr></thead><tbody>'
@@ -209,7 +218,7 @@
     var lastData = null;
 
     async function loadAndDraw() {
-      container.innerHTML = '<div class="gl-card" style="text-align:center;padding:34px;color:#475569"><b>Đang tổng hợp dữ liệu nghiên cứu thực tế từ Supabase…</b></div>';
+      container.innerHTML = '<div class="gl-card" style="text-align:center;padding:34px;color:#475569"><b>Đang tổng hợp dữ liệu nghiên cứu…</b></div>';
       try {
         var data = await api("teacher_analytics", { className: selectedClass || null });
         lastData = data;
@@ -233,9 +242,9 @@
       var topicMap = {};
       (data.topic_stats || []).forEach(function (t) { topicMap[t.topic_id] = t; });
       var aiDist = data.ai_level_dist || {};
-      var vhDist = data.van_hiele_dist || {};
+      var predStats = data.prediction_stats || {};
+      var bc = byCondition(students, data.paired_scores || []);
       var maxAiCnt = Math.max(1, Number(aiDist[1] || 0), Number(aiDist[2] || 0), Number(aiDist[3] || 0), Number(aiDist[4] || 0), Number(aiDist[5] || 0));
-      var maxVhCnt = Math.max(1, Number(vhDist[1] || 0), Number(vhDist[2] || 0), Number(vhDist[3] || 0));
 
       var classOpts = '<option value="">Tất cả lớp (' + (data.classes || []).length + ' lớp)</option>'
         + (data.classes || []).map(function (c) {
@@ -262,7 +271,7 @@
         + '<div class="gl-kpi"><b>' + st.nTotal + '</b><span>Học sinh tham gia (N)</span></div>'
         + '<div class="gl-kpi"><b>' + (st.mPre != null ? fmt(st.mPre) : "—") + '</b><span>Pre-test TB (SD=' + (st.sdPre != null ? fmt(st.sdPre) : "—") + ')</span></div>'
         + '<div class="gl-kpi"><b>' + (st.mPost != null ? fmt(st.mPost) : "—") + '</b><span>Post-test TB (SD=' + (st.sdPost != null ? fmt(st.sdPost) : "—") + ')</span></div>'
-        + '<div class="gl-kpi"><b>' + (st.mDiff != null ? (st.mDiff >= 0 ? "+" : "") + fmt(st.mDiff) : "—") + '</b><span>Độ tăng Δ · Cohen\'s d = ' + (st.cohenD != null ? fmt(st.cohenD) : "—") + '</span></div>'
+        + '<div class="gl-kpi"><b>' + (st.mDiff != null ? (st.mDiff >= 0 ? "+" : "") + fmt(st.mDiff) : "—") + '</b><span>Độ tăng Δ · d_z = ' + (st.cohenD != null ? fmt(st.cohenD) : "—") + '</span></div>'
         + '<div class="gl-kpi"><b>M' + fmt(st.mAi, 2) + '</b><span>Mức AI TB · Độc lập ' + st.indepRate + '%</span></div>'
         + '</div>'
 
@@ -271,28 +280,37 @@
         + '<div class="gl-card-h"><h3>Bảng thống kê chuẩn bài báo khoa học (APA / SPSS)</h3><span class="gl-pill">' + esc(st.effectLabel) + '</span></div>'
         + '<div style="overflow:auto"><table class="gl-tbl"><thead><tr><th>Chỉ số phân tích</th><th>Kết quả định lượng</th><th>Diễn giải phục vụ báo cáo</th></tr></thead><tbody>'
         + '<tr><td><b>Pre-test vs Post-test</b></td><td>Trước: <b>' + (st.mPre != null ? fmt(st.mPre) + ' ± ' + fmt(st.sdPre || 0) : '—') + '</b> (n=' + st.nPre + ') → Sau: <b>' + (st.mPost != null ? fmt(st.mPost) + ' ± ' + fmt(st.sdPost || 0) : '—') + '</b> (n=' + st.nPost + ')</td><td>Chênh lệch ghép cặp (n=' + st.nPaired + '): <b>Δ = ' + (st.mDiff != null ? (st.mDiff >= 0 ? '+' : '') + fmt(st.mDiff) : '—') + '</b></td></tr>'
-        + '<tr><td><b>Kiểm định t &amp; Mức ảnh hưởng</b></td><td><b>t = ' + (st.tStat != null ? fmt(st.tStat) : '—') + '</b> · <b>Cohen\'s d = ' + (st.cohenD != null ? fmt(st.cohenD) : '—') + '</b> · <b>Hake &lt;g&gt; = ' + (st.hakeG != null ? fmt(st.hakeG, 3) : '—') + '</b></td><td>' + esc(st.effectLabel) + '</td></tr>'
+        + '<tr><td><b>Kiểm định t &amp; Mức ảnh hưởng</b></td><td><b>t = ' + (st.tStat != null ? fmt(st.tStat) : '—') + '</b> · <b>d_z = ' + (st.cohenD != null ? fmt(st.cohenD) : '—') + '</b> · <b>Hake &lt;g&gt; = ' + (st.hakeG != null ? fmt(st.hakeG, 3) : '—') + '</b></td><td>' + esc(st.effectLabel) + '</td></tr>'
         + '<tr><td><b>Mức độ tự chủ &amp; Giàn giáo AI</b></td><td>Mức AI TB: <b>' + fmt(st.mAi) + ' ± ' + fmt(st.sdAi) + '</b> (thang 0–5) · Tổng <b>' + st.totalAiReq + '</b> lượt hỏi</td><td>Hoàn thành <b>' + st.totalDone + '</b> bài, trong đó <b>' + st.totalIndep + '</b> bài độc lập (' + st.indepRate + '%)</td></tr>'
         + '<tr><td><b>Bằng chứng khám phá thực nghiệm</b></td><td><b>' + st.totalJournals + '</b> Nhật kí · <b>' + st.totalRev + '</b> lần sửa giả thuyết · <b>' + st.totalEvents + '</b> thao tác hình học</td><td>Dữ liệu có dấu thời gian thực, không suy luận năng lực chỉ từ số lần nhấp</td></tr>'
+        + '</tbody></table></div></div>'
+
+        // Bảng theo điều kiện thực nghiệm
+        + '<div class="gl-card" style="margin-bottom:14px"><div class="gl-card-h"><h3>Theo điều kiện thực nghiệm</h3><span class="gl-pill soft">Phân tích chính thức: ANCOVA trên file CSV “Tổng hợp HS”</span></div>'
+        + '<div style="overflow:auto"><table class="gl-tbl"><thead><tr><th>Điều kiện</th><th>N</th><th>Điểm trước (M ± SD)</th><th>Điểm sau (M ± SD)</th><th>Δ ghép cặp (n)</th><th>d_z</th></tr></thead><tbody>'
+        + (Object.keys(bc).length ? Object.keys(bc).map(function (c) {
+          var x = bc[c];
+          return '<tr><td><b>' + esc(COND_NAME[c] || c) + '</b></td><td>' + x.nTotal + '</td><td>' + (x.mPre != null ? fmt(x.mPre) + ' ± ' + fmt(x.sdPre || 0) : '—') + '</td><td>' + (x.mPost != null ? fmt(x.mPost) + ' ± ' + fmt(x.sdPost || 0) : '—') + '</td><td>' + (x.mDiff != null ? (x.mDiff >= 0 ? '+' : '') + fmt(x.mDiff) + ' (' + x.nPaired + ')' : '—') + '</td><td>' + (x.cohenD != null ? fmt(x.cohenD) : '—') + '</td></tr>';
+        }).join("") : '<tr><td colspan="6" style="color:#64748b">Chưa có dữ liệu.</td></tr>')
         + '</tbody></table></div></div>'
 
         // 6 Biểu đồ trực quan
         + '<div class="gl-charts">'
         + '<div class="gl-chart-box"><h3>1. Biểu đồ Radar 8 tiêu chí Rubric (n=' + (rub.n || 0) + ')</h3>' + renderRadarSvg(rub, ["TC1", "TC2", "TC3", "TC4", "TC5", "TC6", "TC7", "TC8"]) + '</div>'
         + '<div class="gl-chart-box"><h3>2. So sánh điểm Trước – Sau học tập</h3>' + renderPrePostSvg(st) + '</div>'
-        + '<div class="gl-chart-box"><h3>3. Phân bố mức tư duy Van Hiele</h3>'
-        + [1, 2, 3].map(function (lv) {
-          var c = Number(vhDist[lv] || 0);
-          var pct = Math.round((c * 100) / maxVhCnt);
-          return '<div class="gl-bar-row"><span>' + esc(DATA.VAN_HIELE[lv].short) + '</span><div class="gl-bar-tr"><i style="width:' + pct + '%;background:' + DATA.VAN_HIELE[lv].color + '"></i></div><b>' + c + ' HS</b></div>';
+        + '<div class="gl-chart-box"><h3>3. Tỉ lệ dự đoán ban đầu đúng theo bài (Pha 1)</h3>'
+        + DATA.TOPICS.map(function (t) {
+          var ps = predStats[t.id] || { n: 0, correct: 0 };
+          var pct = ps.n ? Math.round((ps.correct * 100) / ps.n) : 0;
+          return '<div class="gl-bar-row"><span>Bài ' + t.order + '</span><div class="gl-bar-tr"><i style="width:' + pct + '%"></i></div><b>' + (ps.n ? pct + "% (n=" + ps.n + ")" : "—") + '</b></div>';
         }).join("") + '</div>'
         + '<div class="gl-chart-box"><h3>4. Heatmap 9 chủ đề Tứ giác (Độ khó &amp; AI)</h3><div class="gl-hm-grid">'
         + DATA.TOPICS.map(function (t) {
           var ts = topicMap[t.id] || { participants: 0, completed: 0, avg_ai: 0 };
           var bg = ts.avg_ai >= 3.2 ? "#fee2e2" : (ts.avg_ai >= 2 ? "#fef3c7" : (ts.participants ? "#ecfdf5" : "#f8fafc"));
-          return '<div class="gl-hm-cell" style="background:' + bg + '"><b>Bài ' + t.order + '. ' + esc(t.title) + '</b><div style="color:#475569;margin-top:3px">Xong: ' + ts.completed + '/' + ts.participants + ' · AI: M' + ts.avg_ai + '</div></div>';
+          return '<div class="gl-hm-cell" style="background:' + bg + '"><b>Bài ' + t.order + '. ' + esc(t.title) + '</b><div style="color:#475569;margin-top:3px">Xong: ' + ts.completed + '/' + ts.participants + ' · Bước TB: ' + (ts.avg_steps || 0) + ' · AI: M' + ts.avg_ai + '</div></div>';
         }).join("") + '</div></div>'
-        + '<div class="gl-chart-box"><h3>5. Phân bố mức giàn giáo AI Vygotsky</h3>'
+        + '<div class="gl-chart-box"><h3>5. Phân bố mức hỗ trợ AI được cấp (giàn giáo)</h3>'
         + [1, 2, 3, 4, 5].map(function (lv) {
           var c = Number(aiDist[lv] || 0);
           var pct = Math.round((c * 100) / maxAiCnt);
@@ -309,7 +327,7 @@
         + '<div class="gl-card-h"><h3>Danh sách học sinh tham gia (' + filtered.length + '/' + students.length + ' HS)</h3>'
         + '<span style="font-size:12.5px;color:#64748b">Bấm <b>Xem bài &amp; Chấm</b> để đọc Nhật kí, ảnh hình học và xác nhận điểm Rubric</span></div>'
         + (filtered.length
-          ? '<div style="overflow:auto"><table class="gl-tbl"><thead><tr><th>Mã NC</th><th>Họ tên học sinh</th><th>Lớp</th><th>Tiến độ</th><th>Pre → Post (Δ)</th><th>AI TB</th><th>Nhật kí</th><th>Rubric TB</th><th>Thao tác</th></tr></thead><tbody>'
+          ? '<div style="overflow:auto"><table class="gl-tbl"><thead><tr><th>Mã NC</th><th>Họ tên học sinh</th><th>Lớp</th><th>ĐK</th><th>Tiến độ</th><th>Pre → Post (Δ)</th><th>AI TB</th><th>Nhật kí</th><th>Rubric TB</th><th>Thao tác</th></tr></thead><tbody>'
             + filtered.map(function (s) {
               var displayName = maskNames ? ("<i>(Đã ẩn danh)</i>") : ('<b>' + esc(s.full_name) + '</b>');
               var gainBadge = s.gain != null ? (' <span class="gl-pill ' + (s.gain >= 0 ? "ok" : "warn") + '">' + (s.gain >= 0 ? "+" : "") + s.gain + '</span>') : "";
@@ -317,11 +335,12 @@
                 + '<td><code>' + esc(s.anon_code) + '</code></td>'
                 + '<td>' + displayName + '</td>'
                 + '<td>' + esc(s.class_name) + '</td>'
+                + '<td><span class="gl-pill soft">' + esc(s.condition || "") + '</span></td>'
                 + '<td><b>' + s.topics_done + '/9</b> bài <span style="color:#64748b">(' + s.steps_done + ' bước)</span></td>'
                 + '<td>' + (s.pre_score != null ? s.pre_score : "—") + ' → ' + (s.post_score != null ? s.post_score : "—") + gainBadge + '</td>'
                 + '<td>M' + s.avg_ai_level + ' <span style="color:#64748b">(' + s.ai_requests + ')</span></td>'
                 + '<td>' + s.journal_count + ' bài</td>'
-                + '<td>' + (s.rubric_avg != null ? ('<b>' + s.rubric_avg + '/4</b> ' + (s.teacher_graded ? '<span class="gl-pill ok">GV ✓</span>' : '<span class="gl-pill soft">AI</span>')) : "—") + '</td>'
+                + '<td>' + (s.rubric_avg != null ? ('<b>' + s.rubric_avg + '/4</b> ' + (s.teacher_graded ? '<span class="gl-pill ok">GV ✓</span>' : "")) : "—") + '</td>'
                 + '<td style="white-space:nowrap">'
                 + '<button type="button" class="gl-btn sm soft-pr" data-openstu="' + esc(s.student_id) + '">Xem bài &amp; Chấm</button> '
                 + '<button type="button" class="gl-btn sm ghost" data-delstu="' + esc(s.student_id) + '" data-stuname="' + esc(s.full_name) + '" title="Xoá bản ghi thử nghiệm này">Xoá</button>'
@@ -332,13 +351,17 @@
 
         // Xuất dữ liệu nghiên cứu (5 CSV chuẩn SPSS/Excel)
         + '<div class="gl-card">'
-        + '<div class="gl-card-h"><h3>Xuất dữ liệu nghiên cứu (CSV ẩn danh GL-XXXXXX · UTF-8 mở thẳng Excel / SPSS / R)</h3></div>'
+        + '<div class="gl-card-h"><h3>Xuất dữ liệu nghiên cứu (CSV ẩn danh GL-XXXXXX, không có họ tên · mở bằng Excel / SPSS / R)</h3></div>'
         + '<div style="display:flex;gap:8px;flex-wrap:wrap">'
-        + '<button type="button" class="gl-btn sm pr" data-exp="summary">1. Tổng hợp HS (SPSS/Excel)</button>'
-        + '<button type="button" class="gl-btn sm soft-pr" data-exp="journals">2. Nhật kí &amp; Giả thuyết</button>'
-        + '<button type="button" class="gl-btn sm soft-pr" data-exp="rubrics">3. Điểm Rubric 8 tiêu chí</button>'
-        + '<button type="button" class="gl-btn sm" data-exp="ai_logs">4. Nhật kí hội thoại AI</button>'
-        + '<button type="button" class="gl-btn sm" data-exp="events">5. Nhật kí thao tác hình học</button>'
+        + '<button type="button" class="gl-btn sm pr" data-exp="summary">1. Tổng hợp HS (điểm trước/sau theo 3 phần)</button>'
+        + '<button type="button" class="gl-btn sm pr" data-exp="tests">2. Đề kiểm tra từng câu (0/1 – tính KR-20)</button>'
+        + '<button type="button" class="gl-btn sm soft-pr" data-exp="predictions">3. Dự đoán ban đầu</button>'
+        + '<button type="button" class="gl-btn sm soft-pr" data-exp="hypotheses">4. Các phiên bản giả thuyết</button>'
+        + '<button type="button" class="gl-btn sm soft-pr" data-exp="journals">5. Nhật kí khám phá (bản cuối)</button>'
+        + '<button type="button" class="gl-btn sm" data-exp="journal_versions">6. Mọi lần lưu Nhật kí</button>'
+        + '<button type="button" class="gl-btn sm" data-exp="rubrics">7. Điểm Rubric (GV chấm)</button>'
+        + '<button type="button" class="gl-btn sm" data-exp="ai_logs">8. Hội thoại AI (có cột mã hoá ICAP)</button>'
+        + '<button type="button" class="gl-btn sm" data-exp="events">9. Nhật kí thao tác</button>'
         + '</div></div>';
 
       // Wire events
@@ -357,7 +380,7 @@
           "Điểm Post-test (Mean ± SD)\t" + (st.mPost != null ? fmt(st.mPost) + " ± " + fmt(st.sdPost || 0) : "—") + "\tn=" + st.nPost,
           "Độ tăng Δ (ghép cặp)\t" + (st.mDiff != null ? fmt(st.mDiff) + " ± " + fmt(st.sdDiff || 0) : "—") + "\tn=" + st.nPaired,
           "Kiểm định t ghép cặp\t" + (st.tStat != null ? fmt(st.tStat) : "—") + "\t",
-          "Cohen's d\t" + (st.cohenD != null ? fmt(st.cohenD) : "—") + "\t" + st.effectLabel,
+          "d_z (ghép cặp)\t" + (st.cohenD != null ? fmt(st.cohenD) : "—") + "\t" + st.effectLabel,
           "Hake <g>\t" + (st.hakeG != null ? fmt(st.hakeG, 3) : "—") + "\t",
           "Mức hỗ trợ AI TB (0-5)\t" + fmt(st.mAi) + " ± " + fmt(st.sdAi) + "\tĐộc lập: " + st.indepRate + "%",
         ].join("\n");
@@ -440,23 +463,28 @@
             + '<div style="margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
             + '<label for="glModTopic" style="font-size:13px;font-weight:700">Chọn bài học:</label>'
             + '<select id="glModTopic" class="gl-sel">' + tOpts + '</select>'
-            + (pr ? '<span class="gl-pill">Đã xong ' + (pr.completed_steps || []).length + '/8 bước · Mức AI: M' + (pr.max_ai_level || 0) + '</span>' : '<span class="gl-pill soft">Chưa mở bài này</span>')
+            + (pr ? '<span class="gl-pill">Đã xong ' + (pr.completed_steps || []).length + ' bước · Mức AI: M' + (pr.max_ai_level || 0) + '</span>' : '<span class="gl-pill soft">Chưa mở bài này</span>')
             + '</div>'
             + (j && j.snapshot_data ? '<div class="gl-snap-box" style="margin-bottom:12px"><div style="font-size:12px;font-weight:700;margin-bottom:5px">Ảnh sản phẩm hình học học sinh chụp:</div><img src="' + j.snapshot_data + '" alt="Ảnh hình học"></div>' : "")
             + (j ? '<div style="background:#f8faff;border:1px solid #e2e8f0;border-radius:11px;padding:12px;margin-bottom:12px;font-size:13px;line-height:1.55">'
-              + '<div><b>1. Quan sát:</b> ' + esc(j.observations || "(Trống)") + '</div>'
-              + '<div><b>2. Giả thuyết:</b> ' + esc(j.hypothesis || "(Trống)") + '</div>'
-              + '<div><b>3. Cách kiểm chứng:</b> ' + esc(j.verification_method || "(Trống)") + '</div>'
-              + '<div><b>4. Kết quả khảo sát:</b> ' + esc(j.survey_results || "(Trống)") + '</div>'
-              + '<div><b>5. Lập luận:</b> ' + esc(j.explanation || "(Trống)") + '</div>'
-              + '<div><b>6. Kết luận:</b> ' + esc(j.conclusion || "(Trống)") + '</div>'
-              + '<div><b>7. Khó khăn:</b> ' + esc(j.difficulties || "(Không)") + '</div>'
-              + ((j.hypothesis_history || []).length ? '<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:700;color:#4527a0">Lịch sử sửa giả thuyết (' + j.hypothesis_history.length + ' lần)</summary><ol style="margin:4px 0 0;padding-left:18px">' + j.hypothesis_history.map(function (h) { return '<li>' + esc(h.text) + '</li>'; }).join("") + '</ol></details>' : "")
+              + (function () {
+                var pq = (DATA.PREDICT || {})[selTopic], pr = j.prediction;
+                var hist = (j.hypothesis_history || []).map(function (h) { return '<li>' + esc(h.text) + ' <small style="color:#64748b">(' + esc(h.source) + ' · ' + esc(new Date(h.at).toLocaleString("vi-VN")) + ')</small></li>'; }).join("");
+                return '<div><b>Dự đoán ban đầu:</b> ' + (pr && pq ? esc(pq.o[pr.choice] || "") + (pr.correct ? ' <span class="gl-pill ok">đúng</span>' : ' <span class="gl-pill warn">chưa đúng</span>') + ' — <i>' + esc(pr.reason || "") + '</i>' : "(Không có)") + '</div>'
+                  + '<div><b>Quan sát (tự viết):</b> ' + esc(j.observations || "(Trống)") + '</div>'
+                  + '<div><b>Các phiên bản giả thuyết:</b>' + (hist ? '<ol style="margin:2px 0 0;padding-left:18px">' + hist + '</ol>' : " (Trống)") + (j.hyp_blocks_used ? ' <span class="gl-pill warn">có dùng mảnh ghép</span>' : "") + '</div>'
+                  + '<div><b>Kiểm chứng:</b> ' + esc((j.verification_chips || []).join("; ")) + ' — ' + esc(j.verification_text || "") + (j.verdict ? ' <span class="gl-pill soft">' + (j.verdict === "keep" ? "giữ" : "sửa") + '</span>' : "") + '</div>'
+                  + '<div><b>Tự đối chiếu:</b> ' + esc(j.compare_self || "") + ' — ' + esc(j.compare_text || "") + '</div>'
+                  + '<div><b>Giải thích (tự viết):</b> ' + esc(j.explanation_typed || "(Trống)") + '</div>'
+                  + '<div><b>Thứ tự chứng minh:</b> ' + (j.proof_attempts ? (j.proof_correct ? "đúng" : "chưa đúng") + " sau " + j.proof_attempts + " lần kiểm tra" : "(chưa làm)") + '</div>'
+                  + '<div><b>Phát biểu (điền khuyết):</b> ' + esc(j.conclusion || "(Trống)") + '</div>'
+                  + '<div><b>Cảm nhận:</b> ' + esc(j.difficulties || "(Không)") + '</div>';
+              })()
               + '</div>'
               : '<p style="font-size:13px;color:#64748b;margin:0 0 12px">Học sinh chưa ghi Nhật kí khám phá cho bài này.</p>')
             + (topicLogs.length ? '<details style="margin-bottom:12px;font-size:12.5px"><summary style="cursor:pointer;font-weight:700;color:#4527a0">Xem lịch sử hỏi Trợ lý AI (' + topicLogs.length + ' lượt)</summary><div style="margin-top:6px;display:flex;flex-direction:column;gap:6px">'
               + topicLogs.map(function (l) {
-                return '<div style="padding:7px 9px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px"><b>Bước ' + l.step_no + ' · Mức ' + l.scaffolding_level + ':</b> ' + esc(l.student_prompt) + (l.misconception_detected ? ' <span class="gl-pill warn">' + esc(l.misconception_detected) + '</span>' : "") + '</div>';
+                return '<div style="padding:7px 9px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px"><b>Bước ' + l.step_no + ' (' + esc(l.step_key || "") + ') · xin Mức ' + (l.requested_level || "?") + ' → cấp Mức ' + l.scaffolding_level + ':</b> ' + esc(l.student_prompt) + '<div style="color:#475569;margin-top:3px">↳ ' + esc(String(l.ai_reply || "").slice(0, 400)) + '</div>' + (l.misconception_detected ? ' <span class="gl-pill warn">' + esc(l.misconception_detected) + '</span>' : "") + '</div>';
               }).join("") + '</div></details>' : "")
             + '<div style="border-top:1.5px solid #e2e8f0;padding-top:12px">'
             + '<h4 style="margin:0 0 8px;font-size:14.5px;color:#1e1b4b">Chấm / Xác nhận điểm Rubric 8 tiêu chí (Giáo viên)</h4>'

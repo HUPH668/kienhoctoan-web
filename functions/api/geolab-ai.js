@@ -2,6 +2,7 @@
 // - Không gắn cứng API key ở frontend; cấu hình qua biến môi trường Cloudflare Pages:
 //   AI_PROVIDER ("gemini" | "openai" | "anthropic"), AI_API_KEY, AI_MODEL (tuỳ chọn), AI_BASE_URL (tuỳ chọn).
 // - Không nhận hoặc gửi thông tin cá nhân học sinh (PII) tới mô hình AI.
+// - Tên mô hình mặc định có thể đã cũ: hãy đặt AI_MODEL trong .env và GHI RÕ tên + phiên bản mô hình trong bài báo.
 // - Có bộ điều phối sư phạm độc lập + kho tri thức Chương Tứ giác Toán 8 (GDPT 2018 KNTT) + fallback sư phạm đầy đủ khi chưa gắn API key.
 
 import { isGeolabUnlocked } from "../_geolab-auth.js";
@@ -20,8 +21,29 @@ const MODES = {
 };
 
 const STAGE_NAMES = {
-  1: "Khởi động", 2: "Khám phá", 3: "Phát hiện", 4: "Dự đoán",
-  5: "Kiểm chứng", 6: "Giải thích", 7: "Khái quát hóa", 8: "Vận dụng",
+  situation: "Tình huống", predict: "Dự đoán", explore: "Khám phá", hypothesis: "Giả thuyết", verify: "Kiểm chứng",
+  compare: "Đối chiếu & Giải thích", lecture: "Học kiến thức mới", practice: "Thực hành", generalize: "Khái quát hóa", apply: "Vận dụng",
+};
+const STEP_PHASE = {
+  situation: "explore", predict: "explore", explore: "explore", hypothesis: "explore", verify: "explore",
+  compare: "consolidate", lecture: "consolidate", practice: "consolidate", generalize: "consolidate", apply: "consolidate",
+};
+// Mức hỗ trợ tối đa: Pha 1 (tự khám phá) không vượt Mức 2 để AI không "giải cứu" học sinh quá sớm (thất bại có ích).
+const PHASE_CAP = { explore: 2, consolidate: 5 };
+function aiModeOf(env) { const m = String((env && env.GEOLAB_AI_MODE) || "limited"); return ["off", "limited", "full"].includes(m) ? m : "limited"; }
+
+// Dấu hiệu "lộ đáp án" theo từng bài (so trên chữ đã bỏ dấu). Ở Pha 1, câu trả lời của mô hình AI khớp mẫu này sẽ bị CHẶN
+// và thay bằng gợi mở soạn sẵn. Giáo viên có thể bổ sung mẫu.
+const ANSWER_LEAK = {
+  t1: /360/,
+  t2: /180|bu nhau/,
+  t3: /duong cheo[^.]{0,40}bang nhau|ac\s*=\s*bd|canh ben[^.]{0,30}bang nhau|ad\s*=\s*bc/,
+  t4: /trung diem[^.]{0,25}(moi|cua)|oa\s*=\s*oc|ob\s*=\s*od|canh doi[^.]{0,20}bang nhau|goc doi[^.]{0,20}bang nhau/,
+  t5: /duong cheo[^.]{0,40}bang nhau|ac\s*=\s*bd|oa\s*=\s*ob/,
+  t6: /vuong goc|phan giac|90/,
+  t7: /vuong goc|phan giac|45|duong cheo[^.]{0,40}bang nhau/,
+  t8: /khong phai (la )?hinh thoi|phan vi du la|cai dieu|canh dieu|ban binh (noi )?(sai|dung)/,
+  t9: /duong cheo[^.]{0,40}bang nhau|ac\s*=\s*bd/,
 };
 
 // Kho tri thức hình học Chương III Tứ giác (Toán 8 GDPT 2018 – Kết nối tri thức) đã kiểm duyệt
@@ -192,7 +214,7 @@ function foldVi(s) {
   return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase();
 }
 
-function summarizeMeasurements(m) {
+function summarizeMeasurements(m, hideDerived) {
   if (!m || typeof m !== "object") return "";
   const bits = [];
   if (m.sides) {
@@ -201,7 +223,7 @@ function summarizeMeasurements(m) {
   }
   if (m.angles) {
     const a = m.angles;
-    bits.push(`Góc: $\\widehat{A}=${a.A}^\\circ,\\; \\widehat{B}=${a.B}^\\circ,\\; \\widehat{C}=${a.C}^\\circ,\\; \\widehat{D}=${a.D}^\\circ$ (Tổng $${a.sum}^\\circ$)`);
+    bits.push(`Góc: $\\widehat{A}=${a.A}^\\circ,\\; \\widehat{B}=${a.B}^\\circ,\\; \\widehat{C}=${a.C}^\\circ,\\; \\widehat{D}=${a.D}^\\circ$` + (hideDerived ? "" : ` (Tổng $${a.sum}^\\circ$)`));
   }
   if (m.diagonals && (m.diagonals.AC || m.diagonals.BD)) {
     const d = m.diagonals;
@@ -210,11 +232,15 @@ function summarizeMeasurements(m) {
   return bits.join(" · ");
 }
 
-// Bộ điều phối sư phạm độc lập (Pedagogical Orchestrator)
-function orchestrate(body) {
+// Bộ điều phối sư phạm (Pedagogical Orchestrator)
+function orchestrate(body, env) {
   const topicId = KB[body.topicId] ? body.topicId : "t1";
   const kb = KB[topicId];
-  const stepNo = Math.min(8, Math.max(1, parseInt(body.stepNo, 10) || 1));
+  const stepNo = Math.min(10, Math.max(1, parseInt(body.stepNo, 10) || 1));
+  const stepKey = STAGE_NAMES[body.stepKey] ? body.stepKey : "explore";
+  const phase = STEP_PHASE[stepKey] || "explore";
+  const aiMode = aiModeOf(env);
+  const maxLevel = aiMode === "limited" ? 2 : PHASE_CAP[phase];
   const requested = Math.min(5, Math.max(1, parseInt(body.requestedLevel, 10) || 1));
   const studentPrompt = String(body.studentPrompt || "").trim().slice(0, 1200);
   const hypothesis = String(body.hypothesis || "").trim().slice(0, 1200);
@@ -222,6 +248,7 @@ function orchestrate(body) {
   const explanation = String(body.explanation || "").trim().slice(0, 1200);
   const measurements = body.measurements || null;
   const hintCount = Math.max(0, parseInt(body.hintCount, 10) || 0);
+  const ef = body.effort || {};
   const flags = [];
 
   // 1) Kiểm tra sai lầm điển hình
@@ -231,53 +258,47 @@ function orchestrate(body) {
     if (mc.test(combinedFold)) { misconception = mc; break; }
   }
 
-  // 2) Điều tiết mức giàn giáo Vygotsky (không nhảy cóc sang Mức 5 khi học sinh chưa thử tự khám phá)
-  let level = requested;
-  const hasEffort = (observations.length >= 12) || (hypothesis.length >= 12) || (explanation.length >= 12) || (studentPrompt.length >= 20);
-  if (level >= 5 && stepNo < 6 && !hasEffort) {
-    level = 2;
-    flags.push("capped_premature_synthesis");
-  } else if (level >= 4 && stepNo <= 2 && !hasEffort) {
-    level = 2;
-    flags.push("capped_early_stage");
-  }
-  // Nếu học sinh đang viết lập luận khá đầy đủ và không mắc sai lầm, chủ động giảm mức hỗ trợ để tăng tính độc lập
-  if (!misconception && explanation.length >= 90 && hypothesis.length >= 30 && requested >= 4 && !/khong hieu|kho|giup|bi/.test(combinedFold)) {
-    level = Math.max(1, level - 1);
-    flags.push("faded_for_autonomy");
-  }
+  // 2) Điều tiết mức hỗ trợ (giàn giáo giảm dần). "Đã tự nỗ lực" dựa trên HÀNH ĐỘNG, không dựa vào độ dài chữ.
+  const hasEffort = !!(ef.predictionDone || (Number(ef.hypothesisVersions) || 0) >= 1 || ((Number(ef.measurementCount) || 0) >= 3 && ef.observationWritten));
+  let level = Math.min(requested, maxLevel);
+  if (requested > maxLevel) flags.push(phase === "explore" ? "capped_by_phase1" : "capped_by_ai_mode");
+  if (level >= 3 && !hasEffort) { level = 2; flags.push("capped_no_effort"); }
 
-  // 3) Chặn câu hỏi xin chép đáp án/lời giải ngay từ đầu
-  const askingFullAnswer = /(cho em dap an|giai ho|viet loi giai day du|noi luon ket luan|lam ho em)/.test(foldVi(studentPrompt));
-  if (askingFullAnswer && !hasEffort) {
-    level = Math.min(level, 2);
+  // 3) Chặn yêu cầu xin đáp án / lời giải
+  const askingFullAnswer = /(dap an|giai ho|giai giup|viet loi giai|noi luon|lam ho|cho em biet ket qua|ket qua la bao nhieu|tra loi giup)/.test(foldVi(studentPrompt));
+  if (askingFullAnswer && (phase === "explore" || !hasEffort)) {
+    level = Math.min(level, phase === "explore" ? 1 : 2);
     flags.push("blocked_direct_answer_request");
   }
 
   const mode = MODES[level] || MODES[1];
-  return { topicId, kb, stepNo, level, mode, misconception, flags, hasEffort, studentPrompt, hypothesis, observations, explanation, measurements, hintCount };
+  return { topicId, kb, stepNo, stepKey, phase, aiMode, maxLevel, requested, level, mode, misconception, flags, hasEffort, studentPrompt, hypothesis, observations, explanation, measurements, hintCount };
 }
 
 // Phản hồi sư phạm dự phòng (chạy hoàn toàn độc lập, dựa trên kho tri thức + số đo trực tiếp từ Geometry Lab)
 function buildFallbackReply(ctx) {
-  const { kb, stepNo, level, mode, misconception, flags, studentPrompt, hypothesis, measurements } = ctx;
+  const { kb, stepKey, phase, level, mode, misconception, flags, studentPrompt, hypothesis, measurements } = ctx;
   const parts = [];
-  const measTxt = summarizeMeasurements(measurements);
+  const measTxt = summarizeMeasurements(measurements, phase === "explore");
 
   if (flags.includes("blocked_direct_answer_request")) {
     parts.push("Thầy/AI sẽ không đưa ngay đáp án hay lời giải trọn vẹn để giữ trọn cơ hội khám phá của em nhé — nhưng mình sẽ đi từng bước cùng nhau!");
   }
-  if (flags.includes("capped_premature_synthesis")) {
-    parts.push(`Hiện em đang ở bước **${stepNo}. ${STAGE_NAMES[stepNo]}** và chưa ghi nhận nhiều quan sát/giả thuyết của riêng mình, nên AI tạm giữ ở **Mức ${level} (${mode.name})** trước khi hệ thống hóa.`);
+  if (flags.includes("capped_by_phase1")) {
+    parts.push(`Em đang ở bước **${STAGE_NAMES[stepKey]}** của pha tự khám phá, nên AI chỉ gợi mở ở **Mức ${level} (${mode.name})** — phần phát hiện là của em!`);
+  } else if (flags.includes("capped_no_effort")) {
+    parts.push(`Em hãy tự thử trước (dự đoán, đo ít nhất 3 lần, viết điều em quan sát), sau đó AI sẽ gợi ý sâu hơn. Bây giờ AI gợi mở ở **Mức ${level}**.`);
   }
-  if (misconception) {
+  if (misconception && phase === "explore") {
+    parts.push("Em thử tìm xem có hình nào làm cho câu em vừa nói bị SAI không — kéo hình thật lệch, thật dẹt hoặc đổi sang loại hình khác rồi kiểm tra lại số đo nhé.");
+  } else if (misconception) {
     parts.push(misconception.nudge);
   } else {
     parts.push(kb.socratic[level] || kb.socratic[1]);
   }
 
   if (measTxt) {
-    parts.push(`**Quan sát từ số đo hiện tại trên Geometry Lab:** ${measTxt}. Em thử kéo 1 đỉnh sang vị trí khác xem mối quan hệ nào vẫn bất biến nhé.`);
+    parts.push(`**Số đo hiện tại trên hình:** ${measTxt}. Em thử kéo 1 đỉnh sang vị trí khác rồi so sánh lại nhé.`);
   }
   if (hypothesis && level >= 3 && !misconception) {
     parts.push(`Giả thuyết em vừa nêu (*“${hypothesis.slice(0, 140)}${hypothesis.length > 140 ? "…" : ""}”*) là một điểm xuất phát tốt — em hãy thử kiểm chứng ở ít nhất 2 cấu hình kéo thả khác nhau rồi giải thích vì sao bằng lập luận toán học (không chỉ dựa vào số đo gần đúng).`);
@@ -296,6 +317,11 @@ function sanitizeAiReply(text, ctx) {
   let out = String(text || "").trim();
   if (!out) return { text: buildFallbackReply(ctx), flags: [...ctx.flags, "empty_llm_fallback"] };
   const f = [...ctx.flags];
+  // Pha 1: chặn câu trả lời làm lộ kiến thức cần khám phá
+  const leak = ANSWER_LEAK[ctx.topicId];
+  if (ctx.phase === "explore" && leak && leak.test(foldVi(out))) {
+    return { text: buildFallbackReply(ctx), flags: [...f, "blocked_answer_leak"], blocked: true };
+  }
   // Không cho phép khẳng định bằng đo đạc đơn thuần
   if (/vi so do.*nen suy ra.*dinh li|chi can do.*la chung minh duoc/.test(foldVi(out))) {
     out += "\n\n*Lưu ý toán học:* Kết quả đo trên hình chỉ giúp dự đoán và kiểm chứng thực nghiệm; để khẳng định định lí ta vẫn cần lập luận chứng minh chặt chẽ.";
@@ -312,7 +338,7 @@ async function callExternalProvider(env, systemPrompt, userPrompt) {
   const signal = AbortSignal.timeout(12000);
 
   if (provider === "gemini") {
-    const model = env.AI_MODEL || "gemini-2.0-flash";
+    const model = env.AI_MODEL || "gemini-2.5-flash";
     const base = (env.AI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, "");
     const res = await fetch(`${base}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
       method: "POST",
@@ -331,7 +357,7 @@ async function callExternalProvider(env, systemPrompt, userPrompt) {
   }
 
   if (provider === "anthropic") {
-    const model = env.AI_MODEL || "claude-3-5-haiku-latest";
+    const model = env.AI_MODEL || "claude-haiku-4-5";
     const base = (env.AI_BASE_URL || "https://api.anthropic.com/v1").replace(/\/+$/, "");
     const res = await fetch(`${base}/messages`, {
       method: "POST",
@@ -346,7 +372,7 @@ async function callExternalProvider(env, systemPrompt, userPrompt) {
   }
 
   // Default: OpenAI-compatible (OpenAI, DeepSeek, Groq, vLLM...)
-  const model = env.AI_MODEL || "gpt-4o-mini";
+  const model = env.AI_MODEL || "gpt-4.1-mini";
   const base = (env.AI_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, "");
   const res = await fetch(`${base}/chat/completions`, {
     method: "POST",
@@ -415,23 +441,28 @@ export async function onRequestPost(context) {
     return new Response(JSON.stringify({ error: "Dữ liệu gửi lên không hợp lệ." }), { status: 400, headers: JSON_HDR });
   }
 
+  if (aiModeOf(context.env) === "off" && body.action !== "preliminary_rubric") {
+    return new Response(JSON.stringify({ error: "Trợ lí AI đang tắt trong đợt thực nghiệm này." }), { status: 403, headers: JSON_HDR });
+  }
+  // Rubric "sơ bộ" chấm theo độ dài chữ – CHỈ để tham khảo, không dùng làm dữ liệu nghiên cứu (giao diện học sinh không còn gọi).
   if (body.action === "preliminary_rubric") {
     return new Response(JSON.stringify(evaluatePreliminaryRubric(body)), { status: 200, headers: JSON_HDR });
   }
 
-  const ctx = orchestrate(body);
-  const measTxt = summarizeMeasurements(ctx.measurements);
+  const ctx = orchestrate(body, context.env || {});
+  const measTxt = summarizeMeasurements(ctx.measurements, ctx.phase === "explore");
   const systemPrompt = [
-    "Bạn là Trợ lý khám phá hình học AI-GeoLab cho học sinh Toán 8 Việt Nam (GDPT 2018 – SGK Kết nối tri thức), ứng dụng Lí thuyết kiến tạo, Bruner, Vygotsky và Van Hiele.",
+    "Bạn là Trợ lý khám phá hình học AI-GeoLab cho học sinh Toán 8 Việt Nam (GDPT 2018 – SGK Kết nối tri thức). Bạn hỗ trợ theo nguyên tắc giàn giáo giảm dần và để học sinh tự khám phá trước (thất bại có ích).",
     `Chủ đề hiện tại: ${ctx.kb.name} (Van Hiele mức ${ctx.kb.vanHiele}). Phạm vi kiến thức cho phép: ${ctx.kb.scope}. Không vượt quá chương trình Toán 8.`,
-    `Giai đoạn khám phá: Bước ${ctx.stepNo}/8 (${STAGE_NAMES[ctx.stepNo]}).`,
-    `Mức giàn giáo Vygotsky ĐƯỢC PHÉP dùng lúc này: Mức ${ctx.level}/5 – ${ctx.mode.name} (${ctx.mode.desc}).`,
+    `Bước hiện tại: ${STAGE_NAMES[ctx.stepKey]} – ${ctx.phase === "explore" ? "PHA 1 (học sinh đang TỰ KHÁM PHÁ, chưa được biết kiến thức chuẩn)" : "PHA 2 (củng cố, học sinh đã/đang đối chiếu với kiến thức chuẩn)"}.`,
+    `Mức hỗ trợ ĐƯỢC PHÉP dùng lúc này: Mức ${ctx.level}/5 – ${ctx.mode.name} (${ctx.mode.desc}).`,
+    ctx.phase === "explore" ? "- TUYỆT ĐỐI KHÔNG nêu tính chất, số đo, định lí hay quan hệ mà học sinh cần tự phát hiện (kể cả gián tiếp). Chỉ hỏi gợi mở và hướng dẫn cách quan sát, cách so sánh, cách tìm phản ví dụ." : "",
     "QUY TẮC SƯ PHẠM BẮT BUỘC:",
     "- KHÔNG tiết lộ ngay kết luận hay viết lời giải chứng minh hoàn chỉnh thay học sinh.",
     "- Phân biệt rõ giữa dự đoán thực nghiệm (đo đạc trên hình) và chứng minh toán học chặt chẽ.",
     "- Nếu học sinh có sai lầm, đặt câu hỏi phản ví dụ giúp học sinh tự phát hiện mâu thuẫn.",
-    "- Trả lời bằng tiếng Việt trong sáng, ngắn gọn (tối đa 140 từ), xưng 'thầy/AI' và gọi học sinh là 'em', dùng LaTeX $...$ khi cần.",
-  ].join("\n");
+    "- Trả lời bằng tiếng Việt trong sáng, ngắn gọn (tối đa 120 từ), xưng 'thầy/AI' và gọi học sinh là 'em', dùng LaTeX $...$ khi cần.",
+  ].filter(Boolean).join("\n");
 
   const userPrompt = [
     `Câu hỏi/trao đổi của học sinh: ${ctx.studentPrompt || "(Học sinh yêu cầu gợi ý cho bước hiện tại)"}`,
@@ -439,7 +470,7 @@ export async function onRequestPost(context) {
     ctx.hypothesis ? `Giả thuyết học sinh nêu: ${ctx.hypothesis}` : "",
     ctx.explanation ? `Lập luận học sinh viết: ${ctx.explanation}` : "",
     measTxt ? `Số đo hiện tại từ Geometry Lab: ${measTxt}` : "",
-    ctx.misconception ? `CẢNH BÁO SAI LẦM PHÁT HIỆN: ${ctx.misconception.label}. Hãy đặt câu hỏi giúp học sinh tự kiểm chứng và phát hiện mâu thuẫn.` : "",
+    ctx.misconception ? `CẢNH BÁO SAI LẦM PHÁT HIỆN: ${ctx.misconception.label}. Hãy đặt câu hỏi giúp học sinh tự kiểm chứng và phát hiện mâu thuẫn${ctx.phase === "explore" ? " (không nói ra đáp án đúng)" : ""}.` : "",
   ].filter(Boolean).join("\n");
 
   let reply = "";
@@ -465,7 +496,11 @@ export async function onRequestPost(context) {
   return new Response(JSON.stringify({
     topicId: ctx.topicId,
     stepNo: ctx.stepNo,
-    stageName: STAGE_NAMES[ctx.stepNo],
+    stepKey: ctx.stepKey,
+    phase: ctx.phase,
+    stageName: STAGE_NAMES[ctx.stepKey],
+    requestedLevel: ctx.requested,
+    maxLevel: ctx.maxLevel,
     scaffoldingLevel: ctx.level,
     mode: ctx.mode,
     reply,
