@@ -1,6 +1,6 @@
 # Kiến Học Toán – hướng dẫn cho trợ lý lập trình (Antigravity, Claude…)
 
-Web học Toán 6–12 của thầy Lê Văn Hùng: https://kienhoctoan.vn
+Web học Toán lớp 1–12 của thầy Lê Văn Hùng: https://kienhoctoan.vn (Cloudflare Pages).
 Trả lời và viết chữ trên giao diện bằng **tiếng Việt**, giọng thân thiện với học sinh.
 
 ## Quy tắc bắt buộc
@@ -12,19 +12,26 @@ Trả lời và viết chữ trên giao diện bằng **tiếng Việt**, giọn
 - Đừng sửa `assets/config.js` để trỏ về máy thử (`localhost`) rồi commit.
 
 ## Cấu trúc
-- Trang tĩnh, không có bước build: `index.html` (học sinh), `giaovien.html` (giáo viên), `bangphu.html` (bảng phụ).
+- Trang tĩnh, không có bước build: `index.html` (trang chủ công khai và ứng dụng học sinh), `giaovien.html` (giáo viên), `bangphu.html` (bảng phụ).
 - `assets/`:
   - `core.js`: gọi Supabase (`KT.api`), modal, `KT.typeset` cho KaTeX và các macro TeX riêng.
   - `student.js`: ứng dụng học sinh. Khung đăng nhập nổi gồm `authOpen`, `renderLogin`, `renderRegister`.
   - `teacher.js`, `shop.js`: trang giáo viên, ví điểm và nạp điểm.
-  - `essay.js`: tự luận. `omr*.js`: phiếu tô.
+  - `essay.js`: tự luận. `omr*.js`: phiếu tô. `exam-pdf.js`, `tex-import.js`: xuất PDF và nhập đề TeX.
+  - `courses.js`, `curriculum.js`: khoá học và chương trình. `game*.js`: trò chơi (`gamedata.js` sinh từ công cụ ngoài repo).
+  - `geolab-*.js`, `geolab.css`: AI-GeoLab. `calc.js`, `luyen-chu.js`, `bangphu.*`: các tiện ích.
   - `style.css`: giao diện ứng dụng. `pub.css` + `pub.js`: phần công khai (nhà sách).
-- `functions/` (Cloudflare Pages Functions, ES module):
-  - `_lib.js`: hằng số, `rpc()`, `paperInfo()` để tách tên trường và năm học từ tiêu đề, `allPapers()` có bộ nhớ đệm 10 phút, `isJunk()`, `oldHost()` để chuyển `pages.dev`/`www` về `kienhoctoan.vn`, `VER`/`bust()` để gắn `?v=` vào css/js.
+- `functions/` (Cloudflare Pages Functions, ES module). File bắt đầu bằng `_` là module dùng chung, không phải đường dẫn:
+  - `_lib.js`: hằng số, `rpc()`, `paperInfo()` để tách tên trường và năm học từ tiêu đề, `allPapers()` có bộ nhớ đệm 10 phút, `isJunk()`, `oldHost()` để chuyển `pages.dev`/`www` về `kienhoctoan.vn`, `VER`/`bust()` để gắn `?v=` vào css/js, `SEC_HEADERS`.
   - `_ui.js`: đầu trang, chân trang, bìa sách `cover()`, `bookCard()`, `library()` gồm bộ lọc, sắp xếp và phân trang, `page()`, macro KaTeX.
+  - `_seo-content.js`, `_tinh.js`, `_tien-ich.js`: nội dung SEO cho trang danh mục, trang tỉnh/thành và trang tiện ích. `_geolab-auth.js`: đăng nhập AI-GeoLab bằng cookie ký HMAC.
   - `index.js`: trang chủ "/". Lấy `index.html` rồi thay `<!--PORTAL_HEAD-->`, `<!--PORTAL_MAIN-->` và `<!--PORTAL_FOOT-->`.
-  - `thu-vien.js`: thư viện. `de/[slug].js`: `/de/lop-N` và trang đề `/de/<tên>-<mã 12 kí tự>`. `api/goi-y.js`: gợi ý tìm kiếm. `sitemap.xml.js`, `robots.txt.js`.
-- RPC công khai (khoá anon) gồm `pub_papers`, `pub_paper`, `pub_paper_stats`. Các RPC khác cần đăng nhập.
+  - `thu-vien.js`: thư viện. `de/[slug].js`: `/de/lop-N` và trang đề `/de/<tên>-<mã 12 kí tự>`. `de/[slug]/[kind].js`: lớp × loại đề. `tinh/`: trang theo tỉnh/thành. `bo-de/[slug].js`: bộ đề. `tien-ich.js`, `tien-ich/[tool].js`: tiện ích. `gioi-thieu.js`: giới thiệu. `ai-geolab.js`: cổng AI-GeoLab.
+  - `api/`: `goi-y.js` (gợi ý tìm kiếm), `dang-ky.js` (đăng ký học sinh, có Turnstile), `luot-xem.js` (đếm lượt xem), `geolab-data.js`, `geolab-ai.js`, `indexnow.js`.
+  - `sitemap.xml.js` là sitemap index trỏ tới `sitemap-pages.xml.js`, `sitemap-categories.xml.js`, `sitemap-papers.xml.js`. `robots.txt.js` chặn `/giaovien` và `/bangphu`.
+  - `README.md.js`, `AGENTS.md.js`, `system-catalogue.yml.js`: trả 404 để các file tài liệu ở gốc repo không hiện lên web. Thêm file tài liệu mới ở gốc thì chặn theo cùng cách.
+- RPC công khai mà Functions gọi bằng khoá publishable: `pub_papers`, `pub_paper`, `pub_banners`, `pub_collections`, `pub_track_view`. Các RPC khác cần đăng nhập.
+- Biến môi trường (chỉ ghi tên, đặt trong Cloudflare Pages; chạy thử trên máy thì chép `.dev.vars.example` thành `.dev.vars`): `AI_*`, `GEMINI_API_KEY`, `OPENAI_API_KEY`, `GEOLAB_*`, `REG_DB_KEY`, `TURNSTILE_SECRET`, `INDEXNOW_SECRET`, và các biến tuỳ chọn `SUPABASE_URL`, `SUPABASE_KEY`, `SITE_ORIGIN`. Ý nghĩa từng biến ghi trong `.dev.vars.example`. Thêm biến mới thì ghi tên vào file đó (không ghi giá trị).
 
 ## Lưu ý khi sửa
 - **Trùng tên class:** `style.css` đã dùng nhiều tên ngắn như `.dd`, `.hero`, `.bg`, `.gl`, `.fg`, `.big`, `.lg`. Class mới cho phần công khai phải có tiền tố riêng (`hd-`, `hx-`, `bk-`, `cv-`, `nv-`…). Trước khi thêm, grep `style.css` để kiểm tra.
@@ -49,4 +56,4 @@ git add <các file đã sửa>
 git commit -m "<mô tả tiếng Việt>"
 git push origin main
 ```
-Khoảng 1 phút sau, mở https://kienhoctoan.vn để kiểm tra. Trình duyệt luôn lấy bản mới vì css/js có `?v=<commit>`. Riêng `giaovien.html` chưa có cơ chế này.
+Khoảng 1 phút sau, mở https://kienhoctoan.vn để kiểm tra. Với các trang do Functions tạo (kể cả "/"), trình duyệt luôn lấy bản mới vì css/js được gắn `?v=<commit>`. Riêng `giaovien.html` và `bangphu.html` ghi tay `?v=YYYYMMDDx`: sửa css/js dùng ở hai trang này thì phải tăng số đó.

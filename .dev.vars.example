@@ -31,8 +31,16 @@ GEOLAB_SESSION_SECRET=
 GEOLAB_DB_KEY=
 GEOLAB_DB_TEACHER_KEY=
 
+# --- AI-GeoLab: chế độ nghiên cứu (không bắt buộc) ---
+# Mức gợi ý AI, viết chữ thường: off (tắt gợi ý) | limited (mặc định: tối đa mức 2) | full (pha khám phá tối đa mức 2, pha củng cố tối đa mức 5)
+# GEOLAB_AI_MODE=limited
+# Các lớp theo điều kiện I-PS, cách nhau bằng dấu phẩy, không phân biệt hoa thường (vd. 8a1,8a3). Lớp không có trong danh sách = PS-I
+# GEOLAB_IPS_CLASSES=
+
 # --- AI-GeoLab: trợ lý AI (bỏ trống khoá thì dùng bộ trả lời có sẵn trên máy) ---
 # AI_PROVIDER: gemini | anthropic | bất kỳ giá trị khác = OpenAI-compatible
+# Bỏ trống thì: có GEMINI_API_KEY -> gemini, có OPENAI_API_KEY -> openai, còn lại -> gemini
+# AI_MODEL mặc định: gemini-2.5-flash / claude-haiku-4-5 / gpt-4.1-mini (theo AI_PROVIDER)
 AI_PROVIDER=
 AI_API_KEY=
 # Tên khoá thay thế (chỉ cần một trong AI_API_KEY / GEMINI_API_KEY / OPENAI_API_KEY)

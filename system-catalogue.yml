@@ -1,0 +1,64 @@
+# System catalogue (Backstage format: https://backstage.io/docs/features/software-catalog/descriptor-format)
+# Only describes what lives in this repo. No secret values: names only.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: kienhoctoan-web
+  title: Kiến Học Toán – web
+  description: >-
+    Math learning site for grades 6–12: static pages (student app, teacher admin,
+    drawing board) plus Cloudflare Pages Functions for public library, SEO pages,
+    sitemaps and small APIs. No build step.
+  annotations:
+    github.com/project-slug: HUPH668/kienhoctoan-web
+    kienhoctoan.vn/co-owners: user:dinhthi147
+  tags:
+    - cloudflare-pages
+    - javascript
+    - static-site
+  links:
+    - url: https://kienhoctoan.vn
+      title: Production site
+    - url: https://github.com/HUPH668/kienhoctoan-web
+      title: Source
+spec:
+  type: website
+  lifecycle: production
+  owner: user:huph668
+  providesApis:
+    - kienhoctoan-web-functions
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: kienhoctoan-web-functions
+  title: Kiến Học Toán – Pages Functions routes
+  description: HTTP routes served by Cloudflare Pages Functions under functions/ (files starting with _ are shared modules, not routes).
+  annotations:
+    kienhoctoan.vn/co-owners: user:dinhthi147
+spec:
+  type: other
+  lifecycle: production
+  owner: user:huph668
+  definition: |
+    # Pages (GET)
+    /                                   functions/index.js
+    /thu-vien                           functions/thu-vien.js
+    /de, /de/<slug>, /de/<slug>/<kind>  functions/de/
+    /tinh/<slug>, /tinh/<slug>/<grade>  functions/tinh/
+    /bo-de/<slug>                       functions/bo-de/[slug].js
+    /tien-ich, /tien-ich/<tool>         functions/tien-ich.js, functions/tien-ich/[tool].js
+    /gioi-thieu                         functions/gioi-thieu.js
+    /ai-geolab (GET, POST)              functions/ai-geolab.js
+
+    # APIs
+    GET  /api/goi-y                     functions/api/goi-y.js
+    POST /api/dang-ky                   functions/api/dang-ky.js
+    POST /api/luot-xem                  functions/api/luot-xem.js
+    POST /api/geolab-data               functions/api/geolab-data.js
+    POST /api/geolab-ai                 functions/api/geolab-ai.js
+    GET, POST /api/indexnow             functions/api/indexnow.js
+
+    # SEO
+    /sitemap.xml, /sitemap-pages.xml, /sitemap-categories.xml, /sitemap-papers.xml
+    /robots.txt
