@@ -166,7 +166,8 @@ function renderWorkspacePage(origin, sess, cfEnv = {}) {
   const rawAiMode = String(cfEnv.GEOLAB_AI_MODE || "limited").toLowerCase().trim();
   const aiMode = (rawAiMode === "off" || rawAiMode === "full") ? rawAiMode : "limited";
   const ipsClasses = String(cfEnv.GEOLAB_IPS_CLASSES || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
-  const condition = ipsClasses.includes(String(sess.className || "").trim().toLowerCase()) ? "I-PS" : "PS-I";
+  // Mã điều kiện phải trùng khoá DATA.CONDITIONS trong assets/geolab-data.js (chữ thường: "i-ps" | "ps-i")
+  const condition = ipsClasses.includes(String(sess.className || "").trim().toLowerCase()) ? "i-ps" : "ps-i";
 
   const clientSession = {
     role: sess.role,
