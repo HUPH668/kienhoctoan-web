@@ -8,7 +8,7 @@
 (function (global) {
   "use strict";
 
-  var KATEX_MACROS = {
+  const KATEX_MACROS = {
     "\\hoac": "\\left[\\begin{aligned}#1\\end{aligned}\\right.",
     "\\heva": "\\left\\{\\begin{aligned}#1\\end{aligned}\\right.",
     "\\vv": "\\overrightarrow{#1}",
@@ -16,7 +16,7 @@
     "\\R": "\\mathbb{R}",
   };
 
-  var IC = {
+  const IC = {
     map: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6zm6-2v14m6-12v14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     assess: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L20 6M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     teacher: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M7 15v-4M12 15V7M17 15v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -29,7 +29,7 @@
     back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   };
 
-  var SHAPE_SVG = {
+  const SHAPE_SVG = {
     t1: '<svg viewBox="0 0 64 50"><polygon points="10,38 18,10 52,14 48,40" fill="#eef2ff" stroke="#4527a0" stroke-width="2.4" stroke-linejoin="round"/><circle cx="10" cy="38" r="2.5" fill="#4527a0"/><circle cx="18" cy="10" r="2.5" fill="#4527a0"/><circle cx="52" cy="14" r="2.5" fill="#4527a0"/><circle cx="48" cy="40" r="2.5" fill="#4527a0"/></svg>',
     t2: '<svg viewBox="0 0 64 50"><polygon points="10,38 20,12 44,12 54,38" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.4" stroke-linejoin="round"/><line x1="28" y1="12" x2="34" y2="12" stroke="#f59e0b" stroke-width="3"/></svg>',
     t3: '<svg viewBox="0 0 64 50"><polygon points="10,38 20,12 44,12 54,38" fill="#ede9fe" stroke="#6d28d9" stroke-width="2.4" stroke-linejoin="round"/><line x1="10" y1="38" x2="44" y2="12" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="3 2"/><line x1="20" y1="12" x2="54" y2="38" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="3 2"/></svg>',
@@ -81,36 +81,36 @@
   }
 
   async function apiData(action, payload) {
-    var r = await fetch("/api/geolab-data", {
+    const r = await fetch("/api/geolab-data", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(Object.assign({ action: action }, payload || {})),
     });
     if (!r.ok) {
-      var err = await r.json().catch(function () { return {}; });
+      const err = await r.json().catch(function () { return {}; });
       throw new Error(err.error || ("HTTP " + r.status));
     }
     return r.json();
   }
 
   function mount(root) {
-    var DATA = global.KHGeoLabData;
-    var ENGINE = global.KHGeoLabEngine;
-    var ACTS = global.KHGeoLabActivities || {};
+    const DATA = global.KHGeoLabData;
+    const ENGINE = global.KHGeoLabEngine;
+    const ACTS = global.KHGeoLabActivities || {};
     if (!DATA || !ENGINE) {
       root.innerHTML = '<div class="gl-card">Không tải được mô-đun AI-GeoLab. Vui lòng tải lại trang.</div>';
       return;
     }
 
-    var sess = global.KHT_GEOLAB_SESSION || { role: "student", name: "", className: "", anonCode: "" };
-    var isTeacher = sess.role === "teacher";
-    var APP_VERSION = DATA.APP_VERSION || "1.0.0";
-    var AI_MODE = (sess.aiMode === "off" || sess.aiMode === "full") ? sess.aiMode : "limited";
-    var previewCond = "ps-i"; // GV xem thử theo điều kiện nào
+    const sess = global.KHT_GEOLAB_SESSION || { role: "student", name: "", className: "", anonCode: "" };
+    const isTeacher = sess.role === "teacher";
+    const APP_VERSION = DATA.APP_VERSION || "1.0.0";
+    const AI_MODE = (sess.aiMode === "off" || sess.aiMode === "full") ? sess.aiMode : "limited";
+    let previewCond = "ps-i"; // GV xem thử theo điều kiện nào
 
     // ---- Điều kiện thực nghiệm & trình tự bước ----
     function condCode() {
-      var c = isTeacher ? previewCond : (sess.condition || "ps-i");
+      const c = isTeacher ? previewCond : (sess.condition || "ps-i");
       return DATA.CONDITIONS[c] ? c : "ps-i";
     }
     function seq() { return DATA.CONDITIONS[condCode()].seq; }
@@ -120,26 +120,26 @@
     function isTopicDone(p) { return (p.completed_steps || []).length >= seqLen(); }
     function aiCap(n) {
       if (AI_MODE === "off") return 0;
-      var c = (DATA.PHASE_AI_CAP || {})[phaseOf(n)] || 2;
+      const c = (DATA.PHASE_AI_CAP || {})[phaseOf(n)] || 2;
       return AI_MODE === "limited" ? Math.min(c, 2) : c;
     }
     function canEnter(n) {
       if (isTeacher || n <= 1) return true;
-      var done = getProg(curTopicId).completed_steps || [];
-      for (var i = 1; i < n; i++) if (done.indexOf(i) < 0) return false;
+      const done = getProg(curTopicId).completed_steps || [];
+      for (let i = 1; i < n; i++) if (done.indexOf(i) < 0) return false;
       return true;
     }
     function isReadOnly(n) {
-      var k = stepKeyOf(n);
+      const k = stepKeyOf(n);
       return !isTeacher && phaseOf(n) === "explore" && k !== "situation" && !!getJournal(curTopicId).phase1_locked;
     }
     function srcLabel(s) { return { typed: "tự viết", blocks: "có dùng mảnh ghép", revised: "sửa khi kiểm chứng" }[s] || s; }
     function plainPreviewKeepMath(s) { return String(s || "").replace(/\*\*/g, "").replace(/\*/g, "").trim(); }
     function saveHypVersion(text, source) {
-      var j = getJournal(curTopicId);
+      const j = getJournal(curTopicId);
       text = String(text || "").trim();
       if (!text) return false;
-      var h = j.hypothesis_history || [];
+      const h = j.hypothesis_history || [];
       if (h.length && h[h.length - 1].text === text) return false;
       h.push({ at: new Date().toISOString(), text: text, source: source, step: stepKeyOf(curStep) });
       j.hypothesis_history = h;
@@ -149,8 +149,8 @@
     }
     // Điều kiện để sang bước tiếp theo (trả về lí do nếu CHƯA được đi tiếp)
     function stepGateReason(key) {
-      var j = getJournal(curTopicId), p = getProg(curTopicId);
-      var len = function (s) { return String(s || "").trim().length; };
+      const j = getJournal(curTopicId), p = getProg(curTopicId);
+      const len = function (s) { return String(s || "").trim().length; };
       if (key === "predict" && !(j.prediction && j.prediction.locked)) return "Em cần lưu dự đoán trước.";
       if (key === "explore" || key === "practice") {
         if ((p.measurements || []).length < 3) return "Em cần lưu ít nhất 3 lần đo ở các hình dạng khác nhau.";
@@ -172,11 +172,11 @@
       if (key === "generalize" && !j.cloze_attempts) return "Em hãy điền và bấm “Kiểm tra phát biểu” ít nhất một lần.";
       return "";
     }
-    var cacheKey = "kht_geolab_cache_" + (sess.anonCode || sess.role);
+    const cacheKey = "kht_geolab_cache_" + (sess.anonCode || sess.role);
 
     function loadCache() {
       try {
-        var d = JSON.parse(localStorage.getItem(cacheKey) || "null");
+        const d = JSON.parse(localStorage.getItem(cacheKey) || "null");
         if (d && typeof d === "object") return d;
       } catch (e) { }
       return { consent: { anon_code: sess.anonCode || "PREVIEW", consented: true }, progress: {}, journals: {}, assessments: [], ai_logs: [] };
@@ -185,20 +185,21 @@
       try { localStorage.setItem(cacheKey, JSON.stringify(st)); } catch (e) { }
     }
 
-    var state = loadCache();
-    var activeTab = isTeacher ? "teacher" : "home";
-    var curTopicId = "t1";
-    var curStep = 1;
-    var curAiLevel = 1;
-    var aiDrawerOpen = false;
-    var engine = null;
-    var videoPlayer = null;
-    var lastMeas = null;
-    var draggedInStep = false;
-    var syncStatus = isTeacher ? "Chế độ Giáo viên" : "Đã đồng bộ GV ✓";
+    let state = loadCache();
+    let activeTab = isTeacher ? "teacher" : "home";
+    let curTopicId = "t1";
+    let curStep = 1;
+    let stepEnteredAt = Date.now();
+    let curAiLevel = 1;
+    let aiDrawerOpen = false;
+    let engine = null;
+    let videoPlayer = null;
+    let lastMeas = null;
+    let draggedInStep = false;
+    let syncStatus = isTeacher ? "Chế độ Giáo viên" : "Đã đồng bộ GV ✓";
 
     // Trạng thái tương tác trong phiên cho từng bài (chạm chọn thẻ, thứ tự chứng minh, từ điền, câu hỏi quiz hiện tại)
-    var uiMem = {};
+    let uiMem = {};
     function getUi(tid) {
       if (!uiMem[tid]) {
         uiMem[tid] = {
@@ -259,7 +260,7 @@
 
     function setSyncBadge(txt) {
       syncStatus = txt;
-      var el = root.querySelector("#glSyncPill");
+      const el = root.querySelector("#glSyncPill");
       if (el) el.textContent = txt;
     }
 
@@ -273,8 +274,8 @@
     }
 
     function markStepDone(stepNo) {
-      var p = getProg(curTopicId);
-      var set = new Set(p.completed_steps || []);
+      const p = getProg(curTopicId);
+      const set = new Set(p.completed_steps || []);
       set.add(stepNo);
       p.completed_steps = Array.from(set).sort(function (a, b) { return a - b; });
       p.independent_complete = isTopicDone(p) && (p.max_ai_level || 0) <= 2;
@@ -283,7 +284,7 @@
     function persistProgress() {
       saveCache(state);
       if (isTeacher) return;
-      var p = getProg(curTopicId);
+      const p = getProg(curTopicId);
       setSyncBadge("Đang lưu…");
       apiData("save_progress", {
         topic_id: curTopicId, current_step: p.current_step,
@@ -293,27 +294,27 @@
       }).then(function () { setSyncBadge("Đã lưu về GV ✓"); }).catch(function () { setSyncBadge("Lưu tạm máy"); });
     }
 
-    var JOURNAL_FIELDS = ["prediction", "observations", "hypothesis", "hypothesis_history", "hyp_blocks_used", "final_hypothesis",
+    const JOURNAL_FIELDS = ["prediction", "observations", "hypothesis", "hypothesis_history", "hyp_blocks_used", "final_hypothesis",
       "verification_chips", "verification_text", "verdict", "obs_cards_picked", "obs_cards_trap", "phase1_locked", "phase1_locked_at",
       "compare_self", "compare_text", "proof_order", "proof_attempts", "proof_correct", "explanation_typed",
       "conclusion", "cloze_attempts", "cloze_correct", "difficulties", "ai_level_used", "snapshot_data"];
     async function persistJournal() {
-      var j = getJournal(curTopicId);
+      const j = getJournal(curTopicId);
       saveCache(state);
       if (isTeacher) return { ok: true, preview: true };
       setSyncBadge("Đang lưu bài…");
-      var body = { topic_id: curTopicId, step_key: stepKeyOf(curStep), app_version: APP_VERSION };
+      const body = { topic_id: curTopicId, step_key: stepKeyOf(curStep), app_version: APP_VERSION };
       JOURNAL_FIELDS.forEach(function (f) { body[f] = j[f]; });
       try {
-        var r = await apiData("save_journal", body);
+        const r = await apiData("save_journal", body);
         setSyncBadge("Đã lưu về GV ✓");
         return r;
       } catch (e) { setSyncBadge("Lưu tạm máy"); return { ok: false }; }
     }
 
     async function persistAssessment(topicId, kind, score, answers, rubricAi) {
-      var idx = (state.assessments || []).findIndex(function (a) { return a.topic_id === topicId && a.kind === kind; });
-      var rec = { topic_id: topicId, kind: kind, score: score, answers: answers || {}, rubric_ai: rubricAi || null, updated_at: new Date().toISOString() };
+      const idx = (state.assessments || []).findIndex(function (a) { return a.topic_id === topicId && a.kind === kind; });
+      const rec = { topic_id: topicId, kind: kind, score: score, answers: answers || {}, rubric_ai: rubricAi || null, updated_at: new Date().toISOString() };
       if (idx >= 0) state.assessments[idx] = Object.assign({}, state.assessments[idx], rec);
       else state.assessments.push(rec);
       saveCache(state);
@@ -325,15 +326,15 @@
     }
 
     function exportJournalPdf() {
-      var topic = getTopic(curTopicId);
-      var j = getJournal(curTopicId);
-      var p = getProg(curTopicId);
-      var w = window.open("", "_blank", "width=920,height=980");
+      const topic = getTopic(curTopicId);
+      const j = getJournal(curTopicId);
+      const p = getProg(curTopicId);
+      const w = window.open("", "_blank", "width=920,height=980");
       if (!w) { alert("Trình duyệt đang chặn cửa sổ bật lên — em hãy cho phép pop-up để xuất PDF nhé."); return; }
-      var measRows = (p.measurements || []).map(function (m, i) {
+      const measRows = (p.measurements || []).map(function (m, i) {
         return "<tr><td>" + (i + 1) + "</td><td>" + esc(m.presetName) + "</td><td>AB=" + m.sides.AB + ", BC=" + m.sides.BC + ", CD=" + m.sides.CD + ", DA=" + m.sides.DA + "</td><td>A=" + m.angles.A + "°, B=" + m.angles.B + "°, C=" + m.angles.C + "°, D=" + m.angles.D + "° (Σ=" + m.angles.sum + "°)</td><td>AC=" + m.diagonals.AC + ", BD=" + m.diagonals.BD + (m.diagonals.angleO != null ? ", ∠O=" + m.diagonals.angleO + "°" : "") + "</td></tr>";
       }).join("");
-      var htmlDoc = '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Nhật kí khám phá – ' + esc(topic.title) + '</title>'
+      const htmlDoc = '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Nhật kí khám phá – ' + esc(topic.title) + '</title>'
         + '<link rel="stylesheet" href="/assets/katex/katex.min.css">'
         + '<style>body{font-family:"Be Vietnam Pro",system-ui,sans-serif;max-width:800px;margin:24px auto;padding:0 18px;color:#0f172a;line-height:1.55}h1{font-size:20px;color:#312e81;margin:0 0 4px}h2{font-size:14.5px;color:#4527a0;border-bottom:1.5px solid #cbd5e1;padding-bottom:4px;margin:16px 0 8px}.meta{font-size:12.5px;color:#475569;margin-bottom:14px}.box{border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;margin-bottom:10px;background:#f8fafc}.box b{display:block;font-size:12.5px;color:#334155;margin-bottom:4px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #cbd5e1;padding:5px 7px;text-align:left}th{background:#f1f5f9}img{max-width:100%;max-height:280px;border:1px solid #cbd5e1;border-radius:6px;display:block;margin:8px auto}@media print{.noprint{display:none}}</style>'
         + '</head><body>'
@@ -344,8 +345,8 @@
         + (measRows ? '<h2>Bảng số đo thực nghiệm (' + p.measurements.length + ' lần)</h2><table><thead><tr><th>#</th><th>Hình</th><th>Độ dài cạnh</th><th>Số đo góc</th><th>Đường chéo</th></tr></thead><tbody>' + measRows + '</tbody></table>' : "")
         + '<h2>Nội dung Nhật kí khám phá</h2>'
         + (function () {
-          var pr = j.prediction, pq = DATA.PREDICT[topic.id];
-          var hist = (j.hypothesis_history || []).map(function (h, i) { return "<li>" + mdInline(h.text) + " <small>(" + esc(srcLabel(h.source)) + ", " + esc(new Date(h.at).toLocaleString("vi-VN")) + ")</small></li>"; }).join("");
+          const pr = j.prediction, pq = DATA.PREDICT[topic.id];
+          const hist = (j.hypothesis_history || []).map(function (h, i) { return "<li>" + mdInline(h.text) + " <small>(" + esc(srcLabel(h.source)) + ", " + esc(new Date(h.at).toLocaleString("vi-VN")) + ")</small></li>"; }).join("");
           return '<div class="box"><b>1. Dự đoán ban đầu</b>' + (pr ? mdInline(pq.o[pr.choice] || "") + "<br><i>Lí do:</i> " + mdInline(pr.reason || "") : "(Không có)") + '</div>'
             + '<div class="box"><b>2. Điều em quan sát được</b>' + mdInline(j.observations || "(Chưa ghi)") + '</div>'
             + '<div class="box"><b>3. Các phiên bản giả thuyết</b>' + (hist ? "<ol>" + hist + "</ol>" : "(Chưa ghi)") + '</div>'
@@ -362,13 +363,13 @@
     }
 
     async function askAi(promptText) {
-      var topic = getTopic(curTopicId);
-      var p = getProg(curTopicId);
-      var j = getJournal(curTopicId);
-      var meas = engine ? engine.getMeasurements() : lastMeas;
-      var cap = aiCap(curStep);
-      var reqLevel = Math.min(cap, Math.max(1, curAiLevel));
-      var payload = {
+      const topic = getTopic(curTopicId);
+      const p = getProg(curTopicId);
+      const j = getJournal(curTopicId);
+      const meas = engine ? engine.getMeasurements() : lastMeas;
+      const cap = aiCap(curStep);
+      const reqLevel = Math.min(cap, Math.max(1, curAiLevel));
+      const payload = {
         topicId: curTopicId, stepNo: curStep, stepKey: stepKeyOf(curStep), phase: phaseOf(curStep),
         condition: condCode(), vanHieleLevel: topic.vanHiele,
         requestedLevel: reqLevel, maxLevel: cap, studentPrompt: promptText,
@@ -382,15 +383,15 @@
           observationWritten: String(j.observations || "").trim().length >= 15,
         },
       };
-      var r = await fetch("/api/geolab-ai", {
+      const r = await fetch("/api/geolab-ai", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
       });
       if (!r.ok) throw new Error("API " + r.status);
-      var data = await r.json();
+      const data = await r.json();
       p.ai_requests = (p.ai_requests || 0) + 1;
       p.max_ai_level = Math.max(p.max_ai_level || 0, data.scaffoldingLevel || curAiLevel);
       j.ai_level_used = Math.max(j.ai_level_used || 0, data.scaffoldingLevel || curAiLevel);
-      var logEntry = {
+      const logEntry = {
         topic_id: curTopicId, step_no: curStep, step_key: stepKeyOf(curStep), phase: phaseOf(curStep),
         requested_level: reqLevel, scaffolding_level: data.scaffoldingLevel,
         mode: (data.mode && data.mode.name) || ("Mức " + data.scaffoldingLevel),
@@ -418,7 +419,7 @@
         activeTab = "pretest"; render(); return;
       }
       curTopicId = topicId;
-      var p = getProg(topicId);
+      const p = getProg(topicId);
       curStep = Math.min(seqLen(), stepOpt || p.current_step || 1);
       while (curStep > 1 && !canEnter(curStep)) curStep--;
       p.current_step = curStep;
@@ -430,7 +431,6 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    var stepEnteredAt = Date.now();
     function goStep(nextStep) {
       logEvent("step_leave", { step: curStep, key: stepKeyOf(curStep), ms: Date.now() - stepEnteredAt });
       curStep = Math.min(seqLen(), Math.max(1, nextStep));
@@ -444,7 +444,7 @@
 
     // Đèn báo bất biến hình học trực tiếp ngay dưới hình (tự động phát sáng khi học sinh kéo đỉnh!)
     function buildLivePropBadges(m) {
-      var pills = ['<span class="gl-lprop">✓ Tổng 4 góc = ' + m.angles.sum + '°</span>'];
+      const pills = ['<span class="gl-lprop">✓ Tổng 4 góc = ' + m.angles.sum + '°</span>'];
       if (m.relations.abParCd) pills.push('<span class="gl-lprop b">✓ AB ∥ CD</span>');
       if (m.relations.adParBc) pills.push('<span class="gl-lprop b">✓ AD ∥ BC</span>');
       if (Math.abs(m.sides.AB - m.sides.CD) < 0.06 && Math.abs(m.sides.DA - m.sides.BC) < 0.06) {
@@ -462,7 +462,7 @@
 
     // Phòng thí nghiệm hình học tối giản & thân thiện (chỉ 4 nút chính, công cụ vẽ nâng cao gập gọn)
     function buildGeometryLabHtml(topic, opts) {
-      var presetOpts = Object.keys(ENGINE.PRESETS).map(function (k) {
+      const presetOpts = Object.keys(ENGINE.PRESETS).map(function (k) {
         return '<option value="' + k + '"' + (k === topic.preset ? " selected" : "") + '>' + ENGINE.PRESETS[k].name + '</option>';
       }).join("");
       return '<div class="gl-lab-block">'
@@ -501,14 +501,14 @@
 
     // phase = "explore": Pha 1 – tắt đèn báo tính chất và kí hiệu tự động (bằng nhau, song song, góc vuông)
     function wireGeometryLab(wrap, topic, onAfterAction, phase) {
-      var exploring = phase === "explore";
+      const exploring = phase === "explore";
       if (engine) { engine.destroy(); engine = null; }
-      var canvas = wrap.querySelector("#glCanvas");
+      const canvas = wrap.querySelector("#glCanvas");
       if (!canvas) return;
-      var prog = getProg(curTopicId);
-      var journal = getJournal(curTopicId);
-      var liveMeasEl = wrap.querySelector("#glLiveMeas");
-      var livePropsEl = wrap.querySelector("#glLiveProps");
+      const prog = getProg(curTopicId);
+      const journal = getJournal(curTopicId);
+      const liveMeasEl = wrap.querySelector("#glLiveMeas");
+      const livePropsEl = wrap.querySelector("#glLiveProps");
 
       function updateLiveMeas(m) {
         lastMeas = m;
@@ -520,7 +520,7 @@
           + '<div class="gl-meas-chip"><b>Đường chéo &amp; O</b><span>AC=' + m.diagonals.AC + ' · BD=' + m.diagonals.BD + (m.diagonals.angleO != null ? '<br>∠O=' + m.diagonals.angleO + '° · OA=' + m.diagonals.OA + ', OC=' + m.diagonals.OC : "") + '</span></div>';
       }
 
-      var showCfg = Object.assign({}, topic.defaultShow, { lengths: true, angles: true });
+      const showCfg = Object.assign({}, topic.defaultShow, { lengths: true, angles: true });
       if (exploring) { showCfg.ticks = false; showCfg.rels = false; }
       engine = ENGINE.create(canvas, {
         preset: topic.preset, show: showCfg,
@@ -530,11 +530,11 @@
       if (prog.canvas_state) engine.importState(prog.canvas_state);
       if (exploring) { engine.setShow("ticks", false); engine.setShow("rels", false); }
 
-      var sh = engine.getShow();
+      const sh = engine.getShow();
       wrap.querySelectorAll("[data-show]").forEach(function (b) {
         b.classList.toggle("on", !!sh[b.dataset.show]);
         b.onclick = function () {
-          var k = b.dataset.show, next = !engine.getShow()[k];
+          const k = b.dataset.show, next = !engine.getShow()[k];
           engine.setShow(k, next); b.classList.toggle("on", next);
           logEvent("toggle_show", { key: k, value: next });
         };
@@ -551,15 +551,15 @@
         };
       });
       wrap.querySelector("#glRecMeas").onclick = function () {
-        var m = engine.getMeasurements();
+        const m = engine.getMeasurements();
         // Chỉ nhận lần đo ở HÌNH DẠNG KHÁC các lần trước (lệch cạnh > 0,15 hoặc lệch góc > 3°)
-        var same = (prog.measurements || []).some(function (o) {
+        const same = (prog.measurements || []).some(function (o) {
           if (!o || !o.sides || !o.angles) return false;
-          var dS = ["AB", "BC", "CD", "DA"].some(function (k) { return Math.abs((o.sides[k] || 0) - (m.sides[k] || 0)) > 0.15; });
-          var dA = ["A", "B", "C", "D"].some(function (k) { return Math.abs((o.angles[k] || 0) - (m.angles[k] || 0)) > 3; });
+          const dS = ["AB", "BC", "CD", "DA"].some(function (k) { return Math.abs((o.sides[k] || 0) - (m.sides[k] || 0)) > 0.15; });
+          const dA = ["A", "B", "C", "D"].some(function (k) { return Math.abs((o.angles[k] || 0) - (m.angles[k] || 0)) > 3; });
           return !dS && !dA;
         });
-        var spx = this.querySelector("span");
+        const spx = this.querySelector("span");
         if (same) {
           logEvent("record_measurement_duplicate", {});
           if (spx) { spx.textContent = "Hình gần giống lần đo trước — kéo sang dáng khác!"; setTimeout(function () { if (spx.isConnected) spx.textContent = "Lưu lần đo này"; }, 1800); }
@@ -571,7 +571,7 @@
         prog.canvas_state = engine.exportState();
         logEvent("record_measurement", m);
         persistProgress();
-        var sp = this.querySelector("span");
+        const sp = this.querySelector("span");
         if (sp) { sp.textContent = "Đã lưu lần " + prog.measurements.length + " ✓"; setTimeout(function () { if (sp.isConnected) sp.textContent = "Lưu lần đo này"; }, 1300); }
         if (onAfterAction) onAfterAction();
       };
@@ -581,7 +581,7 @@
         logEvent("snapshot", { preset: engine.getMeasurements().preset });
         persistProgress();
         await persistJournal();
-        var sp = this.querySelector("span");
+        const sp = this.querySelector("span");
         if (sp) { sp.textContent = "Đã chụp ✓"; setTimeout(function () { sp.textContent = "Chụp hình"; }, 1400); }
         if (onAfterAction) onAfterAction();
       };
@@ -591,9 +591,9 @@
     }
 
     function renderTopBar() {
-      var doneTopics = DATA.TOPICS.filter(function (t) { return isTopicDone(getProg(t.id)); }).length;
+      const doneTopics = DATA.TOPICS.filter(function (t) { return isTopicDone(getProg(t.id)); }).length;
       if (isTeacher) {
-        var condSel = '<select class="gl-sel" id="glPrevCond" title="Xem thử giao diện học sinh theo điều kiện thực nghiệm">'
+        const condSel = '<select class="gl-sel" id="glPrevCond" title="Xem thử giao diện học sinh theo điều kiện thực nghiệm">'
           + Object.keys(DATA.CONDITIONS).map(function (c) { return '<option value="' + c + '"' + (c === previewCond ? " selected" : "") + '>Xem thử: ' + esc(DATA.CONDITIONS[c].name) + '</option>'; }).join("") + '</select>';
         return '<div class="gl-status-bar">'
           + '<div class="gl-tabs" role="tablist">'
@@ -620,15 +620,15 @@
     // MÀN HÌNH 1: BẢN ĐỒ HÀNH TRÌNH HỌC TẬP
     function renderStudentHome(wrap) {
       stopMedia();
-      var preRec = getAssess("pre");
-      var postRec = getAssess("post");
-      var doneCount = DATA.TOPICS.filter(function (t) { return isTopicDone(getProg(t.id)); }).length;
-      var nextTopic = DATA.TOPICS.find(function (t) { return !isTopicDone(getProg(t.id)); }) || DATA.TOPICS[0];
-      var nextProg = getProg(nextTopic.id);
-      var nextStepNo = Math.min(seqLen(), nextProg.current_step || 1);
-      var nextStepName = DATA.STEP_DEFS[stepKeyOf(nextStepNo)].name;
+      const preRec = getAssess("pre");
+      const postRec = getAssess("post");
+      const doneCount = DATA.TOPICS.filter(function (t) { return isTopicDone(getProg(t.id)); }).length;
+      const nextTopic = DATA.TOPICS.find(function (t) { return !isTopicDone(getProg(t.id)); }) || DATA.TOPICS[0];
+      const nextProg = getProg(nextTopic.id);
+      const nextStepNo = Math.min(seqLen(), nextProg.current_step || 1);
+      const nextStepName = DATA.STEP_DEFS[stepKeyOf(nextStepNo)].name;
 
-      var heroTag, heroTitle, heroDesc, heroCta, heroAction, heroSkipHtml = "";
+      let heroTag, heroTitle, heroDesc, heroCta, heroAction, heroSkipHtml = "";
       if (!preRec) {
         heroTag = "CHẶNG 1 / 3 · BẮT ĐẦU HÀNH TRÌNH";
         heroTitle = "Chào " + esc(sess.name || "em") + "! Bắt đầu với Khảo sát đầu vào (khoảng 20 phút)";
@@ -649,7 +649,7 @@
         heroCta = "Làm Bài đánh giá cuối →";
         heroAction = "posttest";
       } else {
-        var gain = Math.round((postRec.score - preRec.score) * 10) / 10;
+        const gain = Math.round((postRec.score - preRec.score) * 10) / 10;
         heroTag = "🎉 HOÀN THÀNH CHƯƠNG TỨ GIÁC";
         heroTitle = "Xuất sắc " + esc(sess.name || "em") + "! Trước: " + preRec.score + "/10 → Sau: " + postRec.score + "/10 (" + (gain >= 0 ? "+" : "") + gain + ")";
         heroDesc = "Toàn bộ kết quả khám phá của em đã được gửi về trang báo cáo của thầy/cô. Em có thể mở lại bất kỳ bài nào để ôn tập hoặc tải PDF.";
@@ -657,11 +657,11 @@
         heroAction = "posttest";
       }
 
-      var previewBanner = isTeacher
+      const previewBanner = isTeacher
         ? '<div class="gl-consent" style="background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a"><div><b>Chế độ xem thử của Giáo viên:</b> Thầy đang xem đúng giao diện Học sinh. Thao tác xem thử không ghi vào dữ liệu nghiên cứu.</div></div>'
         : "";
 
-      var stagesHtml = '<div class="gl-stages">'
+      const stagesHtml = '<div class="gl-stages">'
         + '<button type="button" class="gl-stage-card ' + (preRec ? "done" : "active") + '" data-stage="pretest">'
         + '<span class="gl-stage-num">' + (preRec ? "✓" : "1") + '</span>'
         + '<span class="gl-stage-info"><b>Chặng 1 · Khảo sát đầu vào</b><span>' + (preRec ? "Đã xong · " + preRec.score + "/10 điểm" : DATA.PRETEST.length + " câu · Làm đầu tiên") + '</span></span>'
@@ -675,16 +675,16 @@
         + '<span class="gl-stage-info"><b>Chặng 3 · Đánh giá cuối chương</b><span>' + (postRec ? "Đã xong · " + postRec.score + "/10 điểm" : "Đo sự tiến bộ sau khi học xong") + '</span></span>'
         + '</button></div>';
 
-      var gridHtml = '<div class="gl-sec-hd"><h3>9 bài khám phá chương Tứ giác (Toán 8)</h3><span>Chọn 1 bài để bắt đầu xem video &amp; thí nghiệm</span></div>'
+      const gridHtml = '<div class="gl-sec-hd"><h3>9 bài khám phá chương Tứ giác (Toán 8)</h3><span>Chọn 1 bài để bắt đầu xem video &amp; thí nghiệm</span></div>'
         + '<div class="gl-lesson-grid">'
         + DATA.TOPICS.map(function (t) {
-          var tp = getProg(t.id);
-          var nDone = (tp.completed_steps || []).length;
-          var isDone = nDone >= seqLen();
-          var isCur = (t.id === nextTopic.id && !isDone);
-          var tv = DATA.VAN_HIELE[t.vanHiele];
-          var vhShort = ["", "Nhận biết", "Phân tích", "Suy luận"][t.vanHiele];
-          var cta = isDone ? "Hoàn thành ✓" : (nDone > 0 ? "Tiếp Bước " + (tp.current_step || 1) + " →" : "Khám phá →");
+          const tp = getProg(t.id);
+          const nDone = (tp.completed_steps || []).length;
+          const isDone = nDone >= seqLen();
+          const isCur = (t.id === nextTopic.id && !isDone);
+          const tv = DATA.VAN_HIELE[t.vanHiele];
+          const vhShort = ["", "Nhận biết", "Phân tích", "Suy luận"][t.vanHiele];
+          const cta = isDone ? "Hoàn thành ✓" : (nDone > 0 ? "Tiếp Bước " + (tp.current_step || 1) + " →" : "Khám phá →");
           return '<button type="button" class="gl-lcard' + (isDone ? " done" : "") + (isCur ? " current" : "") + '" data-open="' + t.id + '">'
             + '<div class="gl-lcard-top">'
             + '<span class="gl-lcard-svg">' + (SHAPE_SVG[t.id] || SHAPE_SVG.t4) + '</span>'
@@ -708,7 +708,7 @@
         if (heroAction.indexOf("lesson:") === 0) openLesson(heroAction.slice(7));
         else { activeTab = heroAction; render(); }
       };
-      var skipBtn = wrap.querySelector("#glSkipToL1");
+      const skipBtn = wrap.querySelector("#glSkipToL1");
       if (skipBtn) skipBtn.onclick = function () { openLesson("t1", 1); };
       wrap.querySelectorAll("[data-stage]").forEach(function (b) {
         b.onclick = function () {
@@ -723,25 +723,25 @@
 
     // MÀN HÌNH 2: CHU TRÌNH KHÁM PHÁ THEO ĐIỀU KIỆN THỰC NGHIỆM (PS-I: thử trước – dạy sau | I-PS: dạy trước – thử sau)
     function renderLessonStep(wrap) {
-      var topic = getTopic(curTopicId);
-      var act = getAct(curTopicId);
-      var prog = getProg(curTopicId);
-      var journal = getJournal(curTopicId);
-      var ui = getUi(curTopicId);
-      var vh = DATA.VAN_HIELE[topic.vanHiele];
-      var doneSet = new Set(prog.completed_steps || []);
-      var nextTopicObj = DATA.TOPICS[DATA.TOPICS.findIndex(function (t) { return t.id === curTopicId; }) + 1] || null;
-      var key = stepKeyOf(curStep);
-      var def = DATA.STEP_DEFS[key];
-      var phase = def.phase;
-      var N = seqLen();
-      var ro = isReadOnly(curStep);
-      var dis = ro ? " disabled" : "";
-      var cap = aiCap(curStep);
-      var canonical = act.hypBlocks.join(" ");
-      var pred = DATA.PREDICT[topic.id];
-      var meas = prog.measurements || [];
-      var MIN_MEAS = 3;
+      const topic = getTopic(curTopicId);
+      const act = getAct(curTopicId);
+      const prog = getProg(curTopicId);
+      const journal = getJournal(curTopicId);
+      const ui = getUi(curTopicId);
+      const vh = DATA.VAN_HIELE[topic.vanHiele];
+      const doneSet = new Set(prog.completed_steps || []);
+      const nextTopicObj = DATA.TOPICS[DATA.TOPICS.findIndex(function (t) { return t.id === curTopicId; }) + 1] || null;
+      const key = stepKeyOf(curStep);
+      const def = DATA.STEP_DEFS[key];
+      const phase = def.phase;
+      const N = seqLen();
+      const ro = isReadOnly(curStep);
+      const dis = ro ? " disabled" : "";
+      const cap = aiCap(curStep);
+      const canonical = act.hypBlocks.join(" ");
+      const pred = DATA.PREDICT[topic.id];
+      const meas = prog.measurements || [];
+      const MIN_MEAS = 3;
 
       function aiBtn(lv, label) {
         if (cap < 1) return "";
@@ -755,11 +755,11 @@
         return ro ? '<div class="gl-ro-note">🔒 Pha tự khám phá đã khép lại — em chỉ xem lại được, không sửa nữa. Toàn bộ quá trình của em đã được lưu.</div>' : "";
       }
 
-      var phaseTitle = phase === "explore"
+      const phaseTitle = phase === "explore"
         ? '<span class="gl-phase-pill ex">Pha 1 · Tự khám phá</span>'
         : '<span class="gl-phase-pill co">Pha 2 · Củng cố kiến thức</span>';
 
-      var topFocusHtml = '<div class="gl-focus-top">'
+      const topFocusHtml = '<div class="gl-focus-top">'
         + '<div class="gl-focus-row">'
         + '<div class="gl-focus-title">'
         + '<button type="button" class="gl-btn sm" id="glBackHome">' + IC.back + '<span>Bản đồ</span></button>'
@@ -771,16 +771,16 @@
         + '</div>'
         + '<div class="gl-stepper" role="tablist">'
         + seq().map(function (k, i) {
-          var no = i + 1, d = DATA.STEP_DEFS[k], done = doneSet.has(no), open = canEnter(no);
+          const no = i + 1, d = DATA.STEP_DEFS[k], done = doneSet.has(no), open = canEnter(no);
           return '<button type="button" class="gl-st' + (no === curStep ? " on" : "") + (done ? " done" : "") + (open ? "" : " locked") + (d.phase === "consolidate" ? " p2" : "") + '" data-step="' + no + '"' + (open ? "" : ' disabled title="Hoàn thành các bước trước để mở"') + '><b>' + (done ? "✓" : (open ? no : "🔒")) + '</b><span>' + esc(d.short) + '</span></button>';
         }).join("") + '</div></div>';
 
-      var stageBody = "";
-      var footLeft = curStep > 1
+      let stageBody = "";
+      const footLeft = curStep > 1
         ? '<button type="button" class="gl-btn" id="glPrevBtn">← Bước ' + (curStep - 1) + '</button>'
         : '<button type="button" class="gl-btn" id="glBackHome2">← Bản đồ học tập</button>';
-      var nextLabel = curStep < N ? "Tiếp: " + DATA.STEP_DEFS[stepKeyOf(curStep + 1)].name + " →" : "";
-      var footRight = curStep < N ? '<span class="gl-gate-msg" id="glGateMsg"></span><button type="button" class="gl-btn pr" id="glStepNext" style="padding:11px 20px;font-size:14.5px">' + esc(nextLabel) + '</button>' : "";
+      const nextLabel = curStep < N ? "Tiếp: " + DATA.STEP_DEFS[stepKeyOf(curStep + 1)].name + " →" : "";
+      let footRight = curStep < N ? '<span class="gl-gate-msg" id="glGateMsg"></span><button type="button" class="gl-btn pr" id="glStepNext" style="padding:11px 20px;font-size:14.5px">' + esc(nextLabel) + '</button>' : "";
 
       if (key === "situation") {
         stageBody = head("🎬", esc(topic.title) + " trong thực tế", "Xem đoạn phim ngắn và đọc tình huống. Em chưa cần trả lời ngay — hãy nghĩ xem câu hỏi cần khám phá là gì.")
@@ -789,8 +789,8 @@
           + '<details class="gl-mission-more"><summary>Kiến thức nền cần nhớ</summary><div class="gl-mission-more-body"><p style="margin:0">' + mdInline(topic.prerequisites) + '</p></div></details>';
 
       } else if (key === "predict") {
-        var pr = journal.prediction || {};
-        var locked = !!pr.locked;
+        const pr = journal.prediction || {};
+        const locked = !!pr.locked;
         stageBody = head("🤔", "Em dự đoán thế nào?", "Hãy tự dự đoán <b>trước khi đo</b>. Dự đoán sai cũng không sao — các nhà toán học cũng thường đoán sai rồi tự kiểm tra lại!")
           + '<div class="gl-q-stage"><div class="gl-q-title">' + mdInline(pred.q) + '</div>'
           + '<div class="gl-qopts">' + pred.o.map(function (opt, oi) {
@@ -803,7 +803,7 @@
             : '<button type="button" class="gl-btn ok" id="glSavePred">Lưu dự đoán (sau khi lưu sẽ không sửa được)</button>');
 
       } else if (key === "explore" || key === "practice") {
-        var isPractice = key === "practice";
+        const isPractice = key === "practice";
         stageBody = head(isPractice ? "✋" : "🔬",
           isPractice ? "Thực hành: quan sát kiến thức vừa học trên nhiều hình" : "Kéo thả, đo đạc và tự tìm ra điều luôn đúng",
           isPractice
@@ -819,9 +819,9 @@
           + '</div></div>';
 
       } else if (key === "hypothesis") {
-        var hist = journal.hypothesis_history || [];
-        var ownAttempt = hist.some(function (h) { return h.source === "typed"; });
-        var chips = act.hypBlocks.map(function (t) { return { t: t, ok: true }; })
+        const hist = journal.hypothesis_history || [];
+        const ownAttempt = hist.some(function (h) { return h.source === "typed"; });
+        let chips = act.hypBlocks.map(function (t) { return { t: t, ok: true }; })
           .concat(act.obsCards.filter(function (c) { return !c.ok; }).map(function (c) { return { t: c.text, ok: false }; }));
         chips = chips.filter(function (_, i) { return i % 2 === 0; }).concat(chips.filter(function (_, i) { return i % 2 === 1; }));
         stageBody = head("💡", "Phát biểu giả thuyết của em",
@@ -840,7 +840,7 @@
             : '<p class="gl-hint-sm">💬 Mảnh ghép gợi ý sẽ mở sau khi em đã tự viết và lưu ít nhất một giả thuyết.</p>'));
 
       } else if (key === "verify") {
-        var verChips = ["Kéo thành góc rất nhọn", "Kéo thành góc rất tù", "Kéo về trường hợp đặc biệt", "Kéo hình thật dẹt / thật dài", "Đổi sang hình khác để tìm phản ví dụ"];
+        const verChips = ["Kéo thành góc rất nhọn", "Kéo thành góc rất tù", "Kéo về trường hợp đặc biệt", "Kéo hình thật dẹt / thật dài", "Đổi sang hình khác để tìm phản ví dụ"];
         stageBody = head("🧪", "Kiểm chứng: giả thuyết của em có đúng với MỌI hình không?",
           "Hãy cố tìm một hình làm giả thuyết <b>sai</b>. Nếu tìm được, em sửa giả thuyết; nếu không tìm được, em giữ giả thuyết.",
           aiBtn(2, "Hỏi AI cách kiểm chứng"))
@@ -848,7 +848,7 @@
           + '<div class="gl-split-2"><div>' + buildGeometryLabHtml(topic, { height: 340, phase: phase }) + '</div><div>'
           + '<div class="gl-jf"><label for="jHypV">Giả thuyết em đang kiểm tra (có thể sửa):</label><textarea id="jHypV" rows="3"' + dis + '>' + esc(journal.hypothesis) + '</textarea></div>'
           + '<div class="gl-mini-h">1. Em đã thử những cách nào?</div><div class="gl-build-chips" style="margin-bottom:8px">'
-          + verChips.map(function (vc) { var on = (journal.verification_chips || []).indexOf(vc) >= 0; return '<button type="button" class="gl-bchip' + (on ? " used" : "") + '" style="padding:5px 10px;font-size:12.5px" data-vchip="' + esc(vc) + '"' + dis + '>' + (on ? "✓ " : "+ ") + esc(vc) + '</button>'; }).join("")
+          + verChips.map(function (vc) { const on = (journal.verification_chips || []).indexOf(vc) >= 0; return '<button type="button" class="gl-bchip' + (on ? " used" : "") + '" style="padding:5px 10px;font-size:12.5px" data-vchip="' + esc(vc) + '"' + dis + '>' + (on ? "✓ " : "+ ") + esc(vc) + '</button>'; }).join("")
           + '</div><div class="gl-jf"><label for="jVerT">Em đã thử những trường hợp nào và thấy gì? <i>(bắt buộc)</i></label><textarea id="jVerT" rows="3"' + dis + ' placeholder="Ví dụ: Em kéo góc A rất nhọn thì…">' + esc(journal.verification_text || "") + '</textarea></div>'
           + '<div class="gl-mini-h">2. Kết luận kiểm chứng:</div><div class="gl-verdict-row">'
           + '<button type="button" class="gl-verdict-btn' + (journal.verdict === "keep" ? " on" : "") + '" data-verdict="keep"' + dis + '>✅ Giữ giả thuyết<br><small style="font-weight:500">Em không tìm được hình nào làm nó sai</small></button>'
@@ -856,18 +856,18 @@
           + '</div>' + (ro ? "" : '<button type="button" class="gl-btn sm ok" id="glSaveHypV" style="margin-top:8px">Lưu giả thuyết đã sửa</button>')
           + '<details class="gl-mission-more" style="margin-top:10px"><summary>Tự kiểm tra thêm: nhận định nào LUÔN đúng? (có nhận định sai)</summary><div class="gl-mission-more-body"><div class="gl-obs-list">'
           + act.obsCards.map(function (c) {
-            var picked = (journal.obs_cards_picked || []).indexOf(c.id) >= 0, trap = (journal.obs_cards_trap || []).indexOf(c.id) >= 0;
+            const picked = (journal.obs_cards_picked || []).indexOf(c.id) >= 0, trap = (journal.obs_cards_trap || []).indexOf(c.id) >= 0;
             return '<button type="button" class="gl-obs-card' + (picked ? " sel" : "") + (trap ? " trap" : "") + '" data-obs="' + c.id + '"' + dis + '><span class="gl-obs-box">' + (picked ? "✓" : (trap ? "!" : "")) + '</span><span>' + mdInline(c.text) + (trap && c.hint ? '<div class="gl-trap-hint">💡 ' + esc(c.hint) + '</div>' : "") + '</span></button>';
           }).join("") + '</div></div></details>'
           + (ro ? "" : '<p class="gl-hint-sm">⚠️ Sau bước này, Pha tự khám phá sẽ khép lại: dự đoán, quan sát và giả thuyết của em được giữ nguyên để so sánh với kiến thức chuẩn.</p>')
           + '</div></div>';
 
       } else if (key === "compare") {
-        var prd = journal.prediction || {};
-        var hist2 = journal.hypothesis_history || [];
-        var selfOpts = [["same", "Giống kiến thức chuẩn"], ["missing", "Đúng ý chính nhưng còn thiếu / thừa điều kiện"], ["wrong", "Chưa đúng"]];
-        var perm = [2, 0, 3, 1].filter(function (i) { return i < act.proofSteps.length; });
-        for (var pi = 0; pi < act.proofSteps.length; pi++) if (perm.indexOf(pi) < 0) perm.push(pi);
+        const prd = journal.prediction || {};
+        const hist2 = journal.hypothesis_history || [];
+        const selfOpts = [["same", "Giống kiến thức chuẩn"], ["missing", "Đúng ý chính nhưng còn thiếu / thừa điều kiện"], ["wrong", "Chưa đúng"]];
+        const perm = [2, 0, 3, 1].filter(function (i) { return i < act.proofSteps.length; });
+        for (let pi = 0; pi < act.proofSteps.length; pi++) if (perm.indexOf(pi) < 0) perm.push(pi);
         stageBody = head("⚖️", "Đối chiếu với kiến thức chuẩn và giải thích",
           "Bây giờ em mới xem kiến thức chuẩn. Hãy so sánh với dự đoán và giả thuyết của chính em.", aiBtn(4, "AI gợi ý lập luận"))
           + '<div class="gl-cmp-grid">'
@@ -881,7 +881,7 @@
           + '<div class="gl-mini-h">Vì sao kết luận luôn đúng? Chạm các thẻ theo đúng thứ tự chứng minh:</div>'
           + '<div class="gl-proof-list" id="glProofList">'
           + perm.map(function (origIdx) {
-            var pos = ui.proofOrder.indexOf(origIdx), cls = pos >= 0 ? " picked" : "";
+            const pos = ui.proofOrder.indexOf(origIdx); let cls = pos >= 0 ? " picked" : "";
             if (ui.proofChecked && pos >= 0) cls += (pos === origIdx ? " right" : " wrong");
             return '<button type="button" class="gl-proof-card' + cls + '" data-pidx="' + origIdx + '"><span class="gl-pnum">' + (pos >= 0 ? (pos + 1) : "?") + '</span><span>' + mdInline(act.proofSteps[origIdx]) + '</span></button>';
           }).join("") + '</div>'
@@ -897,14 +897,14 @@
           + '<div class="gl-jf"><label for="jExpT">Giải thích lại bằng lời của em vì sao kết luận đúng với MỌI hình <i>(bắt buộc)</i>:</label><textarea id="jExpT" rows="3">' + esc(journal.explanation_typed || "") + '</textarea></div>';
 
       } else if (key === "generalize") {
-        var cl = act.cloze;
+        const cl = act.cloze;
         if (ui.clozeVals.length !== cl.answers.length) ui.clozeVals = cl.answers.map(function () { return ""; });
-        var renderedCloze = esc(cl.tpl).replace(/\{(\d+)\}/g, function (_, idxStr) {
-          var idx = Number(idxStr), val = ui.clozeVals[idx] || "……", cls = "gl-blank" + (ui.clozeActive === idx ? " active" : "");
+        const renderedCloze = esc(cl.tpl).replace(/\{(\d+)\}/g, function (_, idxStr) {
+          const idx = Number(idxStr), val = ui.clozeVals[idx] || "……"; let cls = "gl-blank" + (ui.clozeActive === idx ? " active" : "");
           if (ui.clozeChecked) cls += (ui.clozeVals[idx] === cl.answers[idx] ? " ok" : " bad");
           return '<button type="button" class="' + cls + '" data-blank="' + idx + '">' + esc(val) + '</button>';
         });
-        var moods = ["😊 Em tự làm được phần lớn", "🤔 Em thấy khó ở bước chứng minh", "😅 Em cần thầy/cô giảng thêm phần này"];
+        const moods = ["😊 Em tự làm được phần lớn", "🤔 Em thấy khó ở bước chứng minh", "😅 Em cần thầy/cô giảng thêm phần này"];
         stageBody = head("🏆", "Chạm chọn từ khoá điền vào ô trống để chốt kiến thức", "Hoàn thiện phát biểu chuẩn rồi cho thầy/cô biết cảm nhận của em.",
           '<button type="button" class="gl-btn sm" id="glPdfBtn">' + IC.pdf + '<span>Xuất Nhật kí PDF</span></button>')
           + '<div class="gl-cloze-box" id="glClozeBox">' + renderedCloze + '</div>'
@@ -916,10 +916,10 @@
 
       } else {
         // VẬN DỤNG – trắc nghiệm từng câu
-        var qs = topic.applyQuiz, qTotal = qs.length;
+        const qs = topic.applyQuiz, qTotal = qs.length;
         if (ui.quizDone) {
-          var rightCnt = qs.filter(function (q, i) { return ui.quizAns[i] === q.k; }).length;
-          var score10 = Math.round((rightCnt * 100) / qTotal) / 10;
+          const rightCnt = qs.filter(function (q, i) { return ui.quizAns[i] === q.k; }).length;
+          const score10 = Math.round((rightCnt * 100) / qTotal) / 10;
           stageBody = head("🎯", "Kết quả phần Vận dụng — Bài " + topic.order + ": " + esc(topic.title), "")
             + '<div class="gl-celebrate" style="margin-top:0;padding:24px"><div><div style="font-size:28px;margin-bottom:6px">' + (score10 >= 9 ? "⭐⭐⭐" : (score10 >= 6 ? "⭐⭐" : "⭐")) + '</div>'
             + '<h4 style="font-size:20px">Em đạt ' + score10 + '/10 điểm (' + rightCnt + '/' + qTotal + ' câu đúng)</h4>'
@@ -930,11 +930,11 @@
             + '</div></div>';
           footRight = '<button type="button" class="gl-btn soft-pr" id="glBackHome3">Về Bản đồ học tập</button>';
         } else {
-          var qi = Math.min(qTotal - 1, Math.max(0, ui.quizIdx)), q = qs[qi], chosen = ui.quizAns[qi], answered = chosen != null;
+          const qi = Math.min(qTotal - 1, Math.max(0, ui.quizIdx)), q = qs[qi], chosen = ui.quizAns[qi], answered = chosen != null;
           stageBody = head("🎯", "Câu " + (qi + 1) + " / " + qTotal, "")
             + '<div class="gl-q-prog"><div class="gl-q-bar"><i style="width:' + Math.round(((qi + (answered ? 1 : 0)) * 100) / qTotal) + '%"></i></div><b style="font-size:13px;color:#4527a0">' + (qi + 1) + '/' + qTotal + '</b></div>'
             + '<div class="gl-q-stage"><div class="gl-q-title">' + mdInline(q.q) + '</div><div class="gl-atiles">' + q.o.map(function (opt, oi) {
-              var cls = "gl-atile";
+              let cls = "gl-atile";
               if (answered) { if (oi === q.k) cls += " ok"; else if (oi === chosen) cls += " bad"; }
               return '<button type="button" class="' + cls + '" data-qopt="' + oi + '"' + (answered ? " disabled" : "") + '><span class="gl-ak">' + ["A", "B", "C", "D"][oi] + '</span><span>' + mdInline(opt) + '</span></button>';
             }).join("") + '</div>'
@@ -954,16 +954,16 @@
 
       // ---- Điều hướng chung ----
       wrap.querySelector("#glBackHome").onclick = async function () { await persistJournal(); activeTab = "home"; render(); };
-      var bh2 = wrap.querySelector("#glBackHome2"), bh3 = wrap.querySelector("#glBackHome3");
+      const bh2 = wrap.querySelector("#glBackHome2"), bh3 = wrap.querySelector("#glBackHome3");
       if (bh2) bh2.onclick = function () { activeTab = "home"; render(); };
       if (bh3) bh3.onclick = function () { activeTab = "home"; render(); };
-      var prevBtn = wrap.querySelector("#glPrevBtn");
+      const prevBtn = wrap.querySelector("#glPrevBtn");
       if (prevBtn) prevBtn.onclick = async function () { await persistJournal(); goStep(curStep - 1); };
-      var nextBtn = wrap.querySelector("#glStepNext");
+      const nextBtn = wrap.querySelector("#glStepNext");
       if (nextBtn) nextBtn.onclick = async function () {
-        var why = stepGateReason(key);
+        const why = stepGateReason(key);
         if (why && !isTeacher) {
-          var gm = wrap.querySelector("#glGateMsg");
+          const gm = wrap.querySelector("#glGateMsg");
           if (gm) gm.textContent = why;
           logEvent("gate_blocked", { key: key, reason: why });
           return;
@@ -982,36 +982,36 @@
       };
       wrap.querySelectorAll("[data-step]").forEach(function (b) {
         b.onclick = async function () {
-          var n = Number(b.dataset.step);
+          const n = Number(b.dataset.step);
           if (!canEnter(n)) return;
           await persistJournal(); goStep(n);
         };
       });
-      var aiTrig = wrap.querySelector("#glOpenAiBtn");
+      const aiTrig = wrap.querySelector("#glOpenAiBtn");
       if (aiTrig) aiTrig.onclick = function () { openAiDrawer(); };
       wrap.querySelectorAll("[data-openai]").forEach(function (b) { b.onclick = function () { openAiDrawer(Number(b.dataset.openai) || 1); }; });
 
       // ---- Media ----
       stopMedia();
       if (key === "situation" && global.KHGeoLabVideo) {
-        var vHost = wrap.querySelector("#glIntroVideoHost");
+        const vHost = wrap.querySelector("#glIntroVideoHost");
         if (vHost) videoPlayer = global.KHGeoLabVideo.create(vHost, topic.id, { onComplete: function () { logEvent("watch_intro_video", { topic: topic.id }); } });
       } else if (key === "explore" || key === "practice" || key === "verify") {
         wireGeometryLab(wrap, topic, refreshLabSide, phase);
         refreshLabSide();
       }
       function refreshLabSide() {
-        var m2 = prog.measurements || [];
-        var chk = wrap.querySelector("#glExpChk");
+        const m2 = prog.measurements || [];
+        const chk = wrap.querySelector("#glExpChk");
         if (chk) {
           chk.innerHTML = '<span class="gl-chk-pill' + (m2.length >= MIN_MEAS ? " done" : "") + '">' + (m2.length >= MIN_MEAS ? "✓" : "1.") + ' Lưu ít nhất ' + MIN_MEAS + ' lần đo ở các hình dạng khác nhau (' + m2.length + '/' + MIN_MEAS + ')</span>'
             + '<span class="gl-chk-pill' + (String(journal.observations || "").trim().length >= 15 ? " done" : "") + '">' + (String(journal.observations || "").trim().length >= 15 ? "✓" : "2.") + ' Viết điều em quan sát được</span>';
         }
-        var sg = wrap.querySelector("#glSlotGrid");
+        const sg = wrap.querySelector("#glSlotGrid");
         if (sg) {
-          var last = m2.slice(-3);
+          const last = m2.slice(-3);
           sg.innerHTML = [0, 1, 2].map(function (idx) {
-            var m = last[idx];
+            const m = last[idx];
             if (!m) return '<div class="gl-slot"><b>Lần đo</b>Kéo hình sang dáng mới rồi bấm "Lưu lần đo này"</div>';
             return '<div class="gl-slot filled"><b>✓ Lần đo #' + (m2.length - last.length + idx + 1) + '</b>AB=' + m.sides.AB + ', BC=' + m.sides.BC + ', CD=' + m.sides.CD + ', DA=' + m.sides.DA
               + '<br>Â=' + m.angles.A + '°, B̂=' + m.angles.B + '°, Ĉ=' + m.angles.C + '°, D̂=' + m.angles.D + '°<br>AC=' + m.diagonals.AC + ', BD=' + m.diagonals.BD + (m.diagonals.angleO != null ? ', ∠O=' + m.diagonals.angleO + '°' : "") + '</div>';
@@ -1021,14 +1021,14 @@
 
       // ---- Tương tác từng bước ----
       if (key === "predict" && !(journal.prediction && journal.prediction.locked)) {
-        var sp = wrap.querySelector("#glSavePred");
+        const sp = wrap.querySelector("#glSavePred");
         if (sp) sp.onclick = async function () {
-          var chosenEl = wrap.querySelector('input[name="glPred"]:checked');
-          var reason = (wrap.querySelector("#glPredWhy").value || "").trim();
-          var gm = wrap.querySelector("#glGateMsg");
+          const chosenEl = wrap.querySelector('input[name="glPred"]:checked');
+          const reason = (wrap.querySelector("#glPredWhy").value || "").trim();
+          const gm = wrap.querySelector("#glGateMsg");
           if (!chosenEl) { if (gm) gm.textContent = "Em hãy chọn một dự đoán."; return; }
           if (reason.length < 10) { if (gm) gm.textContent = "Em hãy viết lí do (ít nhất một câu ngắn)."; return; }
-          var choice = Number(chosenEl.value);
+          const choice = Number(chosenEl.value);
           journal.prediction = { choice: choice, correct: choice === pred.k, reason: reason, at: new Date().toISOString(), locked: true };
           logEvent("prediction_saved", { choice: choice, correct: choice === pred.k, reason_len: reason.length });
           if (!isTeacher) apiData("save_prediction", { topic_id: curTopicId, choice: choice, correct: choice === pred.k, reason: reason, question: pred.q }).catch(function () { });
@@ -1037,29 +1037,29 @@
         };
       }
       if (key === "explore" || key === "practice") {
-        var obsTa = wrap.querySelector("#jObs");
+        const obsTa = wrap.querySelector("#jObs");
         if (obsTa && !ro) obsTa.oninput = function () { journal.observations = obsTa.value; refreshLabSide(); };
       }
       if (key === "hypothesis" && !ro) {
-        var hypTa = wrap.querySelector("#jHyp");
+        const hypTa = wrap.querySelector("#jHyp");
         if (hypTa) hypTa.oninput = function () { journal.hypothesis = hypTa.value; };
-        var sh = wrap.querySelector("#glSaveHyp");
+        const sh = wrap.querySelector("#glSaveHyp");
         if (sh) sh.onclick = async function () {
-          var txt = (hypTa.value || "").trim();
-          var gm = wrap.querySelector("#glGateMsg");
+          const txt = (hypTa.value || "").trim();
+          const gm = wrap.querySelector("#glGateMsg");
           if (txt.length < 15) { if (gm) gm.textContent = "Giả thuyết cần ít nhất một câu hoàn chỉnh."; return; }
           saveHypVersion(txt, ui.hypUsedChips ? "blocks" : "typed");
           ui.hypUsedChips = false;
           await persistJournal();
           render();
         };
-        var det = wrap.querySelector("#glHypHelp");
+        const det = wrap.querySelector("#glHypHelp");
         if (det) det.addEventListener("toggle", function () { ui.hypHelpOpen = det.open; if (det.open) logEvent("hyp_scaffold_opened", {}); });
-        var chipList = act.hypBlocks.map(function (t) { return { t: t, ok: true }; }).concat(act.obsCards.filter(function (c) { return !c.ok; }).map(function (c) { return { t: c.text, ok: false }; }));
+        let chipList = act.hypBlocks.map(function (t) { return { t: t, ok: true }; }).concat(act.obsCards.filter(function (c) { return !c.ok; }).map(function (c) { return { t: c.text, ok: false }; }));
         chipList = chipList.filter(function (_, i) { return i % 2 === 0; }).concat(chipList.filter(function (_, i) { return i % 2 === 1; }));
         wrap.querySelectorAll("[data-hchip]").forEach(function (b) {
           b.onclick = function () {
-            var c = chipList[Number(b.dataset.hchip)];
+            const c = chipList[Number(b.dataset.hchip)];
             if (!c) return;
             hypTa.value = (hypTa.value ? hypTa.value.trim() + " " : "") + plainPreviewKeepMath(c.t);
             journal.hypothesis = hypTa.value;
@@ -1071,14 +1071,14 @@
         });
       }
       if (key === "verify" && !ro) {
-        var hv = wrap.querySelector("#jHypV");
+        const hv = wrap.querySelector("#jHypV");
         if (hv) hv.oninput = function () { journal.hypothesis = hv.value; };
-        var vt = wrap.querySelector("#jVerT");
+        const vt = wrap.querySelector("#jVerT");
         if (vt) vt.oninput = function () { journal.verification_text = vt.value; };
         wrap.querySelectorAll("[data-vchip]").forEach(function (b) {
           b.onclick = function () {
-            var lbl = b.dataset.vchip, arr = journal.verification_chips || [];
-            var i = arr.indexOf(lbl);
+            const lbl = b.dataset.vchip, arr = journal.verification_chips || [];
+            const i = arr.indexOf(lbl);
             if (i >= 0) arr.splice(i, 1); else arr.push(lbl);
             journal.verification_chips = arr;
             b.classList.toggle("used", i < 0);
@@ -1092,21 +1092,21 @@
             logEvent("verdict", { verdict: journal.verdict });
           };
         });
-        var shv = wrap.querySelector("#glSaveHypV");
+        const shv = wrap.querySelector("#glSaveHypV");
         if (shv) shv.onclick = async function () {
-          var txt = (hv.value || "").trim();
+          const txt = (hv.value || "").trim();
           if (txt.length < 15) return;
-          var changed = saveHypVersion(txt, "revised");
+          const changed = saveHypVersion(txt, "revised");
           await persistJournal();
           shv.textContent = changed ? "✓ Đã lưu phiên bản mới" : "Giả thuyết chưa thay đổi";
           setTimeout(function () { shv.textContent = "Lưu giả thuyết đã sửa"; }, 1500);
         };
         wrap.querySelectorAll("[data-obs]").forEach(function (btn) {
           btn.onclick = function () {
-            var c = act.obsCards.find(function (x) { return x.id === btn.dataset.obs; });
+            const c = act.obsCards.find(function (x) { return x.id === btn.dataset.obs; });
             if (!c) return;
-            var picked = journal.obs_cards_picked || [], trap = journal.obs_cards_trap || [];
-            if (c.ok) { var i = picked.indexOf(c.id); if (i >= 0) picked.splice(i, 1); else picked.push(c.id); }
+            const picked = journal.obs_cards_picked || [], trap = journal.obs_cards_trap || [];
+            if (c.ok) { const i = picked.indexOf(c.id); if (i >= 0) picked.splice(i, 1); else picked.push(c.id); }
             else if (trap.indexOf(c.id) < 0) trap.push(c.id);
             journal.obs_cards_picked = picked; journal.obs_cards_trap = trap;
             logEvent(c.ok ? "obs_card_pick" : "obs_card_trap", { card: c.id });
@@ -1115,11 +1115,11 @@
         });
       }
       if (key === "compare" || key === "lecture") {
-        var et = wrap.querySelector("#jExpT");
+        const et = wrap.querySelector("#jExpT");
         if (et) et.oninput = function () { journal.explanation_typed = et.value; };
       }
       if (key === "compare") {
-        var ct = wrap.querySelector("#jCmp");
+        const ct = wrap.querySelector("#jCmp");
         if (ct) ct.oninput = function () { journal.compare_text = ct.value; };
         wrap.querySelectorAll("[data-cself]").forEach(function (b) {
           b.onclick = function () {
@@ -1130,57 +1130,57 @@
         });
         wrap.querySelectorAll("[data-pidx]").forEach(function (b) {
           b.onclick = function () {
-            var origIdx = Number(b.dataset.pidx), pos = ui.proofOrder.indexOf(origIdx);
+            const origIdx = Number(b.dataset.pidx), pos = ui.proofOrder.indexOf(origIdx);
             if (pos >= 0) ui.proofOrder.splice(pos, 1); else ui.proofOrder.push(origIdx);
             ui.proofChecked = false;
             render();
           };
         });
-        var rp = wrap.querySelector("#glResetProof");
+        const rp = wrap.querySelector("#glResetProof");
         if (rp) rp.onclick = function () { ui.proofOrder = []; ui.proofChecked = false; render(); };
-        var cp = wrap.querySelector("#glCheckProof");
+        const cp = wrap.querySelector("#glCheckProof");
         if (cp) cp.onclick = function () {
           if (ui.proofOrder.length < act.proofSteps.length) {
             wrap.querySelector("#glProofMsg").innerHTML = '<span style="color:#d97706">Em hãy chạm đủ ' + act.proofSteps.length + ' thẻ theo thứ tự trước nhé!</span>';
             return;
           }
           ui.proofChecked = true;
-          var allOk = ui.proofOrder.every(function (origIdx, pos) { return origIdx === pos; });
+          const allOk = ui.proofOrder.every(function (origIdx, pos) { return origIdx === pos; });
           journal.proof_attempts = (journal.proof_attempts || 0) + 1;
           journal.proof_order = ui.proofOrder.slice();
           journal.proof_correct = allOk;
           logEvent("proof_check", { correct: allOk, attempt: journal.proof_attempts });
           persistJournal();
           render();
-          var msg = root.querySelector("#glProofMsg");
+          const msg = root.querySelector("#glProofMsg");
           if (msg) msg.innerHTML = allOk ? '<span style="color:#059669">✅ Đúng thứ tự!</span>' : '<span style="color:#dc2626">💡 Có thẻ chưa đúng thứ tự (viền đỏ) — em thử xếp lại nhé.</span>';
         };
       }
       if (key === "generalize") {
-        var cl7 = act.cloze;
-        var syncConclusion = function () { journal.conclusion = cl7.tpl.replace(/\{(\d+)\}/g, function (_, s) { return ui.clozeVals[Number(s)] || "…"; }); };
+        const cl7 = act.cloze;
+        const syncConclusion = function () { journal.conclusion = cl7.tpl.replace(/\{(\d+)\}/g, function (_, s) { return ui.clozeVals[Number(s)] || "…"; }); };
         wrap.querySelectorAll("[data-blank]").forEach(function (b) { b.onclick = function () { ui.clozeActive = Number(b.dataset.blank); ui.clozeChecked = false; render(); }; });
         wrap.querySelectorAll("[data-word]").forEach(function (b) {
           b.onclick = function () {
             ui.clozeVals[ui.clozeActive] = b.dataset.word;
             ui.clozeChecked = false;
-            var nextEmpty = ui.clozeVals.findIndex(function (v) { return !v; });
+            const nextEmpty = ui.clozeVals.findIndex(function (v) { return !v; });
             if (nextEmpty >= 0) ui.clozeActive = nextEmpty;
             syncConclusion();
             render();
           };
         });
-        var cc = wrap.querySelector("#glCheckCloze");
+        const cc = wrap.querySelector("#glCheckCloze");
         if (cc) cc.onclick = function () {
           ui.clozeChecked = true;
           syncConclusion();
-          var allOk = cl7.answers.every(function (a, i) { return ui.clozeVals[i] === a; });
+          const allOk = cl7.answers.every(function (a, i) { return ui.clozeVals[i] === a; });
           journal.cloze_attempts = (journal.cloze_attempts || 0) + 1;
           journal.cloze_correct = allOk;
           logEvent("cloze_check", { correct: allOk, attempt: journal.cloze_attempts });
           persistJournal();
           render();
-          var msg = root.querySelector("#glClozeMsg");
+          const msg = root.querySelector("#glClozeMsg");
           if (msg) msg.innerHTML = allOk ? '<span style="color:#059669">🏆 Chính xác!</span>' : '<span style="color:#dc2626">💡 Ô viền đỏ chưa khớp — em chọn lại nhé.</span>';
         };
         wrap.querySelectorAll("[data-mood]").forEach(function (b) {
@@ -1189,26 +1189,26 @@
             wrap.querySelectorAll("[data-mood]").forEach(function (x) { x.classList.toggle("on", x === b); });
           };
         });
-        var pdf1 = wrap.querySelector("#glPdfBtn");
+        const pdf1 = wrap.querySelector("#glPdfBtn");
         if (pdf1) pdf1.onclick = exportJournalPdf;
       }
       if (key === "apply") {
-        var qs8 = topic.applyQuiz;
+        const qs8 = topic.applyQuiz;
         wrap.querySelectorAll("[data-qopt]").forEach(function (b) { b.onclick = function () { ui.quizAns[ui.quizIdx] = Number(b.dataset.qopt); render(); }; });
-        var nqb = wrap.querySelector("#glNextQuizBtn");
+        const nqb = wrap.querySelector("#glNextQuizBtn");
         if (nqb) nqb.onclick = async function () {
           if (ui.quizIdx < qs8.length - 1) { ui.quizIdx++; render(); return; }
           ui.quizDone = true;
-          var right = qs8.filter(function (q, i) { return ui.quizAns[i] === q.k; }).length;
-          var sc = Math.round((right * 100) / qs8.length) / 10;
+          const right = qs8.filter(function (q, i) { return ui.quizAns[i] === q.k; }).length;
+          const sc = Math.round((right * 100) / qs8.length) / 10;
           markStepDone(curStep);
           persistProgress();
           await persistAssessment(curTopicId, "apply", sc, ui.quizAns, null);
           render();
         };
-        var pdf2 = wrap.querySelector("#glPdfBtn2");
+        const pdf2 = wrap.querySelector("#glPdfBtn2");
         if (pdf2) pdf2.onclick = exportJournalPdf;
-        var gnt = wrap.querySelector("#glGoNextTopic"), gpt = wrap.querySelector("#glGoPostBtn");
+        const gnt = wrap.querySelector("#glGoNextTopic"), gpt = wrap.querySelector("#glGoPostBtn");
         if (gnt) gnt.onclick = function () { openLesson(nextTopicObj.id, 1); };
         if (gpt) gpt.onclick = function () { activeTab = "post"; render(); };
       }
@@ -1220,18 +1220,18 @@
     // Mỗi đề chỉ được nộp MỘT lần; học sinh không được xem đáp án đúng (tránh "học từ đề" giữa pre và post).
     function renderAssessScreen(wrap, mode) {
       stopMedia();
-      var preRec = getAssess("pre");
-      var postRec = getAssess("post");
+      const preRec = getAssess("pre");
+      const postRec = getAssess("post");
 
       function buildTestCard(title, kind, items, rec) {
-        var locked = !!(rec && rec.score != null) && !isTeacher;
+        const locked = !!(rec && rec.score != null) && !isTeacher;
         return '<div class="gl-card gl-anim-in">'
           + '<div class="gl-card-h"><h3>' + title + ' (' + items.length + ' câu)</h3>'
           + (rec && rec.score != null ? '<span class="gl-pill ok">Đã nộp: ' + rec.score + '/10</span>' : '<span class="gl-pill warn">Chưa làm</span>') + '</div>'
           + (locked ? '<div class="gl-ok-note">Em đã nộp bài này. Kết quả đã gửi về thầy/cô; mỗi bài chỉ được làm một lần.</div>'
             : '<p class="gl-hint-sm">Em đọc kĩ và chọn một đáp án cho mỗi câu. Không cần vội, cũng không cần hỏi bạn — đây là để thầy/cô biết em đang ở đâu.</p>')
           + (locked ? "" : items.map(function (it, idx) {
-            var chosen = rec && rec.answers ? rec.answers[it.id] : null;
+            const chosen = rec && rec.answers ? rec.answers[it.id] : null;
             return '<div class="gl-qitem" data-tk="' + kind + '" data-id="' + it.id + '"><div style="font-size:14.5px;font-weight:700;color:#0f172a"><span>Câu ' + (idx + 1) + '. ' + mdInline(it.q) + '</span>'
               + (isTeacher ? ' <span class="gl-pill vh" style="background:' + DATA.VAN_HIELE[it.vh].color + '">VH' + it.vh + ' · ' + esc((DATA.TEST_PARTS || {})[it.part] || "") + '</span>' : "") + '</div>'
               + '<div class="gl-qopts">' + it.o.map(function (opt, oi) {
@@ -1244,7 +1244,7 @@
           + '</div></div>';
       }
 
-      var rubricCard = '<div class="gl-card gl-anim-in"><div class="gl-card-h"><h3>Bảng tiêu chí Rubric 8 năng lực khám phá × 4 mức hành vi</h3>'
+      const rubricCard = '<div class="gl-card gl-anim-in"><div class="gl-card-h"><h3>Bảng tiêu chí Rubric 8 năng lực khám phá × 4 mức hành vi</h3>'
         + '<button type="button" class="gl-btn sm" id="glAssessBack">← Về Bản đồ</button></div>'
         + '<p class="gl-hint-sm">Thầy/cô chấm Rubric dựa trên Nhật kí khám phá của em.</p>'
         + '<div style="overflow:auto"><table class="gl-rubric-tbl"><thead><tr><th style="width:190px">Tiêu chí</th><th>Mức 1 · Chưa đạt</th><th>Mức 2 · Đạt một phần</th><th>Mức 3 · Đạt yêu cầu</th><th>Mức 4 · Thành thạo</th></tr></thead><tbody>'
@@ -1252,7 +1252,7 @@
           return '<tr><td><b>TC' + (i + 1) + '. ' + esc(c.name) + '</b></td>' + c.levels.map(function (d) { return "<td>" + esc(d) + "</td>"; }).join("") + '</tr>';
         }).join("") + '</tbody></table></div></div>';
 
-      var switcher = '<div class="gl-subtabs" role="tablist">'
+      const switcher = '<div class="gl-subtabs" role="tablist">'
         + '<button type="button" class="gl-subtab' + (mode === "pretest" ? " on" : "") + '" data-asub="pretest">1. Khảo sát đầu vào' + (preRec ? " · " + preRec.score + "/10" : "") + '</button>'
         + '<button type="button" class="gl-subtab' + (mode === "posttest" ? " on" : "") + '" data-asub="posttest">2. Đánh giá sau học tập' + (postRec ? " · " + postRec.score + "/10" : "") + '</button>'
         + '<button type="button" class="gl-subtab' + (mode === "rubric" ? " on" : "") + '" data-asub="rubric">3. Bảng tiêu chí Rubric</button>'
@@ -1263,19 +1263,19 @@
         : (mode === "posttest" ? buildTestCard("Chặng 3 · Đánh giá sau học tập", "post", DATA.POSTTEST, postRec) : rubricCard));
 
       wrap.querySelectorAll("[data-asub]").forEach(function (b) { b.onclick = function () { activeTab = b.dataset.asub; render(); }; });
-      var bk = wrap.querySelector("#glAssessBack");
+      const bk = wrap.querySelector("#glAssessBack");
       if (bk) bk.onclick = function () { activeTab = "home"; render(); };
       wrap.querySelectorAll("[data-subtest]").forEach(function (btn) {
         btn.onclick = async function () {
-          var kind = btn.dataset.subtest;
-          var items = kind === "pre" ? DATA.PRETEST : DATA.POSTTEST;
-          var right = 0, ans = {}, parts = {}, blank = 0;
+          const kind = btn.dataset.subtest;
+          const items = kind === "pre" ? DATA.PRETEST : DATA.POSTTEST;
+          let right = 0; const ans = {}, parts = {}; let blank = 0;
           items.forEach(function (it) {
-            var el = wrap.querySelector('input[name="' + kind + '_' + it.id + '"]:checked');
-            var v = el ? Number(el.value) : -1;
+            const el = wrap.querySelector('input[name="' + kind + '_' + it.id + '"]:checked');
+            const v = el ? Number(el.value) : -1;
             if (v < 0) blank++;
             ans[it.id] = v;
-            var ok = v === it.k;
+            const ok = v === it.k;
             if (ok) right++;
             parts[it.part] = parts[it.part] || { right: 0, total: 0 };
             parts[it.part].total++;
@@ -1283,7 +1283,7 @@
           });
           if (blank && !confirm("Em còn " + blank + " câu chưa chọn đáp án. Em vẫn muốn nộp bài? (Mỗi bài chỉ được nộp một lần)")) return;
           if (!blank && !confirm("Em chắc chắn nộp bài? Mỗi bài chỉ được nộp một lần.")) return;
-          var sc = Math.round((right * 100) / items.length) / 10;
+          const sc = Math.round((right * 100) / items.length) / 10;
           await persistAssessment(kind, kind, sc, Object.assign({ _parts: parts, _blank: blank }, ans), null);
           alert("Em đã nộp bài. Cảm ơn em! Kết quả đã gửi về thầy/cô.");
           activeTab = "home";
@@ -1295,7 +1295,7 @@
 
     // NGĂN KÉO TRỢ LÝ AI TRƯỢT BÊN PHẢI
     function ensureAiDrawer() {
-      var ov = document.getElementById("glAiDrawerOv");
+      let ov = document.getElementById("glAiDrawerOv");
       if (!ov) {
         ov = document.createElement("div");
         ov.id = "glAiDrawerOv";
@@ -1306,9 +1306,9 @@
       }
       return ov;
     }
-    function closeAiDrawer() { aiDrawerOpen = false; var ov = document.getElementById("glAiDrawerOv"); if (ov) ov.hidden = true; }
+    function closeAiDrawer() { aiDrawerOpen = false; const ov = document.getElementById("glAiDrawerOv"); if (ov) ov.hidden = true; }
     function openAiDrawer(lv) {
-      var cap = aiCap(curStep);
+      const cap = aiCap(curStep);
       if (cap < 1) return;
       curAiLevel = Math.min(cap, Math.max(1, lv || curAiLevel || 1));
       aiDrawerOpen = true;
@@ -1316,21 +1316,21 @@
       renderAiDrawer();
     }
     // Câu hỏi gợi ý nhanh: ở Pha 1 chỉ dùng câu hỏi CHUNG (không lộ tính chất cần khám phá)
-    var GENERIC_PROMPTS = [
+    const GENERIC_PROMPTS = [
       "Em nên kéo đỉnh nào và kéo thế nào để quan sát tốt hơn?",
       "Em nên so sánh những số đo nào với nhau?",
       "Làm sao để biết điều em thấy có đúng với MỌI hình không?",
     ];
 
     function renderAiDrawer() {
-      var ov = ensureAiDrawer();
+      const ov = ensureAiDrawer();
       ov.hidden = !aiDrawerOpen;
       if (!aiDrawerOpen) return;
-      var topic = getTopic(curTopicId);
-      var logs = (state.ai_logs || []).filter(function (l) { return l.topic_id === curTopicId; });
-      var cap = aiCap(curStep);
-      var levels = []; for (var lv0 = 1; lv0 <= cap; lv0++) levels.push(lv0);
-      var prompts = phaseOf(curStep) === "explore" ? GENERIC_PROMPTS : topic.quickPrompts;
+      const topic = getTopic(curTopicId);
+      const logs = (state.ai_logs || []).filter(function (l) { return l.topic_id === curTopicId; });
+      const cap = aiCap(curStep);
+      const levels = []; for (let lv0 = 1; lv0 <= cap; lv0++) levels.push(lv0);
+      const prompts = phaseOf(curStep) === "explore" ? GENERIC_PROMPTS : topic.quickPrompts;
 
       ov.innerHTML = '<div class="gl-ai-panel gl-anim-in">'
         + '<div class="gl-card-h"><h3>' + IC.spark + 'Trợ lý AI gợi mở</h3><button type="button" class="gl-btn sm" id="glCloseAi">Đóng ✕</button></div>'
@@ -1357,7 +1357,7 @@
         + '<form class="gl-ai-form" id="glAiForm"><textarea class="gl-ai-in" id="glAiIn" placeholder="Gõ câu hỏi của em…" rows="2"></textarea><button type="submit" class="gl-btn pr" id="glAiSend">' + IC.send + '<span>Gửi</span></button></form>'
         + '</div>';
 
-      var feed = ov.querySelector("#glAiFeed");
+      const feed = ov.querySelector("#glAiFeed");
       renderMath(feed);
       feed.scrollTop = feed.scrollHeight;
 
@@ -1370,12 +1370,12 @@
         };
       });
       async function sendAi(txt) {
-        var btn = ov.querySelector("#glAiSend"), sp = btn.querySelector("span");
+        const btn = ov.querySelector("#glAiSend"), sp = btn.querySelector("span");
         btn.disabled = true; if (sp) sp.textContent = "Đang gợi ý…";
         try { await askAi(txt); renderAiDrawer(); }
         catch (ex) { alert("Không kết nối được AI: " + ex.message); btn.disabled = false; if (sp) sp.textContent = "Gửi"; }
       }
-      ov.querySelector("#glAiForm").onsubmit = function (e) { e.preventDefault(); var inp = ov.querySelector("#glAiIn"), txt = inp.value.trim(); inp.value = ""; sendAi(txt); };
+      ov.querySelector("#glAiForm").onsubmit = function (e) { e.preventDefault(); const inp = ov.querySelector("#glAiIn"), txt = inp.value.trim(); inp.value = ""; sendAi(txt); };
       ov.querySelectorAll("[data-qprompt]").forEach(function (b) { b.onclick = function () { sendAi(b.dataset.qprompt); }; });
     }
 
@@ -1384,9 +1384,9 @@
       root.querySelectorAll("[data-nav]").forEach(function (b) {
         b.onclick = function () { closeAiDrawer(); activeTab = b.dataset.nav; render(); };
       });
-      var pc = root.querySelector("#glPrevCond");
+      const pc = root.querySelector("#glPrevCond");
       if (pc) pc.onchange = function () { previewCond = pc.value; uiMem = {}; curStep = 1; render(); };
-      var body = root.querySelector("#glBody");
+      const body = root.querySelector("#glBody");
       if (activeTab === "teacher" && global.KHGeoLabAnalytics) { stopMedia(); global.KHGeoLabAnalytics.render(body); }
       else if (activeTab === "home") renderStudentHome(body);
       else if (activeTab === "lesson") renderLessonStep(body);
@@ -1411,7 +1411,7 @@
   }
 
   global.addEventListener("DOMContentLoaded", function () {
-    var root = document.getElementById("glAppRoot");
+    const root = document.getElementById("glAppRoot");
     if (root) mount(root);
   });
 })(window);

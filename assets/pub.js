@@ -1,30 +1,30 @@
 /* Trang công khai: menu điện thoại, menu "Đề thi", gợi ý tìm kiếm, bộ lọc thư viện. Không phụ thuộc thư viện ngoài. */
 (function () {
   "use strict";
-  var $ = function (s, r) { return (r || document).querySelector(s); };
-  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  const $ = function (s, r) { return (r || document).querySelector(s); };
+  const $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  const esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
 
   /* ---- menu điện thoại ---- */
-  var mb = $(".hd-mb");
+  const mb = $(".hd-mb");
   if (mb) mb.addEventListener("click", function () {
-    var on = !document.body.classList.contains("nav-open");
+    const on = !document.body.classList.contains("nav-open");
     document.body.classList.toggle("nav-open", on); mb.setAttribute("aria-expanded", String(on));
   });
 
   /* ---- thanh đầu trang đổ bóng khi cuộn + hiện dần thẻ mượt ---- */
-  var hd = $(".hd");
+  const hd = $(".hd");
   if (hd) {
-    var onScroll = function () { hd.classList.toggle("scrolled", window.scrollY > 8); };
+    const onScroll = function () { hd.classList.toggle("scrolled", window.scrollY > 8); };
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
   }
-  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!reduceMotion && "IntersectionObserver" in window) {
-    var targets = $$(".bk, .ut-tile, .bn-wrap, .hc-card");
+    const targets = $$(".bk, .ut-tile, .bn-wrap, .hc-card");
     if (targets.length) {
-      var io = new IntersectionObserver(function (entries) {
-        var idx = 0;
+      const io = new IntersectionObserver(function (entries) {
+        let idx = 0;
         entries.forEach(function (en) {
           if (!en.isIntersecting) return;
           en.target.style.setProperty("--rv-d", Math.min(idx++ * 45, 240) + "ms");
@@ -38,10 +38,10 @@
 
   /* ---- menu thả xuống "Đề thi" ---- */
   $$(".nv").forEach(function (dd) {
-    var b = $(".nv-b", dd);
+    const b = $(".nv-b", dd);
     b.addEventListener("click", function (e) {
       e.stopPropagation();
-      var on = b.getAttribute("aria-expanded") !== "true";
+      const on = b.getAttribute("aria-expanded") !== "true";
       $$(".nv-b").forEach(function (x) { x.setAttribute("aria-expanded", "false"); });
       b.setAttribute("aria-expanded", String(on));
     });
@@ -55,11 +55,11 @@
 
   /* ---- gợi ý tìm kiếm (gõ không dấu được) ---- */
   $$("form[data-suggest]").forEach(function (form) {
-    var inp = $("input[type=search]", form); if (!inp) return;
-    var box = document.createElement("div");
+    const inp = $("input[type=search]", form); if (!inp) return;
+    const box = document.createElement("div");
     box.className = "sg"; box.id = inp.id + "-sg"; box.setAttribute("role", "listbox"); box.hidden = true;
     form.appendChild(box); inp.setAttribute("aria-controls", box.id);
-    var t = 0, seq = 0, idx = -1, items = [];
+    let t = 0, seq = 0, idx = -1, items = [];
     function show(on) { box.hidden = !on; inp.setAttribute("aria-expanded", String(on)); if (!on) idx = -1; }
     function mark() { $$(".sg-i", box).forEach(function (el, i) { el.classList.toggle("on", i === idx); el.setAttribute("aria-selected", String(i === idx)); }); }
     function render(d) {
@@ -72,10 +72,10 @@
     }
     inp.addEventListener("input", function () {
       clearTimeout(t);
-      var q = inp.value.trim();
+      const q = inp.value.trim();
       if (q.length < 2) { show(false); return; }
       box.innerHTML = '<p class="sg-e sg-l"><span class="spin" aria-hidden="true"></span>Đang tìm…</p>'; show(true);
-      var my = ++seq;
+      const my = ++seq;
       t = setTimeout(function () {
         fetch("/api/goi-y?q=" + encodeURIComponent(q)).then(function (r) { return r.json(); }).then(function (d) { if (my === seq) render(d); })
           .catch(function () { if (my === seq) show(false); });
@@ -85,7 +85,7 @@
       if (box.hidden || !items.length) return;
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        var n = items.length;
+        const n = items.length;
         idx = e.key === "ArrowDown" ? (idx + 1 >= n ? -1 : idx + 1) : (idx - 1 < -1 ? n - 1 : idx - 1);
         mark();
         inp.setAttribute("aria-activedescendant", idx >= 0 ? box.id + "-" + idx : "");
@@ -97,9 +97,9 @@
   });
 
   /* ---- bộ lọc thư viện ---- */
-  var flt = $("#flt"), scrim = $(".scrim");
-  function openFilter() { document.body.classList.add("flt-open"); if (scrim) scrim.hidden = false; var f = $(".lib-f input,.lib-f a"); if (f) f.focus(); }
-  function closeFilter() { if (!document.body.classList.contains("flt-open")) return; document.body.classList.remove("flt-open"); if (scrim) scrim.hidden = true; var b = $("[data-open-filter]"); if (b) b.focus(); }
+  const flt = $("#flt"), scrim = $(".scrim");
+  function openFilter() { document.body.classList.add("flt-open"); if (scrim) scrim.hidden = false; const f = $(".lib-f input,.lib-f a"); if (f) f.focus(); }
+  function closeFilter() { if (!document.body.classList.contains("flt-open")) return; document.body.classList.remove("flt-open"); if (scrim) scrim.hidden = true; const b = $("[data-open-filter]"); if (b) b.focus(); }
   $$("[data-open-filter]").forEach(function (b) { b.addEventListener("click", openFilter); });
   $$("[data-close]").forEach(function (b) { b.addEventListener("click", function () { if (b.type !== "submit") closeFilter(); }); });
   if (flt) {
@@ -113,19 +113,19 @@
 
   /* ---- trình chiếu banner quảng cáo trang chủ (khi có từ 2 ảnh trở lên) ---- */
   $$("[data-bn]").forEach(function (wrap) {
-    var track = $(".bn-track", wrap), dots = $$("[data-bn-dot]", wrap);
-    var n = dots.length; if (!track || n < 2) return;
-    var i = 0, tm = 0;
+    const track = $(".bn-track", wrap), dots = $$("[data-bn-dot]", wrap);
+    const n = dots.length; if (!track || n < 2) return;
+    let i = 0, tm = 0;
     function go(k) {
       i = ((k % n) + n) % n;
       track.style.transform = "translateX(-" + (i * 100) + "%)";
       dots.forEach(function (d, j) { d.classList.toggle("on", j === i); d.setAttribute("aria-selected", String(j === i)); });
     }
-    var prev = $("[data-bn-prev]", wrap), next = $("[data-bn-next]", wrap);
+    const prev = $("[data-bn-prev]", wrap), next = $("[data-bn-next]", wrap);
     if (prev) prev.addEventListener("click", function () { go(i - 1); reset(); });
     if (next) next.addEventListener("click", function () { go(i + 1); reset(); });
     dots.forEach(function (d, j) { d.addEventListener("click", function () { go(j); reset(); }); });
-    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     function stop() { clearInterval(tm); tm = 0; }
     function reset() { stop(); if (!reduce) tm = setInterval(function () { go(i + 1); }, 5500); }
     wrap.addEventListener("mouseenter", stop);
@@ -137,15 +137,15 @@
 
   /* ---- thanh cuộn ngang danh sách Chủ đề hot & Đề mới (trang chủ) ---- */
   $$("[data-rail]").forEach(function (wrap) {
-    var track = $("[data-rail-track]", wrap);
-    var prev = $("[data-rail-prev]", wrap), next = $("[data-rail-next]", wrap);
+    const track = $("[data-rail-track]", wrap);
+    const prev = $("[data-rail-prev]", wrap), next = $("[data-rail-next]", wrap);
     if (!track || (!prev && !next)) return;
     function sync() {
-      var max = track.scrollWidth - track.clientWidth - 4;
+      const max = track.scrollWidth - track.clientWidth - 4;
       if (prev) prev.disabled = track.scrollLeft <= 4;
       if (next) next.disabled = track.scrollLeft >= max;
     }
-    var step = function () { return Math.max(260, Math.round(track.clientWidth * 0.78)); };
+    const step = function () { return Math.max(260, Math.round(track.clientWidth * 0.78)); };
     if (prev) prev.addEventListener("click", function () { track.scrollBy({ left: -step(), behavior: "smooth" }); });
     if (next) next.addEventListener("click", function () { track.scrollBy({ left: step(), behavior: "smooth" }); });
     track.addEventListener("scroll", sync, { passive: true });
@@ -163,7 +163,7 @@
   function fallbackCopy(text) {
     return new Promise(function (resolve) {
       try {
-        var ta = document.createElement("textarea");
+        const ta = document.createElement("textarea");
         ta.value = text;
         ta.setAttribute("readonly", "");
         ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
@@ -177,11 +177,11 @@
   }
   $$("[data-copy-url]").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      var url = btn.getAttribute("data-copy-url") || location.href;
-      var title = btn.getAttribute("data-share-title") || document.title;
-      var okText = btn.getAttribute("data-copy-ok") || "Đã sao chép ✓";
-      var labelEl = $("span", btn);
-      var origText = btn.getAttribute("data-orig-label") || (labelEl ? labelEl.textContent : btn.textContent);
+      const url = btn.getAttribute("data-copy-url") || location.href;
+      const title = btn.getAttribute("data-share-title") || document.title;
+      const okText = btn.getAttribute("data-copy-ok") || "Đã sao chép ✓";
+      const labelEl = $("span", btn);
+      const origText = btn.getAttribute("data-orig-label") || (labelEl ? labelEl.textContent : btn.textContent);
       btn.setAttribute("data-orig-label", origText);
 
       if (btn.hasAttribute("data-share-native") && navigator.share && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) {
@@ -203,20 +203,20 @@
   /* ---- ghi nhận lượt xem web thật (bỏ qua localhost và bot) ---- */
   (function () {
     try {
-      var h = location.hostname;
+      const h = location.hostname;
       if (h === "localhost" || h === "127.0.0.1" || navigator.webdriver) return;
-      var path = location.pathname + (location.pathname === "/tien-ich" && location.search ? location.search : "");
+      let path = location.pathname + (location.pathname === "/tien-ich" && location.search ? location.search : "");
       if (path.length > 160) path = location.pathname.slice(0, 160);
-      var key = "kt_pv_" + path, now = Date.now(), last = +sessionStorage.getItem(key) || 0;
+      const key = "kt_pv_" + path, now = Date.now(), last = +sessionStorage.getItem(key) || 0;
       if (now - last < 15000) return;
       sessionStorage.setItem(key, String(now));
-      var vid = localStorage.getItem("kt_vid");
+      let vid = localStorage.getItem("kt_vid");
       if (!vid || vid.length < 8) {
         vid = "v" + Math.random().toString(36).slice(2) + Date.now().toString(36);
         localStorage.setItem("kt_vid", vid);
       }
-      var label = (document.title || "").split(/[–|]/)[0].trim().slice(0, 120);
-      var payload = JSON.stringify({ path: path, label: label, vid: vid });
+      const label = (document.title || "").split(/[–|]/)[0].trim().slice(0, 120);
+      const payload = JSON.stringify({ path: path, label: label, vid: vid });
       if (navigator.sendBeacon) {
         navigator.sendBeacon("/api/luot-xem", new Blob([payload], { type: "application/json" }));
       } else {

@@ -2,6 +2,7 @@
 .dev.vars
 .dev.vars.*
 !.dev.vars.example
+!functions/.dev.vars.example.js
 .env
 .env.*
 !.env.example

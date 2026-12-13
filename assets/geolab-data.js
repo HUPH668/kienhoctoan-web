@@ -10,10 +10,10 @@
 (function (global) {
   "use strict";
 
-  var APP_VERSION = "1.0.0-nc";
+  const APP_VERSION = "1.0.0-nc";
 
   // Các bước của chu trình. phase: "explore" = Pha 1 (tự khám phá) | "consolidate" = Pha 2 (củng cố sau khi có kiến thức chuẩn)
-  var STEP_DEFS = {
+  const STEP_DEFS = {
     situation: { key: "situation", name: "Tình huống", short: "Tình huống", phase: "explore", desc: "Xem tình huống có vấn đề và xác định câu hỏi cần trả lời." },
     predict: { key: "predict", name: "Dự đoán", short: "Dự đoán", phase: "explore", desc: "Tự đưa ra dự đoán và lí do TRƯỚC khi đo (chưa có số đo)." },
     explore: { key: "explore", name: "Khám phá", short: "Khám phá", phase: "explore", desc: "Kéo thả, đo đạc, thử nhiều hình dạng khác nhau và ghi lại điều em quan sát được bằng lời của em." },
@@ -27,18 +27,18 @@
   };
 
   // Hai điều kiện thực nghiệm – CÙNG nội dung, CÙNG công cụ, chỉ khác TRÌNH TỰ.
-  var CONDITIONS = {
+  const CONDITIONS = {
     "ps-i": { code: "ps-i", name: "Khám phá trước – Dạy sau (PS-I)", seq: ["situation", "predict", "explore", "hypothesis", "verify", "compare", "generalize", "apply"] },
     "i-ps": { code: "i-ps", name: "Dạy trước – Khám phá sau (I-PS)", seq: ["situation", "lecture", "practice", "generalize", "apply"] },
   };
 
   // Tương thích ngược (bản cũ dùng BRUNER_STEPS): danh sách bước của điều kiện PS-I.
-  var BRUNER_STEPS = CONDITIONS["ps-i"].seq.map(function (k, i) {
-    var d = STEP_DEFS[k];
+  const BRUNER_STEPS = CONDITIONS["ps-i"].seq.map(function (k, i) {
+    const d = STEP_DEFS[k];
     return { no: i + 1, key: k, name: d.name, short: d.short, desc: d.desc };
   });
 
-  var VAN_HIELE = {
+  const VAN_HIELE = {
     1: { level: 1, name: "Mức 1 – Nhận biết trực quan", short: "VH1 · Nhận biết", color: "#0284c7", desc: "Nhận dạng, phân biệt hình qua hình dạng tổng thể và yếu tố cơ bản." },
     2: { level: 2, name: "Mức 2 – Phân tích", short: "VH2 · Phân tích", color: "#4f46e5", desc: "Phân tích đặc điểm, bất biến về cạnh, góc, đường chéo và dấu hiệu nhận biết." },
     3: { level: 3, name: "Mức 3 – Suy luận không hình thức", short: "VH3 · Suy luận", color: "#7c3aed", desc: "Thiết lập quan hệ bao hàm giữa các tứ giác, lập luận suy diễn và bác bỏ mệnh đề sai bằng phản ví dụ." },
@@ -46,7 +46,7 @@
 
   // Thang hỗ trợ giảm dần của trợ lí AI (giàn giáo – Wood, Bruner & Ross, 1976).
   // Trong Pha 1 (tự khám phá) AI chỉ được dùng Mức 1–2 để không "giải cứu" học sinh quá sớm.
-  var SCAFFOLD_MODES = [
+  const SCAFFOLD_MODES = [
     { level: 0, code: "independent", name: "Mức 0 · Tự thực hiện", desc: "Học sinh tự khám phá độc lập, chưa cần AI hỗ trợ." },
     { level: 1, code: "guide", name: "Mức 1 · Gợi mở", desc: "Đặt câu hỏi định hướng, không tiết lộ đáp án." },
     { level: 2, code: "observe", name: "Mức 2 · Quan sát", desc: "Hướng dẫn đo đạc, kéo thả và so sánh yếu tố hình học." },
@@ -54,11 +54,11 @@
     { level: 4, code: "reason", name: "Mức 4 · Lập luận", desc: "Gợi ý hướng giải thích, chứng minh toán học (chỉ ở Pha 2)." },
     { level: 5, code: "synthesize", name: "Mức 5 · Hệ thống hóa", desc: "Hỗ trợ hoàn thiện phát biểu sau khi đã tự khám phá (chỉ ở Pha 2)." },
   ];
-  var PHASE_AI_CAP = { explore: 2, consolidate: 5 };
+  const PHASE_AI_CAP = { explore: 2, consolidate: 5 };
 
   // Câu hỏi DỰ ĐOÁN cho từng bài (trả lời trước khi được đo). k = chỉ số phương án đúng.
   // Các phương án sai là những ngộ nhận phổ biến – để học sinh có cơ hội "thất bại có ích".
-  var PREDICT = {
+  const PREDICT = {
     t1: { q: "Khi em kéo các đỉnh để thay đổi hình dạng tứ giác lồi $ABCD$, tổng bốn góc $\\widehat{A}+\\widehat{B}+\\widehat{C}+\\widehat{D}$ sẽ thế nào?", o: ["Luôn bằng một số cố định, không phụ thuộc hình dạng", "Thay đổi theo hình dạng của tứ giác", "Càng lớn khi tứ giác càng to", "Luôn bằng $180^\\circ$ giống tam giác"], k: 0 },
     t2: { q: "Hình thang $ABCD$ ($AB \\parallel CD$). Khi kéo thay đổi độ nghiêng các cạnh bên, hai góc $\\widehat{A}$ và $\\widehat{D}$ (cùng kề cạnh bên $AD$) có quan hệ gì?", o: ["Luôn bằng nhau", "Luôn có tổng không đổi", "Không có quan hệ cố định nào", "Luôn có một góc vuông"], k: 1 },
     t3: { q: "Hình thang cân $ABCD$ ($AB \\parallel CD$, $\\widehat{C}=\\widehat{D}$). Theo em, hai đường chéo $AC$ và $BD$:", o: ["Luôn bằng nhau", "Luôn vuông góc với nhau", "Chỉ bằng nhau khi hình thang cân có góc vuông", "Không có quan hệ gì đặc biệt"], k: 0 },
@@ -71,7 +71,7 @@
   };
 
   // Rubric 8 tiêu chí × 4 mức có mô tả hành vi cụ thể (Module 5)
-  var RUBRIC = [
+  const RUBRIC = [
     {
       id: "c1", name: "Nhận biết & phân tích đặc điểm hình học",
       levels: [
@@ -147,7 +147,7 @@
   ];
 
   // 9 Chủ đề chương Tứ giác (Toán 8 KNTT)
-  var TOPICS = [
+  const TOPICS = [
     {
       id: "t1", order: 1, title: "Tứ giác",
       vanHiele: 1, preset: "quad", defaultShow: { lengths: false, angles: true, diag: false, center: false, ticks: false, rels: false },
@@ -438,7 +438,7 @@
   //   part "T" = Chuyển giao (tình huống / hình chưa học trực tiếp) – 6 câu
   // Câu cùng số thứ tự ở hai đề đo cùng một nội dung (đề song song). Không dùng định lí Pythagore (chưa học ở chương này).
   // Lưu ý cho nghiên cứu: cần dạy thử đề ở 1 lớp ngoài mẫu để tính độ tin cậy (KR-20) và độ khó/độ phân biệt từng câu.
-  var PRETEST = [
+  const PRETEST = [
     { id: "p1", part: "P", vh: 1, q: "Tứ giác $ABCD$ có $\\widehat{A}=80^\\circ$, $\\widehat{B}=100^\\circ$, $\\widehat{C}=75^\\circ$. Số đo góc $\\widehat{D}$ là:", o: ["$95^\\circ$", "$105^\\circ$", "$115^\\circ$", "$85^\\circ$"], k: 1 },
     { id: "p2", part: "P", vh: 1, q: "Hình thang $ABCD$ ($AB \\parallel CD$) có $\\widehat{A}=110^\\circ$. Số đo góc $\\widehat{D}$ là:", o: ["$110^\\circ$", "$70^\\circ$", "$80^\\circ$", "$90^\\circ$"], k: 1 },
     { id: "p3", part: "P", vh: 2, q: "Hình bình hành $ABCD$ có $\\widehat{A}=50^\\circ$. Số đo $\\widehat{C}$ và $\\widehat{B}$ lần lượt là:", o: ["$50^\\circ$ và $130^\\circ$", "$130^\\circ$ và $50^\\circ$", "$50^\\circ$ và $50^\\circ$", "$130^\\circ$ và $130^\\circ$"], k: 0 },
@@ -461,7 +461,7 @@
     { id: "p20", part: "T", vh: 3, q: "Một tấm kính dạng tứ giác có hai đường chéo cắt nhau tại trung điểm của mỗi đường và vuông góc với nhau. Tấm kính CHẮC CHẮN có dạng:", o: ["Hình chữ nhật", "Hình thoi", "Hình vuông", "Hình thang cân"], k: 1 },
   ];
 
-  var POSTTEST = [
+  const POSTTEST = [
     { id: "q1", part: "P", vh: 1, q: "Tứ giác $MNPQ$ có $\\widehat{M}=65^\\circ$, $\\widehat{N}=115^\\circ$, $\\widehat{P}=90^\\circ$. Số đo góc $\\widehat{Q}$ là:", o: ["$80^\\circ$", "$90^\\circ$", "$100^\\circ$", "$110^\\circ$"], k: 1 },
     { id: "q2", part: "P", vh: 1, q: "Hình thang $ABCD$ ($AB \\parallel CD$) có $\\widehat{D}=55^\\circ$. Số đo góc $\\widehat{A}$ là:", o: ["$55^\\circ$", "$125^\\circ$", "$135^\\circ$", "$35^\\circ$"], k: 1 },
     { id: "q3", part: "P", vh: 2, q: "Hình bình hành $ABCD$ có $\\widehat{B}=120^\\circ$. Số đo $\\widehat{D}$ và $\\widehat{A}$ lần lượt là:", o: ["$120^\\circ$ và $60^\\circ$", "$60^\\circ$ và $120^\\circ$", "$120^\\circ$ và $120^\\circ$", "$60^\\circ$ và $60^\\circ$"], k: 0 },
@@ -484,7 +484,7 @@
     { id: "q20", part: "T", vh: 3, q: "Một khung thép dạng tứ giác có hai đường chéo bằng nhau, vuông góc với nhau và cắt nhau tại trung điểm của mỗi đường. Khung đó CHẮC CHẮN có dạng:", o: ["Hình chữ nhật không phải hình vuông", "Hình thoi không phải hình vuông", "Hình vuông", "Hình thang cân"], k: 2 },
   ];
 
-  var TEST_PARTS = { P: "Kiến thức thủ tục", C: "Kiến thức khái niệm", T: "Chuyển giao" };
+  const TEST_PARTS = { P: "Kiến thức thủ tục", C: "Kiến thức khái niệm", T: "Chuyển giao" };
 
   global.KHGeoLabData = {
     APP_VERSION: APP_VERSION,

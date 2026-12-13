@@ -10,6 +10,7 @@ Web học Toán lớp 1–12: thư viện đề thi công khai, ứng dụng h�
 ## Chạy thử trên máy
 ```
 cp .dev.vars.example .dev.vars   # lần đầu, rồi điền giá trị (không commit file này)
+npm ci                           # lần đầu: cài ESLint và bật hook tự chạy scripts/check.sh trước mỗi commit
 npx wrangler pages dev . --port 8788
 ```
 Bản chạy thử dùng Supabase thật, nên cẩn thận với các thao tác ghi dữ liệu.

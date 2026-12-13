@@ -6,7 +6,7 @@
 (function (global) {
   "use strict";
 
-  var ACTIVITIES = {
+  const ACTIVITIES = {
     t1: {
       obsCards: [
         { id: "o1", text: "Tổng số đo 4 góc luôn bằng $360^\\circ$", ok: true },

@@ -10,6 +10,8 @@ Trả lời và viết chữ trên giao diện bằng **tiếng Việt**, giọn
 - Cơ sở dữ liệu chỉ là dự án Supabase `zzsmzgapalhlnynkxidk`. Không đụng tới dự án hay tài khoản "kien-edu".
 - **Không đưa file SQL vào kho mã này** (repo công khai). Các file SQL để riêng trên máy thầy. Thầy tự chạy SQL trong Supabase SQL Editor.
 - Đừng sửa `assets/config.js` để trỏ về máy thử (`localhost`) rồi commit.
+- **Chưa có thư mục `node_modules` thì chạy `npm ci` trước khi sửa code.** Lệnh này cài ESLint và tự bật hook kiểm tra trước mỗi commit.
+- **Chạy `sh scripts/check.sh` trước mỗi commit** và sửa hết lỗi nó báo. **Không bao giờ** dùng `git commit --no-verify` hay tắt rule ESLint (`// eslint-disable…`, sửa `eslint.config.mjs`) để cho qua. Không sửa được thì dừng lại và hỏi thầy.
 
 ## Cấu trúc
 - Trang tĩnh, không có bước build: `index.html` (trang chủ công khai và ứng dụng học sinh), `giaovien.html` (giáo viên), `bangphu.html` (bảng phụ).
@@ -29,19 +31,40 @@ Trả lời và viết chữ trên giao diện bằng **tiếng Việt**, giọn
   - `thu-vien.js`: thư viện. `de/[slug].js`: `/de/lop-N` và trang đề `/de/<tên>-<mã 12 kí tự>`. `de/[slug]/[kind].js`: lớp × loại đề. `tinh/`: trang theo tỉnh/thành. `bo-de/[slug].js`: bộ đề. `tien-ich.js`, `tien-ich/[tool].js`: tiện ích. `gioi-thieu.js`: giới thiệu. `ai-geolab.js`: cổng AI-GeoLab.
   - `api/`: `goi-y.js` (gợi ý tìm kiếm), `dang-ky.js` (đăng ký học sinh, có Turnstile), `luot-xem.js` (đếm lượt xem), `geolab-data.js`, `geolab-ai.js`, `indexnow.js`.
   - `sitemap.xml.js` là sitemap index trỏ tới `sitemap-pages.xml.js`, `sitemap-categories.xml.js`, `sitemap-papers.xml.js`. `robots.txt.js` chặn `/giaovien` và `/bangphu`.
-  - `README.md.js`, `AGENTS.md.js`, `system-catalogue.yml.js`: trả 404 để các file tài liệu ở gốc repo không hiện lên web. Thêm file tài liệu mới ở gốc thì chặn theo cùng cách.
+  - Chặn file của repo khỏi web (trả 404): `README.md.js`, `AGENTS.md.js`, `system-catalogue.yml.js`, `package.json.js`, `package-lock.json.js`, `eslint.config.mjs.js`, `netlify.toml.js`, `.dev.vars.example.js`, `.gitignore.js`, `scripts/[[path]].js`, `.githooks/[[path]].js` (đều dùng `_not-found.js`). **Mọi file mới ở gốc repo đều bị phục vụ công khai**, trừ khi có function chặn: thêm `functions/<tên file>.js` với `export { onRequest } from "./_not-found.js";` (thư mục mới thì `functions/<thư mục>/[[path]].js`). `scripts/check.sh` báo lỗi nếu quên.
+  - `giaovien.js`, `bangphu.js` (dùng `_static-page.js`): phục vụ `giaovien.html`, `bangphu.html` qua `bust()` để css/js tự có `?v=<commit>`.
 - RPC công khai mà Functions gọi bằng khoá publishable: `pub_papers`, `pub_paper`, `pub_banners`, `pub_collections`, `pub_track_view`. Các RPC khác cần đăng nhập.
 - Biến môi trường (chỉ ghi tên, đặt trong Cloudflare Pages; chạy thử trên máy thì chép `.dev.vars.example` thành `.dev.vars`): `AI_*`, `GEMINI_API_KEY`, `OPENAI_API_KEY`, `GEOLAB_*`, `REG_DB_KEY`, `TURNSTILE_SECRET`, `INDEXNOW_SECRET`, và các biến tuỳ chọn `SUPABASE_URL`, `SUPABASE_KEY`, `SITE_ORIGIN`. Ý nghĩa từng biến ghi trong `.dev.vars.example`. Thêm biến mới thì ghi tên vào file đó (không ghi giá trị).
 
 ## Lưu ý khi sửa
 - **Trùng tên class:** `style.css` đã dùng nhiều tên ngắn như `.dd`, `.hero`, `.bg`, `.gl`, `.fg`, `.big`, `.lg`. Class mới cho phần công khai phải có tiền tố riêng (`hd-`, `hx-`, `bk-`, `cv-`, `nv-`…). Trước khi thêm, grep `style.css` để kiểm tra.
-- Kiểm tra cú pháp Functions bằng chế độ module: `node --input-type=module --check < functions/_ui.js`. Lệnh `node --check` thường có thể báo sai.
+- Kiểm tra cú pháp và lỗi: `sh scripts/check.sh` (xem mục "Kiểm tra trước khi commit"). Kiểm tra riêng một file Functions thì dùng chế độ module: `node --input-type=module --check < functions/_ui.js`. Lệnh `node --check` thường có thể báo sai.
+- Viết JS mới: dùng `const` (hoặc `let` nếu cần gán lại), không dùng `var`. So sánh bằng `===` / `!==` (chỉ `== null` được phép).
 - Phần công khai luôn dùng giao diện sáng. Các biến màu nằm trong `body.pub, body:not(.in)` trong `pub.css`.
 - **Macro TeX** như `\heva`, `\hoac`, `\vv`, `\R` được khai báo ở **hai nơi**: `assets/core.js` (MACROS) và `functions/_ui.js` (KATEX_MACROS). Thêm macro mới thì sửa cả hai.
 - Tiêu đề đề thi có nhiều kiểu đặt tên, ví dụ "ĐỀ KIỂM TRA … TRƯỜNG X (2025 - 2026)", "CHK1 T11 THPT X", "ĐỀ THI GHK1 TOÁN 10 X 2025". Sửa `paperInfo()` thì đổi `slug`. Đường dẫn cũ vẫn tự chuyển (301) theo mã đề.
 - Đề có tiêu đề bắt đầu bằng `LocCauHoiID` là file rác do công cụ tự sinh, đã bị lọc qua `isJunk()`.
 - Không dựng số liệu giả như lượt xem hay lượt tải, và không làm nút bấm không có chức năng.
 - Kiểm tra giao diện ở các khổ 1440, 768, 390 và 360 px: không được tràn ngang.
+
+## Kiểm tra trước khi commit
+Cài một lần trên mỗi máy (cần Node, có sẵn npm):
+```
+npm ci
+```
+`npm ci` tự bật hook (script `prepare` trong `package.json` chạy `git config core.hooksPath .githooks`). Sau đó mỗi lần `git commit` sẽ tự chạy `sh scripts/check.sh`. Có lỗi thì commit bị chặn. (Script đã sẵn sàng để chạy trên Cloudflare Pages nếu đặt Build command là `sh scripts/check.sh`, nhưng hiện **chưa đặt**: việc này do thầy quyết định.)
+
+Script kiểm tra:
+1. Cú pháp mọi file `functions/**/*.js` và `assets/*.js`.
+2. Không có file `.sql`, `.dev.vars`, `.env` trong repo.
+3. Không có khoá bí mật (`sb_secret_…`, JWT, `sk-…`, `AIza…`, private key). Khoá `sb_publishable_` thì được.
+4. `assets/config.js` không trỏ về `localhost`.
+5. Macro TeX trong `assets/core.js` và `functions/_ui.js` giống nhau.
+6. ESLint theo `eslint.config.mjs`: chỉ các rule bắt lỗi thật (biến chưa khai báo, key trùng, code không chạy tới, `eval`…) cộng `no-var`, `prefer-const`, `eqeqeq` (smart), `no-empty` (cho phép `catch {}`). Cảnh báo (`warning`) không chặn commit, lỗi (`error`) thì chặn.
+7. File mới ở gốc repo (hoặc thư mục mới ngoài `assets/`, `functions/`) phải được chặn khỏi web bằng một function trỏ về `functions/_not-found.js`; script báo đúng file cần tạo.
+
+Biến dùng chung giữa các file trong `assets/` (`KT`, `OMR`, `KT_CONFIG`) đã khai báo trong `eslint.config.mjs`. Thêm biến toàn cục dùng chung mới thì khai báo ở đó, đừng tắt `no-undef`.
+`package.json` chỉ để cài ESLint (dùng **npm**, không dùng yarn/pnpm, không tạo thêm lockfile khác). Web vẫn không có bước build.
 
 ## Chạy thử trên máy
 ```
@@ -52,8 +75,9 @@ Wrangler chạy cả trang tĩnh lẫn `functions/` và dùng Supabase thật qu
 ## Đưa lên (chỉ khi thầy nói "deploy")
 ```
 git pull --rebase
+sh scripts/check.sh
 git add <các file đã sửa>
 git commit -m "<mô tả tiếng Việt>"
 git push origin main
 ```
-Khoảng 1 phút sau, mở https://kienhoctoan.vn để kiểm tra. Với các trang do Functions tạo (kể cả "/"), trình duyệt luôn lấy bản mới vì css/js được gắn `?v=<commit>`. Riêng `giaovien.html` và `bangphu.html` ghi tay `?v=YYYYMMDDx`: sửa css/js dùng ở hai trang này thì phải tăng số đó.
+Khoảng 1 phút sau, mở https://kienhoctoan.vn để kiểm tra. Mọi trang (kể cả `giaovien.html`, `bangphu.html`) đều được gắn `?v=<commit>` cho css/js trong `assets/`, nên trình duyệt luôn lấy bản mới. **Không ghi `?v=` bằng tay** trong file HTML.

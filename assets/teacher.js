@@ -467,14 +467,14 @@
         h("td", {}, t.me || t.role === "admin" ? "" : h("div", { style: "display:flex;gap:6px;flex-wrap:wrap" },
           h("button", { class: "btn ghost sm", onclick: () => {
             const nm = h("input", { value: t.name || "" }), tt = h("input", { value: t.title || "" });
-            let close; close = KT.modal([h("h3", {}, "Sửa thông tin giáo viên"), h("label", {}, "Họ tên"), nm, h("label", {}, "Học sinh gọi là"), tt,
+            const close = KT.modal([h("h3", {}, "Sửa thông tin giáo viên"), h("label", {}, "Họ tên"), nm, h("label", {}, "Học sinh gọi là"), tt,
               h("div", { style: "display:flex;gap:8px;margin-top:14px" }, h("button", { class: "btn", onclick: () => { close(); act(t.id, "edit", "Đã lưu", { p_name: nm.value, p_title: tt.value }); } }, "Lưu"),
                 h("button", { class: "btn ghost", onclick: () => close() }, "Huỷ"))]);
           } }, "Sửa"),
           adm ? h("button", { class: "btn ghost sm", onclick: () => act(t.id, "owner", isOwner ? "Đã bỏ quyền chủ trung tâm" : "Đã đặt làm chủ trung tâm", { p_owner: !isOwner }) }, isOwner ? "Bỏ chủ TT" : "Đặt chủ TT") : null,
           adm && cens.length > 1 ? h("button", { class: "btn ghost sm", onclick: () => {
             const cs = cenSel(t.center_id, "mvCen");
-            let close; close = KT.modal([h("h3", {}, "Chuyển " + (t.name || t.email) + " sang trung tâm khác"),
+            const close = KT.modal([h("h3", {}, "Chuyển " + (t.name || t.email) + " sang trung tâm khác"),
               h("p", { class: "sub" }, "Giáo viên sẽ làm việc với lớp, học sinh của trung tâm mới. Lớp thầy cô đã tạo vẫn ở trung tâm cũ."),
               h("label", { for: "mvCen" }, "Trung tâm"), cs,
               h("div", { class: "acts" }, h("button", { class: "btn ghost", onclick: () => close() }, "Huỷ"), h("button", { class: "btn", onclick: () => { close(); act(t.id, "move", "Đã chuyển trung tâm", { p_center: +cs.value }); } }, "Chuyển"))]);
@@ -493,7 +493,7 @@
   };
   const PAPER_ORDER = ["CHK1", "GHK1", "CHK2", "GHK2", "TS6", "TS10", "TNTHPT", "DGNL", "HSG", "CASIO", "BAI", "KHAC"];
   const SCOPE_MAP = { "": "Đề thường / cấp trường", PROVINCE: "Đề chung Sở GD&ĐT", STRUCT: "Cấu trúc / Tham khảo Sở GD" };
-  let pmMode = "list", pmState = { g: "", kind: "", status: "all", q: "", tag: "", province: "", offset: 0 };
+  let pmMode = "list"; const pmState = { g: "", kind: "", status: "all", q: "", tag: "", province: "", offset: 0 };
 
   async function tabPapers(el) {
     const presets = (window.KHTexImport && window.KHTexImport.HOT_PRESETS) || [
@@ -578,7 +578,6 @@
         };
         customIn.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addCustom(); } });
 
-        let close;
         const saveBtn = h("button", {
           type: "button", class: "btn",
           onclick: async () => {
@@ -597,7 +596,7 @@
           },
         }, "Lưu thay đổi");
 
-        close = KT.modal([
+        const close = KT.modal([
           h("h3", {}, "Chỉnh sửa đề thi"),
           h("div", { class: "sub", style: "margin-bottom:10px" }, "Mã đề: " + p.id + (p.src ? " · Nguồn: " + p.src : "")),
           h("div", { class: "form" },
@@ -847,8 +846,7 @@
           q.s ? h("div", { class: "sub", style: "margin-top:6px;border-top:1px dashed var(--line);padding-top:6px", html: "<b>Lời giải:</b> " + q.s }) : null));
       });
       box.append(wrap);
-      let close;
-      close = KT.modal([box, h("div", { class: "acts" }, h("button", { type: "button", class: "btn", onclick: () => close() }, "Đóng"))], { wide: true });
+      const close = KT.modal([box, h("div", { class: "acts" }, h("button", { type: "button", class: "btn", onclick: () => close() }, "Đóng"))], { wide: true });
       KT.typeset(wrap, {});
     };
 
@@ -877,7 +875,7 @@
             });
             const batches = [];
             for (let i = 0; i < allQ.length; i += 150) batches.push(allQ.slice(i, i + 150));
-            let step = 0, steps = batches.length + 1;
+            let step = 0; const steps = batches.length + 1;
             for (const b of batches) {
               await T("t_import_questions", { p_rows: b });
               step++;
@@ -1042,7 +1040,7 @@
       "Thái Nguyên", "Thanh Hoá", "Tuyên Quang", "Vĩnh Long",
     ];
 
-    let editId = null, slugManual = false, curColor = "purple", pinnedIds = [], pinnedMeta = {};
+    let editId = null, slugManual = false, curColor = "purple", pinnedIds = []; const pinnedMeta = {};
 
     const formTitle = h("h3", {}, "Tạo bộ đề / chủ đề hot mới");
     const titleIn = h("input", { type: "text", maxlength: 120, placeholder: "VD: Đề cuối kì 1 Toán 9 cấu trúc TP.HCM" });
@@ -1434,8 +1432,7 @@
       const ph = h("input", { id: "cnPhone", type: "tel", value: c && c.phone ? c.phone : "", placeholder: "Số gọi / Zalo của trung tâm" });
       const ad = h("input", { id: "cnAddr", value: c && c.address ? c.address : "", placeholder: "Không bắt buộc" });
       const ac = h("input", { type: "checkbox", id: "cnAct", checked: !c || c.active });
-      let close;
-      close = KT.modal([h("h3", {}, c ? "Sửa trung tâm" : "Mở trung tâm mới"),
+      const close = KT.modal([h("h3", {}, c ? "Sửa trung tâm" : "Mở trung tâm mới"),
         h("label", { for: "cnName" }, "Tên trung tâm"), nm, h("label", { for: "cnPhone" }, "Số điện thoại"), ph, h("label", { for: "cnAddr" }, "Địa chỉ"), ad,
         c && c.id !== 1 ? h("label", { class: "chk" }, ac, "Đang hoạt động (bỏ chọn để tạm dừng: không ai đăng kí mới vào trung tâm này)") : null,
         h("p", { class: "sub" }, "Tên và số điện thoại hiện ở đầu trang, phiếu đăng nhập và phần liên hệ cho học sinh, giáo viên của trung tâm."),
@@ -1681,8 +1678,7 @@
     const chosen = new Set(s ? s.class_ids : []);
     const cls = h("div", { class: "lv-cls" }, (ov.classes || []).map((c) => h("label", { class: "chk" }, h("input", { type: "checkbox", value: c.id, checked: chosen.has(c.id) }), c.name + " (" + c.n + ")")));
     const L = (id, t) => h("label", { for: id }, t);
-    let close;
-    close = KT.modal([h("h3", {}, s ? "Sửa buổi học" : "Tạo buổi học live"),
+    const close = KT.modal([h("h3", {}, s ? "Sửa buổi học" : "Tạo buổi học live"),
       h("div", { class: "form" },
         h("div", { class: "full" }, L("lvT", "Tên buổi học"), f.title),
         h("div", { class: "full" }, h("label", {}, "Lớp được vào học"), cls),
@@ -1939,7 +1935,7 @@
     }
     function customModal(r) {
       const n = h("input", { type: "number", id: "crN", value: 10, min: -1000, max: 1000 }), note = h("input", { id: "crNote", placeholder: "VD: Thưởng tuần học tốt" });
-      let close; close = KT.modal([h("h3", {}, "Điểm làm bài · " + r.name), h("p", { class: "sub" }, "Em đang còn " + r.credits + " điểm. Nhập số âm để bớt điểm."),
+      const close = KT.modal([h("h3", {}, "Điểm làm bài · " + r.name), h("p", { class: "sub" }, "Em đang còn " + r.credits + " điểm. Nhập số âm để bớt điểm."),
         h("div", { class: "form" }, h("div", {}, h("label", { for: "crN" }, "Số điểm cộng thêm"), n), h("div", {}, h("label", { for: "crNote" }, "Ghi chú (không bắt buộc)"), note)),
         h("div", { class: "acts" }, h("button", { class: "btn ghost", onclick: () => close() }, "Huỷ"), h("button", { class: "btn", onclick: () => { close(); give([r.id], +n.value, note.value.trim()); } }, "Lưu"))]);
     }
@@ -2028,12 +2024,11 @@
     el.append(await feeReport());
   }
   function feeClassModal(classes, done) {
-    let close;
     const rowsEl = classes.map((c) => {
       const a = moneyInput("fa" + c.id, c.amount), dd = h("input", { type: "number", min: 1, max: 28, value: c.due_day, "aria-label": "Hạn đóng lớp " + c.name });
       return { c, a, dd, el: h("tr", {}, h("td", {}, h("b", {}, c.name), h("small", { class: "sub" }, " " + c.n + " em")), h("td", {}, a), h("td", {}, dd)) };
     });
-    close = KT.modal(h("div", {}, h("h3", {}, "Học phí các lớp"),
+    const close = KT.modal(h("div", {}, h("h3", {}, "Học phí các lớp"),
       h("p", { class: "sub" }, "Mức học phí mỗi tháng của từng lớp. Em nào được giảm hay miễn thì thầy chỉnh riêng ở nút Sửa của em đó. Đổi mức thì các phiếu tháng này chưa thu đồng nào sẽ tự tính lại."),
       h("div", { class: "tbl-wrap" }, h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, h("th", {}, "Lớp"), h("th", {}, "Học phí/tháng (đ)"), h("th", {}, "Hạn đóng (ngày)"))), h("tbody", {}, rowsEl.map((x) => x.el)))),
       h("div", { class: "acts" }, h("button", { class: "btn ghost", onclick: () => close() }, "Huỷ"),
@@ -2045,12 +2040,11 @@
         } }, "Lưu"))), { wide: true });
   }
   function feePayModal(r, done) {
-    let close;
     const left = Math.max(0, r.amount - r.paid);
     const amt = moneyInput("fpA", left), on = h("input", { id: "fpD", type: "date", value: ymd(new Date()) });
     const met = h("select", { id: "fpM" }, h("option", { value: "cash" }, "Tiền mặt"), h("option", { value: "bank" }, "Chuyển khoản"));
     const note = h("input", { id: "fpN", maxlength: 200, placeholder: "Không bắt buộc" });
-    close = KT.modal(h("div", {}, h("h3", {}, "Thu học phí: " + r.name),
+    const close = KT.modal(h("div", {}, h("h3", {}, "Thu học phí: " + r.name),
       h("p", { class: "sub" }, mName(String(d0(r))) + ". Học phí " + vnd(r.amount) + (r.paid ? ", đã đóng " + vnd(r.paid) : "") + ", còn " + vnd(left) + "."),
       h("div", { class: "form" },
         h("div", {}, h("label", { for: "fpA" }, "Số tiền nhận (đ)"), amt), h("div", {}, h("label", { for: "fpD" }, "Ngày nhận"), on),
@@ -2064,13 +2058,12 @@
   }
   const d0 = (r) => ymd(feeMonth);
   function feeRowModal(r, done) {
-    let close;
     const amt = moneyInput("fbA", r.amount), note = h("input", { id: "fbN", maxlength: 200, value: r.note || "", placeholder: "Không bắt buộc" });
     const kind = h("select", { id: "fjK" }, h("option", { value: "none" }, "Không giảm"), Object.keys(ADJ).map((k) => h("option", { value: k, selected: r.adj && r.adj.kind === k }, ADJ[k])));
     const val = h("input", { id: "fjV", type: "text", inputmode: "numeric", value: r.adj && r.adj.kind !== "free" ? KT.num(r.adj.value) : "", placeholder: "VD: 20 (%) hoặc 100.000 (đ)" });
     const jn = h("input", { id: "fjN", maxlength: 200, value: (r.adj && r.adj.note) || "", placeholder: "VD: anh chị em cùng học" });
     const pays = r.pays || [];
-    close = KT.modal(h("div", { class: "fee-row" }, h("h3", {}, r.name + " (" + r.code + ")"), h("p", { class: "sub" }, (r.class ? "Lớp " + r.class + ". " : "") + mName(ymd(feeMonth)) + ": " + FEE_ST[r.status] + "."),
+    const close = KT.modal(h("div", { class: "fee-row" }, h("h3", {}, r.name + " (" + r.code + ")"), h("p", { class: "sub" }, (r.class ? "Lớp " + r.class + ". " : "") + mName(ymd(feeMonth)) + ": " + FEE_ST[r.status] + "."),
       pays.length ? h("div", {}, h("h4", {}, "Các lần đã đóng"), h("ul", { class: "fee-pays" }, pays.map((p) => h("li", {},
         h("span", {}, dShort(p.on) + ": " + vnd(p.amount) + (p.method === "bank" ? " (chuyển khoản)" : " (tiền mặt)") + (p.note ? ", " + p.note : "")),
         h("span", {}, h("button", { class: "btn ghost sm", onclick: async () => { try { receiptModal(await T("t_fee_receipt", { p_payment: p.id })); } catch (e) { fail(e); } } }, "Biên nhận"),
@@ -2106,8 +2099,7 @@
       doc.open(); doc.write('<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Biên nhận ' + esc(rc.no) + '</title><style>' + RC_CSS + '@page{size:A5;margin:12mm}body{margin:0}</style></head><body>' + body() + '</body></html>'); doc.close();
       setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 1500); }, 250);
     };
-    let close;
-    close = KT.modal(h("div", {}, h("div", { class: "rc-wrap", html: '<style>' + RC_CSS + '</style>' + body() }),
+    const close = KT.modal(h("div", {}, h("div", { class: "rc-wrap", html: '<style>' + RC_CSS + '</style>' + body() }),
       h("div", { class: "acts" }, h("button", { class: "btn ghost", onclick: () => close() }, "Đóng"), h("button", { class: "btn", onclick: print }, "In biên nhận"))), { wide: true });
   }
   const RC_CSS = '.rc{font-family:"Be Vietnam Pro",Arial,sans-serif;color:#1d1934;background:#fff;max-width:520px;margin:0 auto;padding:22px 24px;border:1.5px solid #1d1934;border-radius:6px}'
@@ -2580,8 +2572,7 @@
       h("button", { type: "button", class: "btn ghost sm", onclick: () => (inp.value = local(new Date(base + m * 60000))) }, l));
     const max = h("input", { type: "number", id: "exM", min: 1, max: 50, value: a.max_attempts || 1, style: "max-width:120px" });
     const doing = h("input", { type: "checkbox", id: "exD", checked: true });
-    let close;
-    close = KT.modal([h("h3", {}, "Gia hạn bài kiểm tra"),
+    const close = KT.modal([h("h3", {}, "Gia hạn bài kiểm tra"),
       h("p", {}, h("b", {}, a.title), h("br"), "Hiện đóng lúc ", h("b", {}, KT.dt(a.closes_at)), new Date(a.closes_at).getTime() <= now ? " (đã đóng — gia hạn sẽ mở lại bài)" : ""),
       h("label", { for: "exT" }, "Đóng bài lúc"), inp, h("div", { style: "display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px" }, quick),
       h("label", { for: "exM" }, "Số lần mỗi em được làm"), max,
@@ -2601,8 +2592,7 @@
   // cộng giờ cho một em đang làm
   function addTime(r, after) {
     const mins = h("input", { type: "number", id: "atM", min: 1, max: 240, value: 10, style: "max-width:120px" });
-    let close;
-    close = KT.modal([h("h3", {}, "Cộng giờ cho " + r.name),
+    const close = KT.modal([h("h3", {}, "Cộng giờ cho " + r.name),
       h("p", {}, "Em đang làm, hết giờ lúc ", h("b", {}, KT.dt(r.ends_at)), ". Đồng hồ trên máy em sẽ tự cập nhật trong vòng 1 phút."),
       h("label", { for: "atM" }, "Cộng thêm (phút)"), mins,
       h("div", { style: "display:flex;gap:6px;flex-wrap:wrap;margin:8px 0" }, [5, 10, 15, 30].map((m) => h("button", { type: "button", class: "btn ghost sm", onclick: () => (mins.value = m) }, "+" + m + " phút"))),
@@ -2703,8 +2693,7 @@
       if (kind === "Phiếu tô") {
         const p = await T("t_omr_attempt", { p_attempt: id });
         if (p.error) throw new Error(p.error);
-        let close;
-        close = KT.modal([KT.omrResult(p, { student: p.student }), h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => close() }, "Đóng"))], { wide: true });
+        const close = KT.modal([KT.omrResult(p, { student: p.student }), h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => close() }, "Đóng"))], { wide: true });
         return;
       }
       const p = await T("t_attempt", { p_attempt: id });
@@ -2715,8 +2704,7 @@
       if (ev) box.append(h("div", { class: "radars" }, KT.radarPanel("Theo nội dung", "", KT.contentAxes(Object.entries(ev.byL).map(([k, v]) => ({ key: k, m: v.m / v.w, w: v.w })))),
         KT.radarPanel("Theo mức độ & dạng câu", "", KT.skillAxes(ev.byLv, ev.byT))));
       p.items.forEach((it, i) => box.append(KT.qBlock(it, i, "review", null, { pts: it.pts, withGrade: true })));
-      let close;
-      close = KT.modal([box, h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => close() }, "Đóng"))], { wide: true, figs: p.figs });
+      const close = KT.modal([box, h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => close() }, "Đóng"))], { wide: true, figs: p.figs });
     } catch (e) { fail(e); }
   }
   function exportScores(a, rows) {
@@ -2754,7 +2742,7 @@
     const tagSearch = h("input", { type: "search", placeholder: "Lọc danh sách ID…", "aria-label": "Lọc danh sách ID", style: "max-width:260px" });
     const tagList = h("div", { class: "tag-list" });
     const tagInfo = h("div", { class: "tag-info" });
-    let tagGroups = {}, tagMatch = null, tagTimer = null, tagSeq = 0;
+    const tagGroups = {}; let tagMatch = null, tagTimer = null, tagSeq = 0;
     const tagWrap = h("div", { class: "full tagbox hidden" },
       L0("fTags", "ID câu hỏi cần kiểm tra"), f.tags,
       h("p", { class: "sub", style: "margin:4px 0 10px" }, "Nhập một hoặc nhiều ID, cách nhau bằng dấu phẩy. Nhập phần đầu là lấy cả nhóm: “2D1” = mọi câu có ID bắt đầu bằng 2D1. Dấu * thay cho đoạn bất kỳ: “2D1*-2”. Hoặc tích chọn trong danh sách bên dưới."),
@@ -2766,7 +2754,7 @@
     const PK = { TNTHPT: "Thi thử TN THPT", DGNL: "Đánh giá năng lực", TS10: "Tuyển sinh lớp 10", TS6: "Tuyển sinh lớp 6", HSG: "Học sinh giỏi", GHK1: "Giữa kì I", CHK1: "Cuối kì I", GHK2: "Giữa kì II", CHK2: "Cuối kì II", BAI: "Theo bài", KHAC: "Đề khác" };
     const PORD = ["TNTHPT", "DGNL", "TS10", "TS6", "HSG", "GHK1", "CHK1", "GHK2", "CHK2", "BAI", "KHAC"];
     const foldVi = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
-    let papers = {}, paperSel = null;
+    const papers = {}; let paperSel = null;
     const paperSearch = h("input", { type: "search", placeholder: "Tìm theo tên trường, sở, bài…", "aria-label": "Tìm đề", style: "max-width:320px" });
     const paperKind = h("select", { "aria-label": "Loại đề", style: "max-width:200px" });
     const paperList = h("div", { class: "paper-list", role: "radiogroup", "aria-label": "Chọn đề" });
@@ -2837,7 +2825,7 @@
         h("div", { class: "qmini", html: q.q }),
         q.t !== "SA" && q.o && q.o.length ? h("ol", { class: "prev-o", type: q.t === "MC" ? "A" : "a" }, q.o.map((o) => h("li", { html: o }))) : null)));
       box.append(list);
-      let close; close = KT.modal([box, h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => close() }, "Đóng"))], { wide: true });
+      const close = KT.modal([box, h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => close() }, "Đóng"))], { wide: true });
       const need = [...new Set(m.preview.flatMap((q) => [...((q.q || "") + JSON.stringify(q.o || "")).matchAll(/data-fig=\\?"([0-9a-f]+)/g)].map((x) => x[1])))];
       let figs = {}; if (need.length) { try { figs = await api.rpc("get_figs", { p_ids: need }); } catch (e) { } }
       KT.typeset(list, figs);
@@ -3051,8 +3039,7 @@
     const moveDlg = (list) => {
       if (!others.length) return KT.toast("Chưa có lớp khác. Tạo lớp mới ở trên trước.", "bad");
       const to = h("select", { id: "mvTo", style: "width:100%;margin-bottom:6px" }, others.map((c) => h("option", { value: c.id }, c.name + " (khối " + (c.grade || "?") + ", " + c.n + " HS)")));
-      let close;
-      close = KT.modal([h("h3", {}, list.length === 1 ? "Chuyển lớp cho " + list[0].name : "Chuyển " + list.length + " học sinh sang lớp khác"),
+      const close = KT.modal([h("h3", {}, list.length === 1 ? "Chuyển lớp cho " + list[0].name : "Chuyển " + list.length + " học sinh sang lớp khác"),
         h("p", {}, "Từ lớp ", h("b", {}, cname), ". Số báo danh, PIN, bài đã làm và điểm kinh nghiệm được giữ nguyên; em sẽ thấy các bài giao của lớp mới."),
         list.length > 1 ? h("p", { class: "sub" }, list.map((x) => x.name).join(", ")) : null,
         h("label", { for: "mvTo" }, "Chuyển sang lớp"), to,
@@ -3093,8 +3080,7 @@
   function pinOnce(list, title, cname) {
     const rows = list.map((x) => h("tr", {}, h("td", { class: "mono" }, x.code), h("td", {}, x.name), h("td", { class: "mono", style: "font-size:18px;font-weight:700;letter-spacing:.08em" }, x.pin)));
     const text = list.map((x) => x.name + " – SBD " + x.code + " – PIN " + x.pin).join("\n");
-    let close;
-    close = KT.modal([h("h3", {}, title),
+    const close = KT.modal([h("h3", {}, title),
       h("div", { class: "note bad" }, isAdm() ? "Thầy ghi lại hoặc in phiếu cho học sinh. Tài khoản quản trị xem lại được PIN bằng nút con mắt." : "PIN chỉ hiện MỘT lần. Thầy cô ghi lại, in phiếu hoặc tải danh sách ngay; đóng hộp này là không xem lại được."),
       h("div", { class: "tbl-wrap" }, h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, ["SBD (đăng nhập)", "Họ tên", "PIN"].map((x) => h("th", {}, x)))), h("tbody", {}, rows))),
       h("div", { class: "acts" },
@@ -3158,8 +3144,7 @@
     if (!KT.courses) return;
     const cat = crsListCache || await KT.courses.loadCatalog();
     const pk = KT.courses.picker({ catalog: cat, selected: Array.isArray(stu.courses) ? stu.courses : [] });
-    let close;
-    close = KT.modal([
+    const close = KT.modal([
       h("h3", {}, "Khoá học của " + stu.name + " (" + stu.code + ")"),
       h("p", { class: "sub" }, "Chọn các khoá học em này được theo học trên giao diện Học sinh."),
       pk.el,
@@ -3203,8 +3188,7 @@
       });
     };
     q.oninput = draw; gSel.onchange = draw;
-    let close;
-    close = KT.modal([
+    const close = KT.modal([
       h("h3", {}, singleMode ? "Chọn 1 đề thi đính kèm" : "Gắn đề thi từ kho đề vào khoá học"),
       h("div", { style: "display:flex;gap:8px;margin-bottom:10px" }, q, gSel),
       list,
@@ -3310,8 +3294,7 @@
       const mPid = h("input", { value: (m && m.paper_id) || "", placeholder: "Mã đề 12 ký tự (không bắt buộc)" });
       const mKeys = h("input", { value: ((m && m.lesson_keys) || []).join(", "), placeholder: "VD: 9-1, 9-2 (để học sinh luyện bài tập kèm)" });
       const mOrd = h("input", { type: "number", value: (m && m.sort_order != null) ? m.sort_order : ((curC.modules || []).length + 1) });
-      let close;
-      close = KT.modal([
+      const close = KT.modal([
         h("h3", {}, isNew ? "Thêm bài giảng · " + curC.title : "Sửa bài giảng"),
         h("label", {}, "Tiêu đề bài giảng / chuyên đề"), mTitle,
         h("label", {}, "Tóm tắt nội dung"), mSum,

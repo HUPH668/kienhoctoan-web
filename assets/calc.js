@@ -173,7 +173,7 @@
       throw err("Syntax");
     }
     // phương trình (có dấu =) chỉ dùng cho SOLVE
-    let L = expr();
+    const L = expr();
     if (peek() && peek().k === "eq") {
       if (!allowEq) throw err("Syntax");
       next(); const R = expr();
@@ -356,7 +356,7 @@
         if (Math.abs(fx) < 1e-14) return x;
         const h = 1e-7 * Math.max(1, Math.abs(x)), d = (ok(x + h) - ok(x - h)) / (2 * h);
         if (!isFinite(d) || d === 0) return null;
-        let nx = x - fx / d;
+        const nx = x - fx / d;
         if (!isFinite(nx)) return null;
         if (Math.abs(nx - x) < 1e-13 * Math.max(1, Math.abs(x))) return nx;
         x = nx;
@@ -450,7 +450,7 @@
   // ---- hiển thị kết quả: số nguyên, phân số, bội của π, dạng căn (d + a√b)/c, thập phân ----
   function toFrac(v, maxQ = 99999, tol = 1e-13) {
     if (!isFinite(v)) return null;
-    let x = Math.abs(v), h0 = 1, h1 = 0, k0 = 0, k1 = 1, b = x;
+    const x = Math.abs(v); let h0 = 1, h1 = 0, k0 = 0, k1 = 1, b = x;
     for (let i = 0; i < 30; i++) {
       const a = Math.floor(b); [h0, h1] = [a * h0 + h1, h0]; [k0, k1] = [a * k0 + k1, k0];
       if (k0 > maxQ) return null;
@@ -483,7 +483,7 @@
     if (v === 0) return ["0"];
     const n = Number(v.toPrecision(10)), a = Math.abs(n);
     if (a >= 1e10 || a < 1e-9) {
-      let [m, e] = n.toExponential(9).split("e"); m = m.replace(/\.?0+$/, "");
+      const mParts = n.toExponential(9).split("e"); let m = mParts[0]; const e = mParts[1]; m = m.replace(/\.?0+$/, "");
       return num(m).concat(["×10", mk("pow", { a: num(+e) })]);
     }
     let s = String(n);
@@ -728,7 +728,7 @@
   const engNodes = (v, e) => { const m = Number((v / Math.pow(10, e)).toPrecision(10)); return numCh(m).concat(["×10", Core.mk("pow", { a: numCh(e) })]); };
   const engBase = (v) => (v === 0 ? 0 : Math.floor(Math.log10(Math.abs(v)) / 3) * 3);
   function dmsNodes(v) {
-    const neg = v < 0; let a = Math.abs(v), d = Math.floor(a), mf = (a - d) * 60, m = Math.floor(mf + 1e-9), sc = Math.round((mf - m) * 6000) / 100;
+    const neg = v < 0; const a = Math.abs(v); let d = Math.floor(a); const mf = (a - d) * 60; let m = Math.floor(mf + 1e-9), sc = Math.round((mf - m) * 6000) / 100;
     if (sc >= 60) { sc -= 60; m++; } if (m >= 60) { m -= 60; d++; }
     return (neg ? ["−"] : []).concat(numCh(d), ["°"], numCh(m), ["'"], numCh(Number(sc.toFixed(2))), ['"']);
   }
@@ -1300,7 +1300,7 @@
     el.classList.toggle("is-shift", S.shift); el.classList.toggle("is-alpha", S.alpha);
   }
   function press(k) {
-    let a = S.shift ? k.shAct : S.alpha ? k.alAct : k.act;
+    const a = S.shift ? k.shAct : S.alpha ? k.alAct : k.act;
     if (S.sto) {
       S.sto = false;
       const v = /^v/.test(k.alAct || "") ? k.alAct.slice(1) : /^v/.test(a || "") ? a.slice(1) : null;

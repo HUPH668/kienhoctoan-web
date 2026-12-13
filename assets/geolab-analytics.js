@@ -19,8 +19,8 @@
 
   function sd(arr) {
     if (arr.length < 2) return 0;
-    var m = mean(arr);
-    var v = arr.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (arr.length - 1);
+    const m = mean(arr);
+    const v = arr.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (arr.length - 1);
     return Math.sqrt(v);
   }
 
@@ -31,32 +31,32 @@
 
   // Thống kê ghép cặp Trước–Sau chuẩn bài báo khoa học (Mean, SD, Δ, paired t, Cohen's d, Hake <g>)
   function calcResearchStats(students, paired) {
-    var preAll = students.filter(function (s) { return s.pre_score != null; }).map(function (s) { return Number(s.pre_score); });
-    var postAll = students.filter(function (s) { return s.post_score != null; }).map(function (s) { return Number(s.post_score); });
-    var pPre = (paired || []).map(function (p) { return Number(p.pre); });
-    var pPost = (paired || []).map(function (p) { return Number(p.post); });
-    var diffs = (paired || []).map(function (p) { return Number(p.post) - Number(p.pre); });
+    const preAll = students.filter(function (s) { return s.pre_score != null; }).map(function (s) { return Number(s.pre_score); });
+    const postAll = students.filter(function (s) { return s.post_score != null; }).map(function (s) { return Number(s.post_score); });
+    const pPre = (paired || []).map(function (p) { return Number(p.pre); });
+    const pPost = (paired || []).map(function (p) { return Number(p.post); });
+    const diffs = (paired || []).map(function (p) { return Number(p.post) - Number(p.pre); });
 
-    var mPre = preAll.length ? mean(preAll) : null;
-    var sdPre = preAll.length >= 2 ? sd(preAll) : null;
-    var mPost = postAll.length ? mean(postAll) : null;
-    var sdPost = postAll.length >= 2 ? sd(postAll) : null;
+    const mPre = preAll.length ? mean(preAll) : null;
+    const sdPre = preAll.length >= 2 ? sd(preAll) : null;
+    const mPost = postAll.length ? mean(postAll) : null;
+    const sdPost = postAll.length >= 2 ? sd(postAll) : null;
 
-    var mDiff = diffs.length ? mean(diffs) : null;
-    var sdDiff = diffs.length >= 2 ? sd(diffs) : null;
-    var tStat = (diffs.length >= 2 && sdDiff > 0) ? (mDiff / (sdDiff / Math.sqrt(diffs.length))) : null;
-    var cohenD = (diffs.length >= 2 && sdDiff > 0) ? (mDiff / sdDiff) : null;
-    var effectLabel = cohenD == null ? "Cần ≥ 2 HS có đủ điểm trước & sau"
+    const mDiff = diffs.length ? mean(diffs) : null;
+    const sdDiff = diffs.length >= 2 ? sd(diffs) : null;
+    const tStat = (diffs.length >= 2 && sdDiff > 0) ? (mDiff / (sdDiff / Math.sqrt(diffs.length))) : null;
+    const cohenD = (diffs.length >= 2 && sdDiff > 0) ? (mDiff / sdDiff) : null;
+    const effectLabel = cohenD == null ? "Cần ≥ 2 HS có đủ điểm trước & sau"
       : "d_z ghép cặp trong nhóm – chỉ mang tính mô tả; so sánh 2 nhóm dùng ANCOVA";
-    var hakeG = (pPre.length && mean(pPre) < 10) ? ((mean(pPost) - mean(pPre)) / (10 - mean(pPre))) : null;
+    const hakeG = (pPre.length && mean(pPre) < 10) ? ((mean(pPost) - mean(pPre)) / (10 - mean(pPre))) : null;
 
-    var aiArr = students.map(function (s) { return Number(s.avg_ai_level || 0); });
-    var totalDone = students.reduce(function (s, x) { return s + (x.topics_done || 0); }, 0);
-    var totalIndep = students.reduce(function (s, x) { return s + (x.independent_topics || 0); }, 0);
-    var totalRev = students.reduce(function (s, x) { return s + (x.hypothesis_revisions || 0); }, 0);
-    var totalEvents = students.reduce(function (s, x) { return s + (x.event_count || 0); }, 0);
-    var totalAiReq = students.reduce(function (s, x) { return s + (x.ai_requests || 0); }, 0);
-    var totalJournals = students.reduce(function (s, x) { return s + (x.journal_count || 0); }, 0);
+    const aiArr = students.map(function (s) { return Number(s.avg_ai_level || 0); });
+    const totalDone = students.reduce(function (s, x) { return s + (x.topics_done || 0); }, 0);
+    const totalIndep = students.reduce(function (s, x) { return s + (x.independent_topics || 0); }, 0);
+    const totalRev = students.reduce(function (s, x) { return s + (x.hypothesis_revisions || 0); }, 0);
+    const totalEvents = students.reduce(function (s, x) { return s + (x.event_count || 0); }, 0);
+    const totalAiReq = students.reduce(function (s, x) { return s + (x.ai_requests || 0); }, 0);
+    const totalJournals = students.reduce(function (s, x) { return s + (x.journal_count || 0); }, 0);
 
     return {
       nTotal: students.length,
@@ -74,24 +74,24 @@
   }
 
   function byCondition(students, paired) {
-    var out = {};
+    const out = {};
     ["ps-i", "i-ps"].forEach(function (c) {
-      var ss = students.filter(function (s) { return s.condition === c; });
-      var pp = (paired || []).filter(function (p) { return p.condition === c; });
+      const ss = students.filter(function (s) { return s.condition === c; });
+      const pp = (paired || []).filter(function (p) { return p.condition === c; });
       if (ss.length) out[c] = calcResearchStats(ss, pp);
     });
     return out;
   }
-  var COND_NAME = { "ps-i": "PS-I (khám phá trước – dạy sau)", "i-ps": "I-PS (dạy trước – khám phá sau)" };
+  const COND_NAME = { "ps-i": "PS-I (khám phá trước – dạy sau)", "i-ps": "I-PS (dạy trước – khám phá sau)" };
 
   async function api(action, payload) {
-    var r = await fetch("/api/geolab-data", {
+    const r = await fetch("/api/geolab-data", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(Object.assign({ action: action }, payload || {})),
     });
     if (!r.ok) {
-      var err = await r.json().catch(function () { return {}; });
+      const err = await r.json().catch(function () { return {}; });
       throw new Error(err.error || ("HTTP " + r.status));
     }
     return r.json();
@@ -102,17 +102,17 @@
       alert("Chưa có dữ liệu thực tế cho tập xuất này.");
       return;
     }
-    var keys = Object.keys(rows[0]);
-    var csvEscape = function (v) {
-      var s = v == null ? "" : String(v);
+    const keys = Object.keys(rows[0]);
+    const csvEscape = function (v) {
+      const s = v == null ? "" : String(v);
       return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     };
-    var lines = [keys.join(",")].concat(rows.map(function (row) {
+    const lines = [keys.join(",")].concat(rows.map(function (row) {
       return keys.map(function (k) { return csvEscape(row[k]); }).join(",");
     }));
-    var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement("a");
+    const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
     a.href = url;
     a.download = filename;
     document.body.appendChild(a);
@@ -121,26 +121,26 @@
   }
 
   function renderRadarSvg(means, labels) {
-    var cx = 148, cy = 128, R = 88, n = labels.length;
-    var rings = [1, 2, 3, 4].map(function (lv) {
-      var pts = labels.map(function (_, i) {
-        var ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
-        var r = (R * lv) / 4;
+    const cx = 148, cy = 128, R = 88, n = labels.length;
+    const rings = [1, 2, 3, 4].map(function (lv) {
+      const pts = labels.map(function (_, i) {
+        const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+        const r = (R * lv) / 4;
         return (cx + r * Math.cos(ang)).toFixed(1) + "," + (cy + r * Math.sin(ang)).toFixed(1);
       }).join(" ");
       return '<polygon points="' + pts + '" fill="none" stroke="#dbe2f0" stroke-width="1"/>';
     }).join("");
-    var axes = labels.map(function (lb, i) {
-      var ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
-      var x2 = cx + R * Math.cos(ang), y2 = cy + R * Math.sin(ang);
-      var lx = cx + (R + 20) * Math.cos(ang), ly = cy + (R + 15) * Math.sin(ang);
+    const axes = labels.map(function (lb, i) {
+      const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+      const x2 = cx + R * Math.cos(ang), y2 = cy + R * Math.sin(ang);
+      const lx = cx + (R + 20) * Math.cos(ang), ly = cy + (R + 15) * Math.sin(ang);
       return '<line x1="' + cx + '" y1="' + cy + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="#e2e8f0"/>'
         + '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" dominant-baseline="middle" font-size="10.5" font-weight="700" fill="#334155">' + esc(lb) + '</text>';
     }).join("");
-    var polyPts = labels.map(function (_, i) {
-      var ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
-      var val = Math.max(0, Math.min(4, Number(means["c" + (i + 1)] || 0)));
-      var r = (R * val) / 4;
+    const polyPts = labels.map(function (_, i) {
+      const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+      const val = Math.max(0, Math.min(4, Number(means["c" + (i + 1)] || 0)));
+      const r = (R * val) / 4;
       return (cx + r * Math.cos(ang)).toFixed(1) + "," + (cy + r * Math.sin(ang)).toFixed(1);
     }).join(" ");
     return '<svg viewBox="0 0 296 256" style="width:100%;max-width:305px;display:block;margin:0 auto" aria-label="Biểu đồ radar 8 tiêu chí Rubric">'
@@ -150,9 +150,9 @@
   }
 
   function renderPrePostSvg(st) {
-    var pre = st.mPre != null ? st.mPre : 0;
-    var post = st.mPost != null ? st.mPost : 0;
-    var hPre = Math.round((pre / 10) * 140), hPost = Math.round((post / 10) * 140);
+    const pre = st.mPre != null ? st.mPre : 0;
+    const post = st.mPost != null ? st.mPost : 0;
+    const hPre = Math.round((pre / 10) * 140), hPost = Math.round((post / 10) * 140);
     return '<svg viewBox="0 0 280 205" style="width:100%;max-width:290px;display:block;margin:0 auto">'
       + '<line x1="36" y1="168" x2="250" y2="168" stroke="#cbd5e1" stroke-width="1.5"/>'
       + '<rect x="66" y="' + (168 - hPre) + '" width="54" height="' + hPre + '" rx="7" fill="#94a3b8"/>'
@@ -165,15 +165,15 @@
   }
 
   function openPaperReportPdf(data, st, clsLabel) {
-    var DATA = global.KHGeoLabData;
-    var w = window.open("", "_blank", "width=960,height=1000");
+    const DATA = global.KHGeoLabData;
+    const w = window.open("", "_blank", "width=960,height=1000");
     if (!w) { alert("Trình duyệt đang chặn cửa sổ bật lên — thầy vui lòng cho phép pop-up để in báo cáo PDF."); return; }
-    var students = data.students || [];
-    var rub = data.rubric_means || {};
-    var topicMap = {};
+    const students = data.students || [];
+    const rub = data.rubric_means || {};
+    const topicMap = {};
     (data.topic_stats || []).forEach(function (t) { topicMap[t.topic_id] = t; });
 
-    var htmlDoc = '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Báo cáo Thực nghiệm AI-GeoLab</title>'
+    const htmlDoc = '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Báo cáo Thực nghiệm AI-GeoLab</title>'
       + '<style>body{font-family:"Be Vietnam Pro",system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 18px;color:#0f172a;line-height:1.55}h1{font-size:20px;color:#1e1b4b;margin:0 0 4px}h2{font-size:15px;color:#4527a0;border-bottom:1.5px solid #cbd5e1;padding-bottom:4px;margin:18px 0 8px}.meta{font-size:12.5px;color:#475569;margin-bottom:14px}table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:12px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}th{background:#f1f5f9;font-weight:700}.num{text-align:right;font-variant-numeric:tabular-nums}@media print{.noprint{display:none}}</style>'
       + '</head><body>'
       + '<div class="noprint" style="text-align:right;margin-bottom:10px"><button onclick="window.print()" style="padding:8px 16px;background:#4527a0;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer">In / Lưu Báo cáo PDF (A4)</button></div>'
@@ -198,7 +198,7 @@
       + '<h2>Bảng 3. Mức độ hoàn thành và mức hỗ trợ AI theo 9 chủ đề chương Tứ giác</h2>'
       + '<table><thead><tr><th>Bài</th><th>Chủ đề</th><th class="num">HS tham gia</th><th class="num">Hoàn thành</th><th class="num">Bước TB</th><th class="num">Mức AI TB</th></tr></thead><tbody>'
       + DATA.TOPICS.map(function (t) {
-        var ts = topicMap[t.id] || { participants: 0, completed: 0, avg_steps: 0, avg_ai: 0 };
+        const ts = topicMap[t.id] || { participants: 0, completed: 0, avg_steps: 0, avg_ai: 0 };
         return '<tr><td>Bài ' + t.order + '</td><td>' + esc(t.title) + '</td><td class="num">' + ts.participants + '</td><td class="num">' + ts.completed + '</td><td class="num">' + ts.avg_steps + '</td><td class="num">M' + ts.avg_ai + '</td></tr>';
       }).join("") + '</tbody></table>'
       + '<h2>Bảng 4. Danh sách học sinh ẩn danh phục vụ phụ lục nghiên cứu (N = ' + students.length + ')</h2>'
@@ -211,16 +211,16 @@
   }
 
   async function renderTeacherDashboard(container) {
-    var DATA = global.KHGeoLabData;
-    var selectedClass = "";
-    var searchQ = "";
-    var maskNames = false; // Mặc định hiện tên thật để thầy quản lí lớp; 1 chạm bật ẩn danh GL-XXXXXX khi chụp đưa bài báo!
-    var lastData = null;
+    const DATA = global.KHGeoLabData;
+    let selectedClass = "";
+    let searchQ = "";
+    let maskNames = false; // Mặc định hiện tên thật để thầy quản lí lớp; 1 chạm bật ẩn danh GL-XXXXXX khi chụp đưa bài báo!
+    let lastData = null;
 
     async function loadAndDraw() {
       container.innerHTML = '<div class="gl-card" style="text-align:center;padding:34px;color:#475569"><b>Đang tổng hợp dữ liệu nghiên cứu…</b></div>';
       try {
-        var data = await api("teacher_analytics", { className: selectedClass || null });
+        const data = await api("teacher_analytics", { className: selectedClass || null });
         lastData = data;
         draw(data);
       } catch (err) {
@@ -229,24 +229,24 @@
     }
 
     function draw(data) {
-      var students = data.students || [];
-      var filtered = students.filter(function (s) {
+      const students = data.students || [];
+      const filtered = students.filter(function (s) {
         if (!searchQ) return true;
-        var q = searchQ.toLowerCase();
+        const q = searchQ.toLowerCase();
         return String(s.full_name || "").toLowerCase().includes(q)
           || String(s.anon_code || "").toLowerCase().includes(q)
           || String(s.class_name || "").toLowerCase().includes(q);
       });
-      var st = calcResearchStats(students, data.paired_scores || []);
-      var rub = data.rubric_means || {};
-      var topicMap = {};
+      const st = calcResearchStats(students, data.paired_scores || []);
+      const rub = data.rubric_means || {};
+      const topicMap = {};
       (data.topic_stats || []).forEach(function (t) { topicMap[t.topic_id] = t; });
-      var aiDist = data.ai_level_dist || {};
-      var predStats = data.prediction_stats || {};
-      var bc = byCondition(students, data.paired_scores || []);
-      var maxAiCnt = Math.max(1, Number(aiDist[1] || 0), Number(aiDist[2] || 0), Number(aiDist[3] || 0), Number(aiDist[4] || 0), Number(aiDist[5] || 0));
+      const aiDist = data.ai_level_dist || {};
+      const predStats = data.prediction_stats || {};
+      const bc = byCondition(students, data.paired_scores || []);
+      const maxAiCnt = Math.max(1, Number(aiDist[1] || 0), Number(aiDist[2] || 0), Number(aiDist[3] || 0), Number(aiDist[4] || 0), Number(aiDist[5] || 0));
 
-      var classOpts = '<option value="">Tất cả lớp (' + (data.classes || []).length + ' lớp)</option>'
+      const classOpts = '<option value="">Tất cả lớp (' + (data.classes || []).length + ' lớp)</option>'
         + (data.classes || []).map(function (c) {
           return '<option value="' + esc(c) + '"' + (c === selectedClass ? " selected" : "") + '>' + esc(c) + '</option>';
         }).join("");
@@ -289,7 +289,7 @@
         + '<div class="gl-card" style="margin-bottom:14px"><div class="gl-card-h"><h3>Theo điều kiện thực nghiệm</h3><span class="gl-pill soft">Phân tích chính thức: ANCOVA trên file CSV “Tổng hợp HS”</span></div>'
         + '<div style="overflow:auto"><table class="gl-tbl"><thead><tr><th>Điều kiện</th><th>N</th><th>Điểm trước (M ± SD)</th><th>Điểm sau (M ± SD)</th><th>Δ ghép cặp (n)</th><th>d_z</th></tr></thead><tbody>'
         + (Object.keys(bc).length ? Object.keys(bc).map(function (c) {
-          var x = bc[c];
+          const x = bc[c];
           return '<tr><td><b>' + esc(COND_NAME[c] || c) + '</b></td><td>' + x.nTotal + '</td><td>' + (x.mPre != null ? fmt(x.mPre) + ' ± ' + fmt(x.sdPre || 0) : '—') + '</td><td>' + (x.mPost != null ? fmt(x.mPost) + ' ± ' + fmt(x.sdPost || 0) : '—') + '</td><td>' + (x.mDiff != null ? (x.mDiff >= 0 ? '+' : '') + fmt(x.mDiff) + ' (' + x.nPaired + ')' : '—') + '</td><td>' + (x.cohenD != null ? fmt(x.cohenD) : '—') + '</td></tr>';
         }).join("") : '<tr><td colspan="6" style="color:#64748b">Chưa có dữ liệu.</td></tr>')
         + '</tbody></table></div></div>'
@@ -300,20 +300,20 @@
         + '<div class="gl-chart-box"><h3>2. So sánh điểm Trước – Sau học tập</h3>' + renderPrePostSvg(st) + '</div>'
         + '<div class="gl-chart-box"><h3>3. Tỉ lệ dự đoán ban đầu đúng theo bài (Pha 1)</h3>'
         + DATA.TOPICS.map(function (t) {
-          var ps = predStats[t.id] || { n: 0, correct: 0 };
-          var pct = ps.n ? Math.round((ps.correct * 100) / ps.n) : 0;
+          const ps = predStats[t.id] || { n: 0, correct: 0 };
+          const pct = ps.n ? Math.round((ps.correct * 100) / ps.n) : 0;
           return '<div class="gl-bar-row"><span>Bài ' + t.order + '</span><div class="gl-bar-tr"><i style="width:' + pct + '%"></i></div><b>' + (ps.n ? pct + "% (n=" + ps.n + ")" : "—") + '</b></div>';
         }).join("") + '</div>'
         + '<div class="gl-chart-box"><h3>4. Heatmap 9 chủ đề Tứ giác (Độ khó &amp; AI)</h3><div class="gl-hm-grid">'
         + DATA.TOPICS.map(function (t) {
-          var ts = topicMap[t.id] || { participants: 0, completed: 0, avg_ai: 0 };
-          var bg = ts.avg_ai >= 3.2 ? "#fee2e2" : (ts.avg_ai >= 2 ? "#fef3c7" : (ts.participants ? "#ecfdf5" : "#f8fafc"));
+          const ts = topicMap[t.id] || { participants: 0, completed: 0, avg_ai: 0 };
+          const bg = ts.avg_ai >= 3.2 ? "#fee2e2" : (ts.avg_ai >= 2 ? "#fef3c7" : (ts.participants ? "#ecfdf5" : "#f8fafc"));
           return '<div class="gl-hm-cell" style="background:' + bg + '"><b>Bài ' + t.order + '. ' + esc(t.title) + '</b><div style="color:#475569;margin-top:3px">Xong: ' + ts.completed + '/' + ts.participants + ' · Bước TB: ' + (ts.avg_steps || 0) + ' · AI: M' + ts.avg_ai + '</div></div>';
         }).join("") + '</div></div>'
         + '<div class="gl-chart-box"><h3>5. Phân bố mức hỗ trợ AI được cấp (giàn giáo)</h3>'
         + [1, 2, 3, 4, 5].map(function (lv) {
-          var c = Number(aiDist[lv] || 0);
-          var pct = Math.round((c * 100) / maxAiCnt);
+          const c = Number(aiDist[lv] || 0);
+          const pct = Math.round((c * 100) / maxAiCnt);
           return '<div class="gl-bar-row"><span>Mức ' + lv + '</span><div class="gl-bar-tr"><i style="width:' + pct + '%"></i></div><b>' + c + ' lượt</b></div>';
         }).join("") + '</div>'
         + '<div class="gl-chart-box"><h3>6. Sai lầm hình học điển hình phát hiện</h3>'
@@ -329,8 +329,8 @@
         + (filtered.length
           ? '<div style="overflow:auto"><table class="gl-tbl"><thead><tr><th>Mã NC</th><th>Họ tên học sinh</th><th>Lớp</th><th>ĐK</th><th>Tiến độ</th><th>Pre → Post (Δ)</th><th>AI TB</th><th>Nhật kí</th><th>Rubric TB</th><th>Thao tác</th></tr></thead><tbody>'
             + filtered.map(function (s) {
-              var displayName = maskNames ? ("<i>(Đã ẩn danh)</i>") : ('<b>' + esc(s.full_name) + '</b>');
-              var gainBadge = s.gain != null ? (' <span class="gl-pill ' + (s.gain >= 0 ? "ok" : "warn") + '">' + (s.gain >= 0 ? "+" : "") + s.gain + '</span>') : "";
+              const displayName = maskNames ? ("<i>(Đã ẩn danh)</i>") : ('<b>' + esc(s.full_name) + '</b>');
+              const gainBadge = s.gain != null ? (' <span class="gl-pill ' + (s.gain >= 0 ? "ok" : "warn") + '">' + (s.gain >= 0 ? "+" : "") + s.gain + '</span>') : "";
               return '<tr>'
                 + '<td><code>' + esc(s.anon_code) + '</code></td>'
                 + '<td>' + displayName + '</td>'
@@ -372,8 +372,8 @@
       container.querySelector("#glPdfReport").onclick = function () { openPaperReportPdf(lastData, st, selectedClass || "Tất cả các lớp thực nghiệm"); };
 
       container.querySelector("#glCopyApa").onclick = function () {
-        var btn = this;
-        var tsv = [
+        const btn = this;
+        const tsv = [
           "Chỉ số nghiên cứu\tGiá trị\tGhi chú",
           "Cỡ mẫu (N)\t" + st.nTotal + "\tHọc sinh tham gia AI-GeoLab",
           "Điểm Pre-test (Mean ± SD)\t" + (st.mPre != null ? fmt(st.mPre) + " ± " + fmt(st.sdPre || 0) : "—") + "\tn=" + st.nPre,
@@ -396,11 +396,11 @@
 
       container.querySelectorAll("[data-exp]").forEach(function (b) {
         b.onclick = async function () {
-          var ds = b.dataset.exp;
-          var old = b.textContent;
+          const ds = b.dataset.exp;
+          const old = b.textContent;
           b.disabled = true; b.textContent = "Đang xuất…";
           try {
-            var res = await api("teacher_export", { dataset: ds, className: selectedClass || null });
+            const res = await api("teacher_export", { dataset: ds, className: selectedClass || null });
             downloadCsv("ai-geolab-" + ds + "-" + new Date().toISOString().slice(0, 10) + ".csv", res.rows || []);
           } catch (ex) { alert("Lỗi xuất CSV: " + ex.message); }
           b.disabled = false; b.textContent = old;
@@ -423,35 +423,35 @@
     }
 
     async function openStudentModal(studentId) {
-      var ov = document.createElement("div");
+      const ov = document.createElement("div");
       ov.className = "gl-modal-ov";
       ov.innerHTML = '<div class="gl-modal"><p style="text-align:center;color:#475569">Đang tải hồ sơ chi tiết học sinh…</p></div>';
       document.body.appendChild(ov);
       ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
 
       try {
-        var detail = await api("teacher_student_detail", { studentId: studentId });
-        var p = detail.participant;
-        var jByTopic = {};
+        const detail = await api("teacher_student_detail", { studentId: studentId });
+        const p = detail.participant;
+        const jByTopic = {};
         (detail.journals || []).forEach(function (j) { jByTopic[j.topic_id] = j; });
-        var rubByTopic = {};
+        const rubByTopic = {};
         (detail.assessments || []).forEach(function (a) { if (a.kind === "rubric") rubByTopic[a.topic_id] = a; });
-        var progByTopic = {};
+        const progByTopic = {};
         (detail.progress || []).forEach(function (pr) { progByTopic[pr.topic_id] = pr; });
 
-        var firstTopic = (detail.journals && detail.journals.length) ? detail.journals[0].topic_id
+        const firstTopic = (detail.journals && detail.journals.length) ? detail.journals[0].topic_id
           : ((detail.progress && detail.progress.length) ? detail.progress[0].topic_id : "t4");
-        var selTopic = firstTopic;
+        let selTopic = firstTopic;
 
         function drawModal() {
-          var j = jByTopic[selTopic] || null;
-          var rRec = rubByTopic[selTopic] || null;
-          var pr = progByTopic[selTopic] || null;
-          var scores = (rRec && rRec.rubric_teacher) || (rRec && rRec.rubric_ai && rRec.rubric_ai.scores) || {};
-          var topicLogs = (detail.ai_logs || []).filter(function (l) { return l.topic_id === selTopic; });
+          const j = jByTopic[selTopic] || null;
+          const rRec = rubByTopic[selTopic] || null;
+          const pr = progByTopic[selTopic] || null;
+          const scores = (rRec && rRec.rubric_teacher) || (rRec && rRec.rubric_ai && rRec.rubric_ai.scores) || {};
+          const topicLogs = (detail.ai_logs || []).filter(function (l) { return l.topic_id === selTopic; });
 
-          var tOpts = DATA.TOPICS.map(function (t) {
-            var hasJ = !!jByTopic[t.id], hasR = !!(rubByTopic[t.id] && rubByTopic[t.id].rubric_teacher);
+          const tOpts = DATA.TOPICS.map(function (t) {
+            const hasJ = !!jByTopic[t.id], hasR = !!(rubByTopic[t.id] && rubByTopic[t.id].rubric_teacher);
             return '<option value="' + t.id + '"' + (t.id === selTopic ? " selected" : "") + '>Bài ' + t.order + ': ' + esc(t.title) + (hasJ ? " [Có Nhật kí]" : "") + (hasR ? " [GV đã chấm]" : "") + '</option>';
           }).join("");
 
@@ -468,8 +468,8 @@
             + (j && j.snapshot_data ? '<div class="gl-snap-box" style="margin-bottom:12px"><div style="font-size:12px;font-weight:700;margin-bottom:5px">Ảnh sản phẩm hình học học sinh chụp:</div><img src="' + j.snapshot_data + '" alt="Ảnh hình học"></div>' : "")
             + (j ? '<div style="background:#f8faff;border:1px solid #e2e8f0;border-radius:11px;padding:12px;margin-bottom:12px;font-size:13px;line-height:1.55">'
               + (function () {
-                var pq = (DATA.PREDICT || {})[selTopic], pr = j.prediction;
-                var hist = (j.hypothesis_history || []).map(function (h) { return '<li>' + esc(h.text) + ' <small style="color:#64748b">(' + esc(h.source) + ' · ' + esc(new Date(h.at).toLocaleString("vi-VN")) + ')</small></li>'; }).join("");
+                const pq = (DATA.PREDICT || {})[selTopic], pr = j.prediction;
+                const hist = (j.hypothesis_history || []).map(function (h) { return '<li>' + esc(h.text) + ' <small style="color:#64748b">(' + esc(h.source) + ' · ' + esc(new Date(h.at).toLocaleString("vi-VN")) + ')</small></li>'; }).join("");
                 return '<div><b>Dự đoán ban đầu:</b> ' + (pr && pq ? esc(pq.o[pr.choice] || "") + (pr.correct ? ' <span class="gl-pill ok">đúng</span>' : ' <span class="gl-pill warn">chưa đúng</span>') + ' — <i>' + esc(pr.reason || "") + '</i>' : "(Không có)") + '</div>'
                   + '<div><b>Quan sát (tự viết):</b> ' + esc(j.observations || "(Trống)") + '</div>'
                   + '<div><b>Các phiên bản giả thuyết:</b>' + (hist ? '<ol style="margin:2px 0 0;padding-left:18px">' + hist + '</ol>' : " (Trống)") + (j.hyp_blocks_used ? ' <span class="gl-pill warn">có dùng mảnh ghép</span>' : "") + '</div>'
@@ -490,7 +490,7 @@
             + '<h4 style="margin:0 0 8px;font-size:14.5px;color:#1e1b4b">Chấm / Xác nhận điểm Rubric 8 tiêu chí (Giáo viên)</h4>'
             + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">'
             + DATA.RUBRIC.map(function (c, i) {
-              var cur = Number(scores[c.id] || 0);
+              const cur = Number(scores[c.id] || 0);
               return '<div style="border:1px solid #e2e8f0;border-radius:9px;padding:7px 9px"><div style="font-size:12px;font-weight:700;margin-bottom:4px">TC' + (i + 1) + '. ' + esc(c.name) + '</div>'
                 + '<select class="gl-sel" data-rc="' + c.id + '" style="width:100%;font-size:12.5px">'
                 + [1, 2, 3, 4].map(function (lv) {
@@ -505,11 +505,11 @@
           ov.querySelector("#glCloseMod").onclick = function () { ov.remove(); };
           ov.querySelector("#glModTopic").onchange = function (e) { selTopic = e.target.value; drawModal(); };
           ov.querySelector("#glSaveRubricBtn").onclick = async function () {
-            var btn = this;
+            const btn = this;
             btn.disabled = true; btn.textContent = "Đang lưu…";
-            var rubricObj = {};
+            const rubricObj = {};
             ov.querySelectorAll("[data-rc]").forEach(function (sel) { rubricObj[sel.dataset.rc] = Number(sel.value); });
-            var note = ov.querySelector("#glModNote").value.trim();
+            const note = ov.querySelector("#glModNote").value.trim();
             try {
               await api("teacher_grade_rubric", { studentId: studentId, topicId: selTopic, rubric: rubricObj, note: note });
               rubByTopic[selTopic] = Object.assign({}, rubByTopic[selTopic] || {}, { rubric_teacher: rubricObj, teacher_note: note });

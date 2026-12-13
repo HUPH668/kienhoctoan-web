@@ -82,7 +82,7 @@
 
   function submitDialog(t, ctx) {
     const pages = [];             // {url, b64, w, h}
-    let busy = false, close;
+    let busy = false;
     const grid = h("div", { class: "es-pages" });
     const cam = h("input", { type: "file", accept: "image/*", capture: "environment", class: "hidden", onchange: () => add(cam) });
     const gal = h("input", { type: "file", accept: "image/*", multiple: true, class: "hidden", onchange: () => add(gal) });
@@ -130,7 +130,7 @@
         ctx.onChange && ctx.onChange();
       } catch (e) { busy = false; bar.hidden = true; note.textContent = ""; draw(); ctx.fail(e); }
     }
-    close = KT.modal([
+    const close = KT.modal([
       h("h3", {}, "Nộp bài tự luận"), h("p", { class: "sub" }, t.title + (t.closes_at ? " · hạn nộp " + KT.dt(t.closes_at) : "")),
       h("details", { class: "es-dewrap", open: true }, h("summary", {}, "Đề bài (" + (t.questions || []).length + " câu, " + num(t.max) + " điểm)"), questionList(t.questions)),
       h("div", { class: "es-tips" }, "Chụp thẳng từng trang, đủ sáng, thấy rõ chữ. Ghi rõ số câu trước mỗi bài làm. Có thể xoay, đổi thứ tự hoặc xoá trang trước khi nộp.",
@@ -141,8 +141,7 @@
   }
 
   function resultDialog(t) {
-    let close;
-    close = KT.modal([h("div", { class: "omr-res" }, essayBlock({ scores: t.scores, comment: t.comment, total: t.total, max: (t.questions || []).map((q) => ({ c: q.c, diem: q.diem })) }, t.title, t.questions)),
+    const close = KT.modal([h("div", { class: "omr-res" }, essayBlock({ scores: t.scores, comment: t.comment, total: t.total, max: (t.questions || []).map((q) => ({ c: q.c, diem: q.diem })) }, t.title, t.questions)),
       h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => close() }, "Đóng"))], { wide: true, figs: t.figs });
   }
   // khối điểm tự luận (dùng cả trong kết quả phiếu tô ở lịch sử bài làm)
@@ -297,7 +296,6 @@
       } catch (e) { fail(e.status === 404 ? new Error("Chưa bật chức năng AI chấm trên máy chủ (cần cài hàm cham-tu-luan và khoá API).") : e); }
       aiBtn.disabled = false; aiBtn.textContent = "AI gợi ý lại";
     } }, g.ai ? "AI gợi ý lại" : "AI gợi ý điểm");
-    let close;
     const save = async (next) => {
       const scores = Object.entries(inputs).map(([c, x]) => ({ c: +c, p: x.p.value === "" ? null : +x.p.value, cm: x.cm.value }));
       const miss = scores.find((s) => s.p == null);
@@ -311,7 +309,7 @@
       } catch (e) { fail(e); }
     };
     const hasNext = rows.some((x) => x.status === "submitted" && x.sub !== subId);
-    close = KT.modal([
+    const close = KT.modal([
       h("div", { class: "es-ghead" }, h("div", {}, h("h3", {}, g.student + (g.sbd ? " · SBD " + g.sbd : "")), h("p", { class: "sub" }, g.title + " · nộp " + KT.dt(g.submitted_at) + " · " + pages.length + " trang")),
         h("div", { class: "es-gtot" }, h("span", {}, "Tổng tự luận"), totalEl)),
       h("div", { class: "es-gbody" }, viewer, h("div", { class: "es-gright" }, h("div", { class: "es-aibar" }, aiBtn), aiBox, qbox,

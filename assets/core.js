@@ -96,8 +96,7 @@
     };
     list.forEach((v, i) => side.append(h("button", { type: "button", onclick: () => { cur = i; draw(); } },
       h("span", { class: "vi" }, v.p === "yt" ? "▶" : "♪"), h("span", {}, h("b", {}, v.title || "Video " + (i + 1)), h("small", {}, KT.lessonName(v.g + "-" + v.l))))));
-    let close;
-    close = KT.modal([h("div", { class: "vhead" }, h("h3", {}, heading || "Video ôn tập"), h("button", { class: "btn ghost sm", onclick: () => close() }, "Đóng")),
+    const close = KT.modal([h("div", { class: "vhead" }, h("h3", {}, heading || "Video ôn tập"), h("button", { class: "btn ghost sm", onclick: () => close() }, "Đóng")),
       h("div", { class: "vwrap" + (list.length > 1 ? "" : " one") }, h("div", {}, stage, cap), list.length > 1 ? side : null)], { wide: true });
     draw();
   };
@@ -289,8 +288,7 @@
       grid, p.essay && KT.essay ? KT.essay.essayBlock(p.essay) : null);
   };
   KT.confirm = (title, html, okLabel, onOk, cancel = "Huỷ") => {
-    let close;
-    close = KT.modal([h("h3", {}, title), h("p", { html }), h("div", { class: "acts" },
+    const close = KT.modal([h("h3", {}, title), h("p", { html }), h("div", { class: "acts" },
       h("button", { class: "btn ghost", onclick: () => close() }, cancel),
       h("button", { class: "btn", onclick: () => { close(); onOk(); } }, okLabel))]);
   };

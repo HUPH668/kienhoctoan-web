@@ -129,7 +129,6 @@
         last.prev && !item.student ? h("p", { class: "sub" }, "Em này đã có phiếu đề này (" + num(last.prev.score) + " điểm). Lưu sẽ thay bằng phiếu mới.") : null].filter(Boolean));
     }
     const img = item.img ? sheetCanvas(item.img, item.r, ex, 0.42) : null;
-    let close;
     const save = h("button", { class: "btn", onclick: async () => {
       save.disabled = true;
       try {
@@ -138,7 +137,7 @@
         close(); onDone && onDone(r);
       } catch (e) { save.disabled = false; fail(e); }
     } }, "Lưu phiếu");
-    close = KT.modal([h("div", { class: "vhead" }, h("h3", {}, "Xem lại phiếu" + (item.name ? " · " + item.name : "")), h("button", { class: "btn ghost sm", onclick: () => close() }, "Đóng")),
+    const close = KT.modal([h("div", { class: "vhead" }, h("h3", {}, "Xem lại phiếu" + (item.name ? " · " + item.name : "")), h("button", { class: "btn ghost sm", onclick: () => close() }, "Đóng")),
       h("div", { class: "omr-edit" + (img ? "" : " noimg") },
         img ? h("div", { class: "omr-img" }, img, h("p", { class: "sub" }, h("span", { class: "dot blue" }), "ô máy đọc được  ", h("span", { class: "dot orange" }), "ô cần xem lại")) : null,
         h("div", { class: "omr-side" },

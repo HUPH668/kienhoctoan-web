@@ -125,9 +125,8 @@
   }
   function statRow(label, v) { return h("div", { class: "gm-stat" }, h("span", {}, label), h("div", { class: "gbar st" }, h("i", { style: "width:" + Math.round((v - 0.7) / 0.6 * 100) + "%" }))); }
   function pickDetail(s) {
-    let close;
     const inp = h("input", { type: "text", maxlength: "20", placeholder: s.name, "aria-label": "Đặt tên cho linh thú" });
-    close = KT.modal(h("div", { class: "gm-detail", style: "--tc:" + D.types[s.type].c },
+    const close = KT.modal(h("div", { class: "gm-detail", style: "--tc:" + D.types[s.type].c },
       h("div", { class: "gm-detail-top" }, mon(s.id, 1, "big idle"),
         h("div", {}, h("h3", {}, s.name), typeChip(s.type), h("p", {}, s.desc),
           h("p", { class: "gm-small" }, "Khắc hệ " + typeName(beats(s.type)) + ", bị hệ " + typeName(beatenBy(s.type)) + " khắc."))),
@@ -259,8 +258,7 @@
     const r = await call("g_evolve").catch(() => null);
     if (!r) return;
     S = r; mainScreen();
-    let close;
-    close = KT.modal(h("div", { class: "gm-end win" }, h("div", { class: "gm-end-art evo", html: KT.monArt(S.char.species, { stage: S.char.stage }) }),
+    const close = KT.modal(h("div", { class: "gm-end win" }, h("div", { class: "gm-end-art evo", html: KT.monArt(S.char.species, { stage: S.char.stage }) }),
       h("h3", {}, S.char.nick + " đã tiến hoá!"), h("p", {}, "Từ " + STAGE[old] + " lên " + STAGE[S.char.stage] + ". Máu và sức công tăng thêm 15%."),
       h("div", { class: "acts" }, h("button", { class: "btn", type: "button", onclick: () => close() }, "Tuyệt vời"))));
     KT.ui && KT.ui.confetti && KT.ui.confetti();
@@ -510,7 +508,6 @@
   }
   function endOverlay(win, r, b) {
     const c = S.char, ev = r.ev || {}, en = ev.enemy || {};
-    let close;
     const body = win
       ? [h("div", { class: "gm-end-art", html: KT.monArt(c.species, { stage: c.stage }) }), h("h3", {}, b.kind === "boss" ? "Hạ gục trùm khu vực!" : "Chiến thắng!"),
         h("p", {}, "Nhận " + (r.xp || 0) + " kinh nghiệm" + (ev.bonus ? " (thưởng trận " + ev.bonus + ")" : "") + "."),
@@ -519,7 +516,7 @@
       : [h("div", { class: "gm-end-art sad", html: KT.monArt(c.species, { stage: c.stage }) }), h("h3", {}, c.nick + " đã gục"),
         h("p", {}, en.charm ? "Bùa hồi sinh đã cứu " + c.nick + ": giữ nguyên kinh nghiệm và hồi 30% máu." : "Mất " + (en.xp_lost || 0) + " kinh nghiệm của cấp hiện tại."),
         h("p", { class: "gm-small" }, "Luyện tập để hồi máu (5% mỗi câu đúng) hoặc nghỉ một lúc (1% mỗi phút), rồi quay lại trận.")];
-    close = KT.modal(h("div", { class: "gm-end " + (win ? "win" : "lose") }, body,
+    const close = KT.modal(h("div", { class: "gm-end " + (win ? "win" : "lose") }, body,
       h("div", { class: "acts" }, h("button", { class: "btn", type: "button", onclick: () => { close(); mainScreen(); celebrate(r); } }, "Về khu vực"))), { sticky: true });
     if (win && KT.ui && KT.ui.confetti) KT.ui.confetti();
   }
@@ -530,8 +527,7 @@
     const c = r.state.char, s = SP[c.species];
     if (celebrate.shown === c.level) return; celebrate.shown = c.level;
     const unlocked = s.skills.filter((k, i) => D.unlock[i] > r.lv_from && D.unlock[i] <= c.level);
-    let close;
-    close = KT.modal(h("div", { class: "gm-end win" }, h("div", { class: "gm-end-art", html: KT.monArt(c.species, { stage: c.stage }) }),
+    const close = KT.modal(h("div", { class: "gm-end win" }, h("div", { class: "gm-end-art", html: KT.monArt(c.species, { stage: c.stage }) }),
       h("h3", {}, c.nick + " lên cấp " + c.level + "!"),
       h("p", {}, "Nhận " + r.sp_gain + " điểm chiêu thức. Máu tối đa tăng lên " + c.maxhp + "."),
       unlocked.length ? h("p", { class: "gm-unlock" }, "Mở khoá chiêu mới: " + unlocked.map((k) => k.n).join(", ")) : null,
@@ -543,7 +539,6 @@
 
   /* ---------- chiêu thức ---------- */
   function skillsModal() {
-    let close;
     const draw = () => {
       const c = S.char, s = SP[c.species];
       return h("div", { class: "gm-skm", style: "--tc:" + D.types[s.type].c },
@@ -564,12 +559,11 @@
         h("div", { class: "acts" }, h("button", { class: "btn", type: "button", onclick: () => close() }, "Xong")));
     };
     const box = h("div", {}, draw());
-    close = KT.modal(box, { wide: true });
+    const close = KT.modal(box, { wide: true });
   }
 
   /* ---------- túi đồ ---------- */
   function bagModal(inBattle, after) {
-    let close;
     const c = S.char;
     const canUse = (k) => {
       if (k === "lens" || k === "charm") return null;
@@ -593,7 +587,7 @@
           route();
         } }, act) : null);
     });
-    close = KT.modal(h("div", { class: "gm-bag" }, h("h3", {}, "Túi đồ"), h("ul", {}, rows),
+    const close = KT.modal(h("div", { class: "gm-bag" }, h("h3", {}, "Túi đồ"), h("ul", {}, rows),
       h("p", { class: "gm-small" }, "Vật phẩm rơi khi em làm đúng câu Khó (15%) hoặc Rất khó (40%), khi thắng trận, và chắc chắn có đồ hiếm khi hạ trùm."),
       h("div", { class: "acts" }, h("button", { class: "btn ghost", type: "button", onclick: () => close() }, "Đóng"))), { wide: true });
   }

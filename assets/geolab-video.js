@@ -14,7 +14,7 @@
   }
 
   // Kịch bản 4 cảnh × ~5 giây (tổng 20 giây) có phụ đề đồng bộ cho từng bài t1..t9
-  var SCRIPTS = {
+  const SCRIPTS = {
     t1: {
       title: "Tình huống Bài 1 · Tứ giác",
       duration: 20,
@@ -111,7 +111,7 @@
     ctx.save();
     ctx.fillStyle = "#0f172a";
     ctx.fillRect(0, 0, w, h);
-    var grad = ctx.createRadialGradient(w * 0.5, h * 0.42, 30, w * 0.5, h * 0.5, w * 0.65);
+    const grad = ctx.createRadialGradient(w * 0.5, h * 0.42, 30, w * 0.5, h * 0.5, w * 0.65);
     grad.addColorStop(0, "#1e2952");
     grad.addColorStop(1, "#0b1124");
     ctx.fillStyle = grad;
@@ -119,9 +119,9 @@
 
     ctx.strokeStyle = "rgba(148,163,184,0.10)";
     ctx.lineWidth = 1;
-    var step = 36;
-    for (var x = step; x < w; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
-    for (var y = step; y < h; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    const step = 36;
+    for (let x = step; x < w; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = step; y < h; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
     ctx.restore();
   }
 
@@ -129,7 +129,7 @@
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(pts[0][0], pts[0][1]);
-    for (var i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
     ctx.closePath();
     if (fill) { ctx.fillStyle = fill; ctx.fill(); }
     if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 3; ctx.lineJoin = "round"; ctx.stroke(); }
@@ -155,7 +155,7 @@
         ctx.font = "800 15px 'Be Vietnam Pro',system-ui,sans-serif";
         ctx.fillStyle = "#f8fafc";
         ctx.textAlign = "center";
-        var offY = p[1] < 190 ? -15 : 22;
+        const offY = p[1] < 190 ? -15 : 22;
         ctx.fillText(labels[i], p[0], p[1] + offY);
       }
     });
@@ -165,11 +165,11 @@
   function drawBadge(ctx, x, y, text, bg, fg) {
     ctx.save();
     ctx.font = "700 13.5px 'Be Vietnam Pro',system-ui,sans-serif";
-    var tw = ctx.measureText(text).width + 20;
+    const tw = ctx.measureText(text).width + 20;
     ctx.fillStyle = bg || "rgba(15,23,42,0.82)";
     ctx.strokeStyle = "rgba(255,255,255,0.22)";
     ctx.lineWidth = 1.2;
-    var rx = x - tw / 2, ry = y - 14, rw = tw, rh = 28, r = 9;
+    const rx = x - tw / 2, ry = y - 14, rw = tw, rh = 28, r = 9;
     ctx.beginPath();
     ctx.moveTo(rx + r, ry); ctx.lineTo(rx + rw - r, ry); ctx.quadraticCurveTo(rx + rw, ry, rx + rw, ry + r);
     ctx.lineTo(rx + rw, ry + rh - r); ctx.quadraticCurveTo(rx + rw, ry + rh, rx + rw - r, ry + rh);
@@ -183,9 +183,9 @@
   }
 
   function drawRightSquare(ctx, vx, vy, ux, uy, wx, wy, size, color) {
-    var d1 = Math.hypot(ux - vx, uy - vy) || 1, d2 = Math.hypot(wx - vx, wy - vy) || 1;
-    var a1 = [(ux - vx) / d1 * size, (uy - vy) / d1 * size];
-    var a2 = [(wx - vx) / d2 * size, (wy - vy) / d2 * size];
+    const d1 = Math.hypot(ux - vx, uy - vy) || 1, d2 = Math.hypot(wx - vx, wy - vy) || 1;
+    const a1 = [(ux - vx) / d1 * size, (uy - vy) / d1 * size];
+    const a2 = [(wx - vx) / d2 * size, (wy - vy) / d2 * size];
     ctx.save();
     ctx.strokeStyle = color || "#34d399";
     ctx.lineWidth = 2.2;
@@ -199,20 +199,20 @@
 
   function renderFrame(ctx, w, h, topicId, t) {
     drawGrid(ctx, w, h);
-    var cx = w / 2, cy = h * 0.44;
-    var sIdx = Math.min(3, Math.floor(t / 5));
-    var st = clamp((t - sIdx * 5) / 5, 0, 1);
-    var e = ease(st);
+    const cx = w / 2, cy = h * 0.44;
+    const sIdx = Math.min(3, Math.floor(t / 5));
+    const st = clamp((t - sIdx * 5) / 5, 0, 1);
+    const e = ease(st);
 
     if (topicId === "t1") {
       // Ghép 2 tam giác -> biến đổi đỉnh -> tổng góc 360°
-      var sep = sIdx === 0 ? lerp(58, 0, e) : 0;
-      var dx = sIdx >= 2 ? Math.sin((t - 10) * 1.4) * 34 : 0;
-      var dy = sIdx >= 2 ? Math.cos((t - 10) * 1.1) * 20 : 0;
-      var A = [cx - 140, cy - 25], C = [cx + 130, cy + 15];
-      var B = [cx - 25 + dx, cy - 115 + dy], D = [cx + 15 - dx * 0.6, cy + 105 - dy * 0.5];
-      var tri1 = [[A[0], A[1] - sep * 0.5], [B[0], B[1] - sep * 0.5], [C[0], C[1] - sep * 0.5]];
-      var tri2 = [[A[0], A[1] + sep * 0.5], [C[0], C[1] + sep * 0.5], [D[0], D[1] + sep * 0.5]];
+      const sep = sIdx === 0 ? lerp(58, 0, e) : 0;
+      const dx = sIdx >= 2 ? Math.sin((t - 10) * 1.4) * 34 : 0;
+      const dy = sIdx >= 2 ? Math.cos((t - 10) * 1.1) * 20 : 0;
+      const A = [cx - 140, cy - 25], C = [cx + 130, cy + 15];
+      const B = [cx - 25 + dx, cy - 115 + dy], D = [cx + 15 - dx * 0.6, cy + 105 - dy * 0.5];
+      const tri1 = [[A[0], A[1] - sep * 0.5], [B[0], B[1] - sep * 0.5], [C[0], C[1] - sep * 0.5]];
+      const tri2 = [[A[0], A[1] + sep * 0.5], [C[0], C[1] + sep * 0.5], [D[0], D[1] + sep * 0.5]];
       drawPoly(ctx, tri1, "rgba(99,102,241,0.28)", "#818cf8", 2.8);
       drawPoly(ctx, tri2, "rgba(14,165,233,0.26)", "#38bdf8", 2.8);
       if (sIdx >= 1) drawLine(ctx, A, C, "#ffd23f", 2.4, [6, 5]);
@@ -226,9 +226,9 @@
 
     } else if (topicId === "t2") {
       // Hình thang (mặt cắt con đê)
-      var shift = sIdx >= 2 ? Math.sin((t - 10) * 1.5) * 38 : 0;
-      var A = [cx - 95 + shift * 0.5, cy - 75], B = [cx + 85 + shift * 0.5, cy - 75];
-      var C = [cx + 165, cy + 78], D = [cx - 165, cy + 78];
+      const shift = sIdx >= 2 ? Math.sin((t - 10) * 1.5) * 38 : 0;
+      const A = [cx - 95 + shift * 0.5, cy - 75], B = [cx + 85 + shift * 0.5, cy - 75];
+      const C = [cx + 165, cy + 78], D = [cx - 165, cy + 78];
       if (sIdx === 0) {
         drawLine(ctx, [40, cy + 78], [w - 40, cy + 78], "rgba(52,211,153,0.45)", 4);
       }
@@ -246,9 +246,9 @@
 
     } else if (topicId === "t3") {
       // Hình thang cân (nhịp cầu thép đối xứng)
-      var spread = sIdx >= 2 ? Math.sin((t - 10) * 1.3) * 26 : 0;
-      var A = [cx - 95 - spread * 0.4, cy - 75], B = [cx + 95 + spread * 0.4, cy - 75];
-      var C = [cx + 165 + spread * 0.4, cy + 78], D = [cx - 165 - spread * 0.4, cy + 78];
+      const spread = sIdx >= 2 ? Math.sin((t - 10) * 1.3) * 26 : 0;
+      const A = [cx - 95 - spread * 0.4, cy - 75], B = [cx + 95 + spread * 0.4, cy - 75];
+      const C = [cx + 165 + spread * 0.4, cy + 78], D = [cx - 165 - spread * 0.4, cy + 78];
       drawLine(ctx, [cx, cy - 125], [cx, cy + 110], "rgba(255,210,63,0.45)", 2, [6, 5]);
       drawPoly(ctx, [A, B, C, D], "rgba(139,92,246,0.24)", "#a78bfa", 3.2);
       if (sIdx >= 1) {
@@ -265,13 +265,13 @@
 
     } else if (topicId === "t4") {
       // Hình bình hành (cửa xếp / cần gạt nước nghiêng liên tục)
-      var skew = Math.sin(t * 1.35) * 62;
-      var A = [cx - 125 + skew, cy - 75], B = [cx + 105 + skew, cy - 75];
-      var C = [cx + 105 - skew * 0.4, cy + 75], D = [cx - 125 - skew * 0.4, cy + 75];
+      const skew = Math.sin(t * 1.35) * 62;
+      const A = [cx - 125 + skew, cy - 75], B = [cx + 105 + skew, cy - 75];
+      const C = [cx + 105 - skew * 0.4, cy + 75], D = [cx - 125 - skew * 0.4, cy + 75];
       // Thanh cửa xếp phụ khi ở cảnh 1
       if (sIdx === 0) {
-        for (var k = -1; k <= 1; k += 2) {
-          var ox = k * 115;
+        for (let k = -1; k <= 1; k += 2) {
+          const ox = k * 115;
           drawPoly(ctx, [[A[0] + ox, A[1]], [B[0] + ox, B[1]], [C[0] + ox, C[1]], [D[0] + ox, D[1]]], "rgba(96,165,250,0.08)", "rgba(148,163,184,0.35)", 2);
         }
       }
@@ -282,7 +282,7 @@
         drawBadge(ctx, cx, cy - 115, "AB ∥ CD, AB = CD  ·  AD ∥ BC, AD = BC", "rgba(37,99,235,0.92)", "#fff");
       }
       if (sIdx >= 2) {
-        var O = [(A[0] + C[0]) / 2, (A[1] + C[1]) / 2];
+        const O = [(A[0] + C[0]) / 2, (A[1] + C[1]) / 2];
         drawLine(ctx, A, C, "#ffd23f", 2.6, [7, 4]);
         drawLine(ctx, B, D, "#ffd23f", 2.6, [7, 4]);
         drawPts(ctx, [O], ["O"], "#f59e0b");
@@ -292,11 +292,11 @@
 
     } else if (topicId === "t5") {
       // Hình chữ nhật (khung cửa thẳng góc + thước dây đo 2 đường chéo)
-      var skew5 = sIdx === 0 ? lerp(52, 0, e) : 0;
-      var rw = sIdx >= 2 ? 135 + Math.sin((t - 10) * 1.4) * 28 : 135;
-      var rh = 78;
-      var A = [cx - rw + skew5, cy - rh], B = [cx + rw + skew5, cy - rh];
-      var C = [cx + rw - skew5, cy + rh], D = [cx - rw - skew5, cy + rh];
+      const skew5 = sIdx === 0 ? lerp(52, 0, e) : 0;
+      const rw = sIdx >= 2 ? 135 + Math.sin((t - 10) * 1.4) * 28 : 135;
+      const rh = 78;
+      const A = [cx - rw + skew5, cy - rh], B = [cx + rw + skew5, cy - rh];
+      const C = [cx + rw - skew5, cy + rh], D = [cx - rw - skew5, cy + rh];
       drawPoly(ctx, [A, B, C, D], "rgba(16,185,129,0.22)", "#34d399", 3.5);
       if (Math.abs(skew5) < 4) {
         drawRightSquare(ctx, A[0], A[1], B[0], B[1], D[0], D[1], 16, "#ffd23f");
@@ -305,15 +305,15 @@
         drawRightSquare(ctx, D[0], D[1], A[0], A[1], C[0], C[1], 16, "#ffd23f");
       }
       if (sIdx >= 1) {
-        var prog = sIdx === 1 ? e : 1;
-        var ACend = [lerp(A[0], C[0], prog), lerp(A[1], C[1], prog)];
-        var BDend = [lerp(B[0], D[0], prog), lerp(B[1], D[1], prog)];
+        const prog = sIdx === 1 ? e : 1;
+        const ACend = [lerp(A[0], C[0], prog), lerp(A[1], C[1], prog)];
+        const BDend = [lerp(B[0], D[0], prog), lerp(B[1], D[1], prog)];
         drawLine(ctx, A, ACend, "#ffd23f", 3.4);
         drawLine(ctx, B, BDend, "#f472b6", 3.4);
         drawBadge(ctx, cx, cy - 115, "Đo thước dây: AC = BD (4 góc = 90°)", "rgba(5,150,105,0.92)", "#fff");
       }
       if (sIdx >= 2) {
-        var O5 = [cx, cy], rad = Math.hypot(rw, rh);
+        const O5 = [cx, cy], rad = Math.hypot(rw, rh);
         ctx.save(); ctx.strokeStyle = "rgba(255,210,63,0.35)"; ctx.setLineDash([5, 5]); ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(O5[0], O5[1], rad, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
         drawPts(ctx, [O5], ["O"], "#ffd23f");
@@ -322,10 +322,10 @@
 
     } else if (topicId === "t6") {
       // Hình thoi (kích nâng ô tô co giãn giữ 4 cạnh bằng nhau & đường chéo vuông góc)
-      var ang = 0.62 + Math.sin(t * 1.45) * 0.25;
-      var side = 132;
-      var rx = side * Math.cos(ang), ry = side * Math.sin(ang);
-      var A = [cx, cy - ry], B = [cx + rx, cy], C = [cx, cy + ry], D = [cx - rx, cy];
+      const ang = 0.62 + Math.sin(t * 1.45) * 0.25;
+      const side = 132;
+      const rx = side * Math.cos(ang), ry = side * Math.sin(ang);
+      const A = [cx, cy - ry], B = [cx + rx, cy], C = [cx, cy + ry], D = [cx - rx, cy];
       drawPoly(ctx, [A, B, C, D], "rgba(245,158,11,0.22)", "#fbbf24", 3.5);
       if (sIdx >= 1) {
         drawLine(ctx, A, C, "#38bdf8", 2.8, [7, 4]);
@@ -341,9 +341,9 @@
 
     } else if (topicId === "t7") {
       // Hình vuông (hội tụ chữ nhật + thoi)
-      var sz = sIdx >= 2 ? 90 + Math.sin((t - 10) * 1.4) * 18 : 94;
-      var rot = sIdx >= 2 ? Math.sin((t - 10) * 0.7) * 0.22 : 0;
-      var corners = [[-sz, -sz], [sz, -sz], [sz, sz], [-sz, sz]].map(function (c) {
+      const sz = sIdx >= 2 ? 90 + Math.sin((t - 10) * 1.4) * 18 : 94;
+      const rot = sIdx >= 2 ? Math.sin((t - 10) * 0.7) * 0.22 : 0;
+      const corners = [[-sz, -sz], [sz, -sz], [sz, sz], [-sz, sz]].map(function (c) {
         return [cx + c[0] * Math.cos(rot) - c[1] * Math.sin(rot), cy + c[0] * Math.sin(rot) + c[1] * Math.cos(rot)];
       });
       drawPoly(ctx, corners, "rgba(236,72,153,0.22)", "#f472b6", 3.6);
@@ -367,7 +367,7 @@
       ctx.fillText("HÌNH BÌNH HÀNH", cx, cy - 95);
 
       if (sIdx >= 1) {
-        var rScale = sIdx === 1 ? e : 1;
+        const rScale = sIdx === 1 ? e : 1;
         ctx.fillStyle = "rgba(16,185,129,0.22)"; ctx.strokeStyle = "#34d399"; ctx.lineWidth = 2.6;
         ctx.beginPath(); ctx.ellipse(cx - 62, cy + 8, 118 * rScale, 74 * rScale, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "rgba(245,158,11,0.22)"; ctx.strokeStyle = "#fbbf24";
@@ -376,7 +376,7 @@
         ctx.fillStyle = "#fde68a"; ctx.fillText("HÌNH THOI", cx + 96, cy + 8);
       }
       if (sIdx >= 2) {
-        var pulse = 1 + Math.sin(t * 4) * 0.06;
+        const pulse = 1 + Math.sin(t * 4) * 0.06;
         ctx.fillStyle = "rgba(236,72,153,0.45)"; ctx.strokeStyle = "#f472b6"; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.ellipse(cx, cy + 8, 44 * pulse, 52 * pulse, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = "#fff"; ctx.font = "800 13px 'Be Vietnam Pro',system-ui,sans-serif";
@@ -386,18 +386,18 @@
 
     } else {
       // Bài 9: Bản vẽ sân chơi 4 khu tứ giác
-      var zones = [
+      const zones = [
         { name: "Hình thang", pts: [[cx - 230, cy - 15], [cx - 195, cy - 95], [cx - 85, cy - 95], [cx - 50, cy - 15]], col: "#38bdf8" },
         { name: "Hình bình hành", pts: [[cx + 35, cy - 15], [cx + 75, cy - 95], [cx + 225, cy - 95], [cx + 185, cy - 15]], col: "#818cf8" },
         { name: "Hình thoi", pts: [[cx - 140, cy + 12], [cx - 55, cy + 56], [cx - 140, cy + 100], [cx - 225, cy + 56]], col: "#fbbf24" },
         { name: "Hình chữ nhật", pts: [[cx + 45, cy + 16], [cx + 215, cy + 16], [cx + 215, cy + 98], [cx + 45, cy + 98]], col: "#34d399" },
       ];
-      var activeZ = Math.floor(t * 0.8) % 4;
+      const activeZ = Math.floor(t * 0.8) % 4;
       zones.forEach(function (z, idx) {
-        var on = idx === activeZ;
+        const on = idx === activeZ;
         drawPoly(ctx, z.pts, on ? "rgba(255,210,63,0.24)" : "rgba(148,163,184,0.12)", on ? "#ffd23f" : z.col, on ? 3.6 : 2.2);
-        var mx = z.pts.reduce(function (s, p) { return s + p[0]; }, 0) / 4;
-        var my = z.pts.reduce(function (s, p) { return s + p[1]; }, 0) / 4;
+        const mx = z.pts.reduce(function (s, p) { return s + p[0]; }, 0) / 4;
+        const my = z.pts.reduce(function (s, p) { return s + p[1]; }, 0) / 4;
         ctx.save(); ctx.font = "700 13px 'Be Vietnam Pro',system-ui,sans-serif"; ctx.fillStyle = on ? "#ffd23f" : "#e2e8f0";
         ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(z.name, mx, my); ctx.restore();
       });
@@ -407,15 +407,15 @@
 
   function createPlayer(hostEl, topicId, opts) {
     opts = opts || {};
-    var script = SCRIPTS[topicId] || SCRIPTS.t4;
-    var playing = true;
-    var showCc = true;
-    var voiceOn = false;
-    var curTime = 0;
-    var lastTs = null;
-    var rafId = null;
-    var lastSceneIdx = -1;
-    var finishedReported = false;
+    const script = SCRIPTS[topicId] || SCRIPTS.t4;
+    let playing = true;
+    let showCc = true;
+    let voiceOn = false;
+    let curTime = 0;
+    let lastTs = null;
+    let rafId = null;
+    let lastSceneIdx = -1;
+    let finishedReported = false;
 
     hostEl.innerHTML = '<div class="gl-vid-card">'
       + '<div class="gl-vid-stage">'
@@ -437,24 +437,24 @@
       + '<button type="button" class="gl-vid-btn" id="glVidVoice" title="Bật giọng đọc thuyết minh tiếng Việt">🔇 Thuyết minh</button>'
       + '</div></div>';
 
-    var canvas = hostEl.querySelector(".gl-vid-canvas");
-    var ctx = canvas.getContext("2d");
-    var sceneEl = hostEl.querySelector("#glVidScene");
-    var subWrap = hostEl.querySelector("#glVidSubWrap");
-    var subEl = hostEl.querySelector("#glVidSub");
-    var playBtn = hostEl.querySelector("#glVidPlay");
-    var replayBtn = hostEl.querySelector("#glVidReplay");
-    var trackEl = hostEl.querySelector("#glVidTrack");
-    var fillEl = hostEl.querySelector("#glVidFill");
-    var timeEl = hostEl.querySelector("#glVidTime");
-    var ccBtn = hostEl.querySelector("#glVidCc");
-    var voiceBtn = hostEl.querySelector("#glVidVoice");
+    const canvas = hostEl.querySelector(".gl-vid-canvas");
+    const ctx = canvas.getContext("2d");
+    const sceneEl = hostEl.querySelector("#glVidScene");
+    const subWrap = hostEl.querySelector("#glVidSubWrap");
+    const subEl = hostEl.querySelector("#glVidSub");
+    const playBtn = hostEl.querySelector("#glVidPlay");
+    const replayBtn = hostEl.querySelector("#glVidReplay");
+    const trackEl = hostEl.querySelector("#glVidTrack");
+    const fillEl = hostEl.querySelector("#glVidFill");
+    const timeEl = hostEl.querySelector("#glVidTime");
+    const ccBtn = hostEl.querySelector("#glVidCc");
+    const voiceBtn = hostEl.querySelector("#glVidVoice");
 
     function speakText(txt) {
       if (!voiceOn || !global.speechSynthesis) return;
       try {
         global.speechSynthesis.cancel();
-        var u = new SpeechSynthesisUtterance(txt);
+        const u = new SpeechSynthesisUtterance(txt);
         u.lang = "vi-VN";
         u.rate = 1.02;
         global.speechSynthesis.speak(u);
@@ -466,10 +466,10 @@
     }
 
     function syncSize() {
-      var rect = canvas.getBoundingClientRect();
-      var dpr = Math.min(2, global.devicePixelRatio || 1);
-      var w = Math.max(320, Math.round(rect.width || 768));
-      var h = Math.max(190, Math.round(rect.height || 390));
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(2, global.devicePixelRatio || 1);
+      const w = Math.max(320, Math.round(rect.width || 768));
+      const h = Math.max(190, Math.round(rect.height || 390));
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
@@ -479,11 +479,11 @@
     }
 
     function updateUi() {
-      var sIdx = 0;
-      for (var i = 0; i < script.scenes.length; i++) {
+      let sIdx = 0;
+      for (let i = 0; i < script.scenes.length; i++) {
         if (curTime >= script.scenes[i].t0) sIdx = i;
       }
-      var sc = script.scenes[sIdx];
+      const sc = script.scenes[sIdx];
       if (sIdx !== lastSceneIdx) {
         lastSceneIdx = sIdx;
         sceneEl.textContent = sc.label + " (" + (sIdx + 1) + "/" + script.scenes.length + ")";
@@ -498,7 +498,7 @@
 
     function tick(ts) {
       if (lastTs == null) lastTs = ts;
-      var dt = Math.min(0.1, (ts - lastTs) / 1000);
+      const dt = Math.min(0.1, (ts - lastTs) / 1000);
       lastTs = ts;
       if (playing) {
         curTime += dt;
@@ -511,7 +511,7 @@
           }
         }
       }
-      var sz = syncSize();
+      const sz = syncSize();
       renderFrame(ctx, sz.w, sz.h, topicId, curTime);
       updateUi();
       rafId = global.requestAnimationFrame(tick);
@@ -522,7 +522,7 @@
       playing = !playing;
       if (!playing) stopSpeech();
       else {
-        var sc = script.scenes[Math.max(0, lastSceneIdx)];
+        const sc = script.scenes[Math.max(0, lastSceneIdx)];
         if (sc) speakText(sc.sub);
       }
       lastTs = null;
@@ -545,8 +545,8 @@
       else if (lastSceneIdx >= 0 && script.scenes[lastSceneIdx]) speakText(script.scenes[lastSceneIdx].sub);
     };
     trackEl.onclick = function (e) {
-      var rect = trackEl.getBoundingClientRect();
-      var ratio = clamp((e.clientX - rect.left) / (rect.width || 1), 0, 1);
+      const rect = trackEl.getBoundingClientRect();
+      const ratio = clamp((e.clientX - rect.left) / (rect.width || 1), 0, 1);
       curTime = ratio * script.duration;
       lastSceneIdx = -1;
       updateUi();

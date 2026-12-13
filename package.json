@@ -1,0 +1,14 @@
+{
+  "name": "kienhoctoan-web",
+  "private": true,
+  "description": "Chỉ dùng để kiểm tra code (ESLint). Web không có bước build.",
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
+    "lint": "eslint functions assets",
+    "check": "sh scripts/check.sh"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0"
+  }
+}

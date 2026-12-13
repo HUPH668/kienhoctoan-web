@@ -17,7 +17,6 @@
   /* ================================================================ HỌC SINH: nạp điểm */
   async function topup(ctx) {
     let info; try { info = await ctx.rpc("topup_info"); } catch (e) { ctx.fail(e); return; }
-    let close;
     const body = h("div", { class: "tp" });
     const earn = h("div", { class: "tp-earn" }, h("b", {}, "Cách có thêm điểm miễn phí"),
       h("ul", {}, info.daily ? h("li", {}, "Mỗi ngày nộp ít nhất 1 bài: +" + info.daily + " điểm") : null,
@@ -39,11 +38,11 @@
           } }, h("b", {}, p.c + " điểm"), h("span", { class: "tp-vnd" }, vnd(p.vnd)), h("small", {}, "≈ " + vnd(per) + "/điểm"));
         })), list || "", earn);
     }
-    close = KT.modal([body, h("div", { class: "acts" }, h("button", { class: "btn ghost", onclick: () => close() }, "Đóng"))]);
+    const close = KT.modal([body, h("div", { class: "acts" }, h("button", { class: "btn ghost", onclick: () => close() }, "Đóng"))]);
   }
   function showQr(info, t, ctx) {
-    const b = info.bank; let close;
-    close = KT.modal([h("div", { class: "tp-qr" },
+    const b = info.bank;
+    const close = KT.modal([h("div", { class: "tp-qr" },
       h("h3", {}, "Chuyển khoản " + vnd(t.amount) + " để nhận " + t.credits + " điểm"),
       h("img", { src: qrUrl(b, t.amount, t.ref), alt: "Mã QR chuyển khoản " + vnd(t.amount) + " nội dung " + t.ref, width: 300, height: 340, loading: "eager" }),
       h("dl", {},

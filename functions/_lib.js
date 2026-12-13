@@ -68,9 +68,11 @@ export function siteOrigin(context) {
 // mã phiên bản (commit) gắn vào đường dẫn css/js để trình duyệt luôn lấy bản mới sau mỗi lần deploy
 const BUILD = "20261210o";   // đổi mỗi lần deploy giao diện (dự phòng khi không có CF_PAGES_COMMIT_SHA)
 export let VER = BUILD;
-export const bust = (html) => html.replace(/((?:href|src)=")(\/?assets\/[^"?#]+\.(?:css|js))"/g, (m, a, f) => `${a}${f}?v=${VER}"`);
+// Gắn ?v=<commit> cho css/js trong assets/ (thay luôn ?v= viết tay nếu có) để trình duyệt luôn lấy bản mới sau mỗi lần deploy
+export const bust = (html) => html.replace(/((?:href|src)=")(\/?assets\/[^"?#]+\.(?:css|js))(?:\?v=[^"#]*)?"/g, (m, a, f) => `${a}${f}?v=${VER}"`);
+export function setVer(context) { VER = String((context.env || {}).CF_PAGES_COMMIT_SHA || BUILD).slice(0, 8); }
 export async function oldHost(context) {
-  VER = String((context.env || {}).CF_PAGES_COMMIT_SHA || BUILD).slice(0, 8);
+  setVer(context);
   const u = new URL(context.request.url);
   if (u.hostname === "kienhoctoan.vn") { live = true; return null; }
   if (!OLD_HOSTS.includes(u.hostname)) return null;

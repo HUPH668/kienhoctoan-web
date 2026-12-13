@@ -13,6 +13,10 @@
   // chỗ đặt nút video (điền sau khi tải danh sách video)
   const vSlot = (keys, heading, cls) => { const s = h("span", { class: "vslot" }); loadVids().then((v) => { const b = KT.videoBtn(KT.videosFor(v, keys), heading, cls); if (b) s.append(b); }); return s; };
   let dstats = null;
+  // khai báo sớm vì các hàm phía trên chỗ dùng (học phí, điểm làm bài, sổ tay) đã gán/đọc chúng
+  let fees = [];
+  let credit = null;
+  let nbList = []; const nbTick = [];
   let home = null, stats = null, lboard = null, fameTab = "all", grade = store.get("kt_grade", null);
   let curCourse = store.get("kt_course", null);
   const coursePaperCache = {};
@@ -221,8 +225,7 @@
             : h("p", { class: "sub", style: "margin:6px 0 0" }, "Câu này chưa có lời giải chi tiết.")));
       });
       box.append(wrap);
-      let close;
-      close = KT.modal([box, h("div", { class: "acts" },
+      const close = KT.modal([box, h("div", { class: "acts" },
         h("a", { class: "btn ghost", href: "/de/" + id }, "Về trang đề"),
         h("button", { type: "button", class: "btn", onclick: () => close() }, "Đóng"))], { wide: true });
       KT.typeset(wrap, d.figs || {});
@@ -282,7 +285,7 @@
         sess = d; store.set("kt_stu", d); KT.setCenter(d.center);
         if (d.grade && !store.get("kt_grade", null)) { grade = +d.grade; store.set("kt_grade", grade); }
         renderHome().then(runPending);
-        if (d.new_code) { store.set("kt_reg_code", d.new_code); let cl; cl = KT.modal([h("h3", {}, "Em đã có số báo danh mới"), h("p", {}, "Từ nay em đăng nhập bằng số báo danh dưới đây và mã PIN cũ. Số này cũng là số báo danh em tô trên phiếu trả lời trắc nghiệm."),
+        if (d.new_code) { store.set("kt_reg_code", d.new_code); const cl = KT.modal([h("h3", {}, "Em đã có số báo danh mới"), h("p", {}, "Từ nay em đăng nhập bằng số báo danh dưới đây và mã PIN cũ. Số này cũng là số báo danh em tô trên phiếu trả lời trắc nghiệm."),
           h("p", { class: "mono", style: "font-size:30px;font-weight:800;letter-spacing:.12em;text-align:center;margin:10px 0" }, d.new_code),
           h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => cl() }, "Em đã ghi lại"))]); }
       } catch (ex) { err.textContent = ex.message; err.classList.remove("hidden"); }
@@ -395,7 +398,7 @@
         const d = await api.rpc("student_login", { p_code: r.code, p_pin: pin.value });
         sess = d; store.set("kt_stu", d); KT.setCenter(d.center);
         await renderHome();
-        let cl; cl = KT.modal([h("h3", {}, "Chào mừng " + r.name + "!"),
+        const cl = KT.modal([h("h3", {}, "Chào mừng " + r.name + "!"),
           h("p", {}, "Số báo danh (mã đăng nhập) của em là:"),
           h("p", { class: "mono", style: "font-size:30px;font-weight:800;letter-spacing:.12em;text-align:center;margin:10px 0" }, r.code),
           h("p", {}, "Em đã đăng ký ", h("b", {}, picked.length + " khoá học"), ". Ghi lại số báo danh và mã PIN để đăng nhập lần sau nhé!" + (r.credits ? " Em được tặng " + r.credits + " điểm làm bài." : "")),
@@ -423,7 +426,7 @@
     const B = KT.BRAND;
     const back = h("p", { class: "reg-link" }, "Đã có tài khoản? ", h("button", { type: "button", class: "linkbtn", onclick: () => renderLogin() }, "Đăng nhập"));
     const shell = (inner, wide) => authOpen(inner, wide);
-    let info, cen = store.get("kt_reg_center", null);
+    let info; const cen = store.get("kt_reg_center", null);
     try { info = await api.rpc("register_info", { p_center: cen }); } catch (e) { info = { open: false, classes: [], centers: [], err: e.message }; }
     const cens = info.centers || [];
     // nhiều trung tâm: em chọn trung tâm mình học trước
@@ -537,8 +540,7 @@
     if (!KT.courses) return;
     const pk = KT.courses.picker({ catalog: courseCatalog(), selected: myCourseIds() });
     const err = h("div", { class: "note bad hidden", style: "margin-top:10px" });
-    let close;
-    close = KT.modal([
+    const close = KT.modal([
       h("div", { class: "cm-head" },
         h("h3", {}, "Chọn khoá học của em"),
         h("p", { class: "sub" }, "Chọn 1 hoặc nhiều khoá (Toán lớp 1–12 và các khoá Luyện thi). Hệ thống sẽ chỉ hiển thị bài giảng, bài tập và đề thi thuộc những khoá em chọn.")),
@@ -1041,20 +1043,17 @@
   }
   // các việc cần làm (dùng cho thẻ nhiệm vụ và chuông thông báo), tính từ dữ liệu thật
   /* học phí: học sinh chỉ xem trạng thái */
-  var fees = [];
   const FEE_ST = { paid: "Đã đóng", partial: "Đóng thiếu", late: "Quá hạn", unpaid: "Chưa đóng", free: "Được miễn", nofee: "Chưa có" };
   const vnd = (n) => KT.num(n || 0) + " đ";
   const mLabel = (m) => { const d = new Date(m + "T00:00:00"); return "Tháng " + (d.getMonth() + 1) + "/" + d.getFullYear(); };
   const dLabel = (m) => { const d = new Date(m + "T00:00:00"); return d.getDate() + "/" + (d.getMonth() + 1); };
   const feeOwed = () => fees.filter((f) => ["late", "partial", "unpaid"].includes(f.status));
   /* điểm làm bài: mỗi bài tự luyện hoặc đề có sẵn dùng 1 điểm, thầy cô cấp thêm */
-  var credit = null;
   const creditLine = () => !credit ? "" : credit.credits > 0 ? " Bài này dùng <b>1 điểm làm bài</b> (em còn " + credit.credits + " điểm)." : "";
   const noCredit = () => credit && credit.credits <= 0;
   const shopCtx = () => ({ rpc, fail, onChange: () => afterStart() });
   function creditOut(need) {
-    let cl;
-    cl = KT.modal([h("div", { class: "cr-out" }, h("h3", {}, need > 1 ? "Đề đặc biệt cần " + need + " điểm làm bài" : "Em đã dùng hết điểm làm bài"),
+    const cl = KT.modal([h("div", { class: "cr-out" }, h("h3", {}, need > 1 ? "Đề đặc biệt cần " + need + " điểm làm bài" : "Em đã dùng hết điểm làm bài"),
       h("p", {}, (need > 1 ? "Em đang có " + (credit ? credit.credits : 0) + " điểm. " : "Mỗi bài tự luyện hoặc đề có sẵn cần 1 điểm. ") + "Em nạp thêm điểm, hoặc mỗi ngày nộp ít nhất 1 bài để được tặng điểm."),
       h("p", { class: "sub" }, "Bài thầy cô giao, Ôn câu sai, Nhiệm vụ hôm nay và Bài bổ sung vẫn làm bình thường, không cần điểm.")),
       h("div", { class: "acts" }, h("button", { class: "btn ghost", onclick: () => cl() }, "Để sau"), KT.shop ? h("button", { class: "btn acc", onclick: () => { cl(); KT.shop.topup(shopCtx()); } }, "Nạp thêm điểm") : null)]);
@@ -1411,8 +1410,7 @@
       main.querySelectorAll(".vb-sec").forEach((s) => { s.hidden = ![...s.querySelectorAll(".vb-card")].some((c) => !c.hidden); }); });
   }
   /* ----- Sổ tay kiến thức: thầy sửa file .tex trên máy, công cụ đồng bộ đưa lên. Mọi khối đều tra cứu được ----- */
-  var nbList = [], nbTick = [];
-  let nbBook = null, nbFigs = {}, nbQ = "", nbKey = null, nbFocus = null, nbKeyBook = null;
+  let nbBook = null; const nbFigs = {}; let nbQ = "", nbKey = null, nbFocus = null, nbKeyBook = null;
   const nbCache = {};
   // sổ theo khối: sotay6, sotay7, sotay8, sotay9k (sotay9 đã là sổ chung), sotay10, sotay11, sotay12 – mỗi mục là một bài SGK
   const NB_GID = (g) => (+g === 9 ? "sotay9k" : "sotay" + g);
@@ -2018,8 +2016,7 @@
         h("div", { class: "tj-tx" }, h("b", {}, name), h("span", {}, range + ", từ " + KT.num(need) + " KN")),
         h("span", { class: "tj-st" }, got === "done" ? "✓ Đã đạt" : got === "now" ? "Em đang ở đây" : "Còn " + KT.num(need - home.xp) + " KN")));
     });
-    let close;
-    close = KT.modal([h("div", { class: "tj-head" }, h("h3", {}, "Hành trình danh hiệu"),
+    const close = KT.modal([h("div", { class: "tj-head" }, h("h3", {}, "Hành trình danh hiệu"),
         h("p", { class: "sub" }, "Kinh nghiệm (KN) được cộng dồn từ mọi bài em làm và không bao giờ bị trừ hay làm lại. Danh hiệu đã đạt sẽ theo em mãi. Riêng bảng “Đua top tuần” mới tính lại từ thứ Hai.")),
       list, h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => close() }, "Đóng"))]);
     setTimeout(() => { const cur = list.querySelector(".tj-now"); if (cur) cur.scrollIntoView({ block: "center" }); }, 60);
@@ -2063,8 +2060,7 @@
   }
   function levelUp(from, I) {
     const newTitle = KT.titleOf(from) !== I.title;
-    let close;
-    close = KT.modal([h("div", { class: "lvup pt" + KT.tierOf(I.L) },
+    const close = KT.modal([h("div", { class: "lvup pt" + KT.tierOf(I.L) },
       h("div", { class: "lvup-burst", "aria-hidden": "true" }, Array.from({ length: 14 }, (_, i) => h("i", { style: "--a:" + (i * 360 / 14) + "deg" }))),
       KT.levelBadge(I.L, "xl"),
       h("h3", {}, "Lên cấp " + I.L + "!"),
@@ -2175,8 +2171,7 @@
         h("span", { class: "vi" }, "▶"), h("span", {}, h("b", {}, v.title || "Video ôn tập"), h("small", {}, KT.lessonName(v.g + "-" + v.l))))));
       box.append(grid);
     }
-    let close;
-    close = KT.modal([h("div", { class: "vhead" }, h("h3", {}, "Video ôn tập · Toán " + g), h("button", { class: "btn ghost sm", onclick: () => close() }, "Đóng")), box], { wide: true });
+    const close = KT.modal([h("div", { class: "vhead" }, h("h3", {}, "Video ôn tập · Toán " + g), h("button", { class: "btn ghost sm", onclick: () => close() }, "Đóng")), box], { wide: true });
   }
 
   /* ---------------- cấu hình đề tự luyện ---------------- */
@@ -2191,8 +2186,7 @@
       avail ? h("div", { class: "avail" }, "Có sẵn: " + avail[t] + " câu") : null);
     const minIn = h("input", { type: "number", id: "nMin", min: 5, max: 180, value: bp.minutes });
     const short = avail ? ["MC", "TF", "SA"].filter((t) => (bp.counts[t] || 0) > avail[t]) : [];
-    let close;
-    close = KT.modal([h("h3", {}, bp.title), h("p", {}, KT.bpScope(bp)),
+    const close = KT.modal([h("h3", {}, bp.title), h("p", {}, KT.bpScope(bp)),
       short.length ? h("div", { class: "note" }, "Ngân hàng chưa đủ câu cho cấu trúc chuẩn — đề dùng số câu đang có.") : null,
       credit ? h("p", { class: "sub cr-note", html: creditLine() }) : null,
       h("div", { class: "grid3" }, fld("MC"), fld("TF"), fld("SA")),
@@ -2219,8 +2213,7 @@
       if (kind === "Phiếu tô") {
         const p = await rpc("omr_attempt", { p_attempt: id });
         if (p.error) throw new Error(p.error);
-        let close;
-        close = KT.modal([KT.omrResult(p), h("p", { class: "muted", style: "margin-top:12px" }, "Xem lại các câu trên đề giấy; hỏi thầy cô nếu em chưa hiểu vì sao sai."),
+        const close = KT.modal([KT.omrResult(p), h("p", { class: "muted", style: "margin-top:12px" }, "Xem lại các câu trên đề giấy; hỏi thầy cô nếu em chưa hiểu vì sao sai."),
           h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => close() }, "Đóng"))], { wide: true });
         return;
       }
@@ -2257,8 +2250,7 @@
     const radios = h("div", { class: "rep-kinds" }, kinds.map(([v, l]) => h("label", { class: "chk" }, h("input", { type: "radio", name: "repk", value: v, checked: v === kind, onchange: () => { kind = v; drawPick(); } }), l)));
     const note = h("textarea", { rows: 3, maxlength: 500, placeholder: "Em giải thích ngắn gọn vì sao (không bắt buộc)" });
     drawPick();
-    let close;
-    close = KT.modal([h("h3", {}, "Báo lỗi câu " + (num + 1)), h("p", {}, "Thầy sẽ kiểm tra lại. Nếu đúng là câu bị lỗi, em được cộng 20 điểm kinh nghiệm và bài của em được chấm lại."),
+    const close = KT.modal([h("h3", {}, "Báo lỗi câu " + (num + 1)), h("p", {}, "Thầy sẽ kiểm tra lại. Nếu đúng là câu bị lỗi, em được cộng 20 điểm kinh nghiệm và bài của em được chấm lại."),
       radios, pickBox, h("label", {}, "Ghi chú"), note,
       h("div", { class: "acts" }, h("button", { class: "btn ghost", onclick: () => close() }, "Huỷ"),
         h("button", { class: "btn", onclick: async (e) => {
@@ -2719,7 +2711,7 @@
   // phòng học
   function renderLive(id) {
     stopTimers(); stopLive(); cur = null; window.scrollTo(0, 0); app.innerHTML = ""; setWho();
-    let st = null, lastChat = 0, mode = null, pollShown = null, picked = null, sending = false, tabNow = "chat", unread = 0;
+    let st = null, lastChat = 0, mode = null, pollShown = null, picked = null, sending = false; const tabNow = "chat", unread = 0;
     const figs = {};
     const titleEl = h("h1", {}, "Đang vào lớp…");
     const statusEl = h("span", { class: "lv-badge off" }, "…");

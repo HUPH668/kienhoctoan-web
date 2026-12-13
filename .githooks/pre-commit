@@ -1,0 +1,4 @@
+#!/bin/sh
+# Chạy kiểm tra trước mỗi commit. Tự bật khi chạy npm ci (script prepare trong package.json).
+# Không dùng git commit --no-verify để bỏ qua.
+exec sh "$(git rev-parse --show-toplevel)/scripts/check.sh"
