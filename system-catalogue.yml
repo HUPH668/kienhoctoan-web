@@ -6,7 +6,7 @@ metadata:
   name: kienhoctoan-web
   title: Kiến Học Toán – web
   description: >-
-    Math learning site for grades 6–12: static pages (student app, teacher admin,
+    Math learning site for grades 1–12: static pages (student app, teacher admin,
     drawing board) plus Cloudflare Pages Functions for public library, SEO pages,
     sitemaps and small APIs. No build step.
   annotations:

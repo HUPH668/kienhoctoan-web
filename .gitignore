@@ -7,9 +7,8 @@
 .env.*
 !.env.example
 
-# Wrangler / Netlify: bộ nhớ tạm khi chạy thử
+# Wrangler: bộ nhớ tạm khi chạy thử
 .wrangler/
-.netlify/
 node_modules/
 
 # SQL để riêng trên máy thầy, không đưa vào repo công khai
