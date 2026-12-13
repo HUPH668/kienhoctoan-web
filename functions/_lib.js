@@ -139,13 +139,14 @@ const fmtDate = (d) => { const x = new Date(d); return isNaN(x) ? "" : `${String
 export { fmtDate };
 export const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, "d").toLowerCase();
 
-// toàn bộ danh sách đề (nặng): nhớ 10 phút trong bộ nhớ đệm của Cloudflare
-let memAll = null, memAt = 0;
-export async function allPapers(context) {
-  if (memAll && memAll.length && Date.now() - memAt < 600000) return memAll;
-  const key = new Request("https://cache.kienhoctoan.vn/pub_papers_v6");
-  const cache = globalThis.caches && globalThis.caches.default;
-  if (cache) { try { const hit = await cache.match(key); if (hit) { const arr = await hit.json(); if (Array.isArray(arr) && arr.length) { memAll = arr; memAt = Date.now(); return memAll; } } } catch (e) { } }
+// toàn bộ danh sách đề (nặng, pub_papers có thể mất vài giây hoặc lỗi timeout):
+// - bản mới (< 10 phút): dùng luôn
+// - bản cũ (giữ tới 1 ngày): trả ngay bản cũ, làm mới ngầm; làm mới lỗi thì vẫn dùng bản cũ
+// - chưa có bản nào: phải chờ gọi Supabase (lỗi thì throw như trước)
+// Mỗi isolate chỉ gọi pub_papers 1 lần cùng lúc (paperInflight).
+const PAPERS_FRESH_MS = 600000, PAPERS_KEEP_S = 86400;
+let memAll = null, memAt = 0, paperInflight = null;
+async function fetchPapers(context, key, cache) {
   let raw = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     try { raw = await rpc(context, "pub_papers", {}); if (Array.isArray(raw)) break; } catch (e) { if (attempt === 1) throw e; }
@@ -153,9 +154,36 @@ export async function allPapers(context) {
   const list = (Array.isArray(raw) ? raw : []).filter((p) => !isJunk(p));
   if (list.length) {
     memAll = list; memAt = Date.now();
-    if (cache) { try { const put = cache.put(key, new Response(JSON.stringify(list), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=600" } })); if (context.waitUntil) context.waitUntil(put); else await put; } catch (e) { } }
+    if (cache) { try { await cache.put(key, new Response(JSON.stringify(list), { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${PAPERS_KEEP_S}`, "X-Kht-At": String(memAt) } })); } catch (e) { } }
   }
   return list;
+}
+function refreshPapers(context, key, cache) {
+  if (!paperInflight) paperInflight = fetchPapers(context, key, cache).finally(() => { paperInflight = null; });
+  return paperInflight;
+}
+export async function allPapers(context) {
+  const fresh = () => memAll && memAll.length && Date.now() - memAt < PAPERS_FRESH_MS;
+  if (fresh()) return memAll;
+  const key = new Request("https://cache.kienhoctoan.vn/pub_papers_v6");
+  const cache = globalThis.caches && globalThis.caches.default;
+  if (cache) {
+    try {
+      const hit = await cache.match(key);
+      if (hit) {
+        const at = Number(hit.headers.get("X-Kht-At")) || 0; // bản cũ (trước khi có header) coi như đã cũ
+        const arr = await hit.json();
+        if (Array.isArray(arr) && arr.length && (!memAll || !memAll.length || at > memAt)) { memAll = arr; memAt = at; }
+      }
+    } catch (e) { }
+  }
+  if (fresh()) return memAll;
+  if (memAll && memAll.length) {
+    const p = refreshPapers(context, key, cache).catch(() => null);
+    if (context.waitUntil) context.waitUntil(p);
+    return memAll;
+  }
+  return refreshPapers(context, key, cache);
 }
 // danh sách banner quảng cáo trang chủ (nhớ 60 giây để quản trị sửa là thấy sớm)
 let memBn = null, memBnAt = 0;
