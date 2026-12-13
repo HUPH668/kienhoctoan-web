@@ -30,7 +30,8 @@ const STEP_PHASE = {
 };
 // Mức hỗ trợ tối đa: Pha 1 (tự khám phá) không vượt Mức 2 để AI không "giải cứu" học sinh quá sớm (thất bại có ích).
 const PHASE_CAP = { explore: 2, consolidate: 5 };
-function aiModeOf(env) { const m = String((env && env.GEOLAB_AI_MODE) || "limited"); return ["off", "limited", "full"].includes(m) ? m : "limited"; }
+// Đọc giống functions/ai-geolab.js: không phân biệt hoa thường, bỏ khoảng trắng; giá trị lạ = "limited"
+function aiModeOf(env) { const m = String((env && env.GEOLAB_AI_MODE) || "limited").toLowerCase().trim(); return ["off", "limited", "full"].includes(m) ? m : "limited"; }
 
 // Dấu hiệu "lộ đáp án" theo từng bài (so trên chữ đã bỏ dấu). Ở Pha 1, câu trả lời của mô hình AI khớp mẫu này sẽ bị CHẶN
 // và thay bằng gợi mở soạn sẵn. Giáo viên có thể bổ sung mẫu.
