@@ -278,22 +278,35 @@
     const pin = h("input", { id: "pin", type: "password", inputmode: "numeric", autocomplete: "current-password", placeholder: "6 chữ số", required: true });
     const err = h("div", { class: "note bad" + (msg ? "" : " hidden") }, msg || "");
     const btn = h("button", { class: "btn", type: "submit" }, "Đăng nhập");
+    // Chỉ hiện ô xác minh khi máy chủ báo need_captcha (đã sai PIN từ 3 lần / IP sai nhiều);
+    // từ đó đăng nhập đi qua /api/dang-nhap (máy chủ kiểm Turnstile).
+    let ts = null;
+    const tsWrap = h("div");
     const form = h("form", { class: "login panel", onsubmit: async (e) => {
-      e.preventDefault(); btn.disabled = true; err.classList.add("hidden");
+      e.preventDefault(); err.classList.add("hidden");
+      if (ts && !ts.token()) { err.textContent = "Em tích vào ô xác minh rồi bấm Đăng nhập lại nhé."; err.classList.remove("hidden"); return; }
+      btn.disabled = true;
       try {
-        const d = await api.rpc("student_login", { p_code: code.value, p_pin: pin.value });
+        const d = ts ? await postLogin({ code: code.value, pin: pin.value, turnstile: ts.token() })
+          : await api.rpc("student_login", { p_code: code.value, p_pin: pin.value });
         sess = d; store.set("kt_stu", d); KT.setCenter(d.center);
         if (d.grade && !store.get("kt_grade", null)) { grade = +d.grade; store.set("kt_grade", grade); }
         renderHome().then(runPending);
         if (d.new_code) { store.set("kt_reg_code", d.new_code); const cl = KT.modal([h("h3", {}, "Em đã có số báo danh mới"), h("p", {}, "Từ nay em đăng nhập bằng số báo danh dưới đây và mã PIN cũ. Số này cũng là số báo danh em tô trên phiếu trả lời trắc nghiệm."),
           h("p", { class: "mono", style: "font-size:30px;font-weight:800;letter-spacing:.12em;text-align:center;margin:10px 0" }, d.new_code),
           h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => cl() }, "Em đã ghi lại"))]); }
-      } catch (ex) { err.textContent = ex.message; err.classList.remove("hidden"); }
+      } catch (ex) {
+        const need = !!(ex.data && ex.data.need_captcha);
+        err.textContent = need && !/^Sai/.test(ex.message) ? "Em tích vào ô xác minh bên dưới rồi bấm Đăng nhập lại nhé." : ex.message;
+        err.classList.remove("hidden");
+        if (ts) ts.reset();
+        else if (need) { ts = turnstileWidget(); tsWrap.appendChild(ts.box); }
+      }
       btn.disabled = false;
     } },
       h("h1", {}, "Đăng nhập"), pendingNote(), tabs,
       h("p", { class: "sub" }, "Nhập số báo danh (6 chữ số) và mã PIN thầy cô phát cho em."),
-      h("label", { for: "code" }, "Số báo danh"), code, h("label", { for: "pin" }, "Mã PIN"), pin, err, btn,
+      h("label", { for: "code" }, "Số báo danh"), code, h("label", { for: "pin" }, "Mã PIN"), pin, tsWrap, err, btn,
       h("p", { class: "reg-link" }, "Chưa có tài khoản? ", h("button", { type: "button", class: "linkbtn", onclick: () => renderRegister() }, "Đăng ký")));
     const saved = store.get("kt_reg_code", null); if (saved && !code.value) code.value = saved;
     authOpen(form);
@@ -361,6 +374,12 @@
       id = window.turnstile.render(box, { sitekey: key, language: "vi", callback: (t) => { tok = t; }, "expired-callback": () => { tok = ""; }, "error-callback": () => { tok = ""; } });
     }).catch(() => { box.textContent = "Không tải được ô xác minh. Em kiểm tra mạng rồi tải lại trang nhé."; });
     return { box, token: () => tok, reset: () => { tok = ""; try { if (id != null) window.turnstile.reset(id); } catch (_) { } } };
+  }
+  async function postLogin(body) {
+    const rr = await fetch("/api/dang-nhap", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const r = await rr.json().catch(() => ({}));
+    if (!rr.ok || !r || r.error || !r.token) throw Object.assign(new Error((r && r.error) || "Chưa đăng nhập được. Em thử lại sau ít phút nhé."), { data: r });
+    return r;
   }
   async function postRegister(body) {
     const rr = await fetch("/api/dang-ky", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

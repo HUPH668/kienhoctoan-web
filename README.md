@@ -67,7 +67,7 @@ Supabase (Postgres + RPC, Auth, Edge Function chấm tự luận)
 ├── functions/            Cloudflare Pages Functions (file bắt đầu bằng _ là module dùng chung)
 │   ├── _lib.js, _ui.js   Hàm dùng chung, khung trang công khai
 │   ├── de/, tinh/, bo-de/, tien-ich/   Trang công khai theo đường dẫn
-│   ├── api/              /api/goi-y, /api/dang-ky, /api/luot-xem, /api/geolab-*, /api/indexnow
+│   ├── api/              /api/goi-y, /api/dang-ky, /api/dang-nhap, /api/luot-xem, /api/geolab-*, /api/indexnow
 │   └── sitemap*.xml.js, robots.txt.js
 ├── scripts/check.sh      Kiểm tra trước khi commit
 ├── .githooks/pre-commit  Hook gọi scripts/check.sh
