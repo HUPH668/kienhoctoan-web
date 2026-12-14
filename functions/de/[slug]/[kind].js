@@ -1,5 +1,5 @@
 // /de/lop-<1..12>/<loai> : trang đích SEO chuẩn cho từng nhóm đề theo mùa thi (giữa kì, cuối kì, tuyển sinh 6/10, thi thử TN THPT…)
-import { siteOrigin, oldHost, html, esc, paperInfo, paperPath, kindPath, gradeLevel, KIND, KIND_ORDER, KIND_SLUG, SLUG_TO_KIND, GRADES, BRAND, allPapers, breadcrumbLd } from "../../_lib.js";
+import { siteOrigin, oldHost, html, esc, paperInfo, paperPath, kindPath, gradeLevel, KIND, KIND_ORDER, KIND_SLUG, SLUG_TO_KIND, GRADES, BRAND, allPapers, breadcrumbLd, SEASONS } from "../../_lib.js";
 import { page, notFound, library, readFilters, KIND_SHORT, KIND_FULL, I } from "../../_ui.js";
 import { kindSeo } from "../../_seo-content.js";
 
@@ -43,7 +43,7 @@ export async function onRequestGet(context) {
   const catPills = [`<a href="/de/lop-${g}">Tất cả Toán ${g} <em>${byGrade.length}</em></a>`]
     .concat(KIND_ORDER.filter((k) => KIND_SLUG[k]).map((k) => [k, byGrade.filter((p) => p.kind === k).length]).filter(([, n]) => n > 0)
       .map(([k, n]) => `<a href="${kindPath(g, k)}"${k === kind ? ' aria-current="page"' : ""}>${esc(KIND_SHORT[k])} <em>${n}</em></a>`))
-    .join("");
+    .join("") + Object.entries(SEASONS).filter(([, v]) => v.k === kind).map(([sl, v]) => `<a href="/de-thi/${sl}">Đề ${esc(v.name)} mọi lớp <em>${all.filter((p) => p.kind === kind).length}</em></a>`).join("");
 
   const seo = kindSeo(g, kind, mine.length);
   const body = `<section class="lh"><div class="w">

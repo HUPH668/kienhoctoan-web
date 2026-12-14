@@ -1,5 +1,5 @@
 // /sitemap-categories.xml : Trang danh mục Lớp (1-12), Lớp × Mùa thi và Tỉnh/Thành phố (Sở GD&ĐT)
-import { siteOrigin, oldHost, allPapers, kindPath, provincePath, GRADES, KIND_ORDER, KIND_SLUG, esc } from "./_lib.js";
+import { siteOrigin, oldHost, allPapers, kindPath, provincePath, GRADES, KIND_ORDER, KIND_SLUG, SEASONS, esc } from "./_lib.js";
 
 const HEADERS = {
   "Content-Type": "application/xml; charset=utf-8",
@@ -45,6 +45,13 @@ export async function onRequestGet(context) {
       }
       lines.push(u(kindPath(g, k), latest || null, "0.8"));
     }
+  }
+
+  // 2b. Trang tổng hợp theo mùa thi (mọi lớp)
+  for (const [s, v] of Object.entries(SEASONS)) {
+    let latest = "";
+    for (const p of list) if (p.kind === v.k) { const d = String(p.updated_at || "").slice(0, 10); if (d > latest) latest = d; }
+    if (latest) lines.push(u("/de-thi/" + s, latest, "0.9"));
   }
 
   // 3. Trang Tỉnh/TP và Tỉnh/TP × Khối lớp

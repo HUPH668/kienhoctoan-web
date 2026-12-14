@@ -62,8 +62,21 @@ export async function onRequestGet(context) {
         name: BRAND.name,
         url: origin + "/",
         telephone: "+84" + BRAND.phone.replace(/^0/, ""),
-        founder: { "@type": "Person", name: "Lê Văn Hùng", jobTitle: "Giáo viên Toán" },
+        founder: { "@id": origin + "/gioi-thieu#thay-hung" },
       },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "Person",
+      "@id": origin + "/gioi-thieu#thay-hung",
+      name: "Lê Văn Hùng",
+      jobTitle: "Giáo viên Toán",
+      description: "Giáo viên Toán, người sáng lập và phụ trách chuyên môn Kiến Học Toán: biên tập đề thi, đề kiểm tra Toán 1–12 và lời giải.",
+      url: origin + "/gioi-thieu#thay-hung",
+      telephone: "+84" + BRAND.phone.replace(/^0/, ""),
+      knowsAbout: ["Toán THCS", "Toán THPT", "Ôn thi tuyển sinh lớp 10", "Ôn thi tốt nghiệp THPT", "Máy tính cầm tay Casio"],
+      worksFor: { "@type": "EducationalOrganization", name: BRAND.name, url: origin + "/" },
+      sameAs: [BRAND.messenger],
     },
   ];
 
@@ -165,7 +178,7 @@ export async function onRequestGet(context) {
   </div>
 </section>
 
-<section class="w ab-sec">
+<section class="w ab-sec" id="thay-hung">
   <div class="ab-founder ab-founder-3">
     <div class="ab-founder-art">${ILLUS_TEACHER}</div>
     <div class="ab-founder-l">

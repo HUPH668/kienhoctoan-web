@@ -23,6 +23,13 @@ export const KIND_SLUG = {
   DGNL: "danh-gia-nang-luc", HSG: "hoc-sinh-gioi", CASIO: "giai-toan-casio", BAI: "theo-bai",
 };
 export const SLUG_TO_KIND = Object.fromEntries(Object.entries(KIND_SLUG).map(([k, s]) => [s, k]));
+// trang tổng hợp theo mùa thi (mọi lớp): /de-thi/<slug>
+export const SEASONS = {
+  "giua-ki-1": { k: "GHK1", name: "giữa kì 1", when: "tháng 10–11" },
+  "cuoi-ki-1": { k: "CHK1", name: "cuối kì 1", when: "tháng 12 – đầu tháng 1" },
+  "giua-ki-2": { k: "GHK2", name: "giữa kì 2", when: "tháng 3" },
+  "cuoi-ki-2": { k: "CHK2", name: "cuối kì 2", when: "tháng 4–5" },
+};
 export const kindPath = (g, k) => (KIND_SLUG[k] ? `/de/lop-${g}/${KIND_SLUG[k]}` : `/de/lop-${g}?loai=${k}`);
 export const PROVINCES = [
   "TP. Hồ Chí Minh", "Hà Nội", "Đà Nẵng", "Hải Phòng", "Cần Thơ", "Huế",
