@@ -960,31 +960,67 @@
     return box;
   }
 
+  /* ----- Việc cho quả cầu nhiệm vụ: bắt buộc / thầy giao trước, rồi ôn câu sai, rồi gợi ý cá nhân hoá ----- */
+  const GC = { rem: ["Bắt buộc", "🔥", "#d97706"], asg: ["Thầy giao", "📘", "#4f46e5"], essay: ["Tự luận", "✍", "#7c3aed"], doing: ["Đang làm dở", "↻", "#0284c7"],
+    mis: ["Nhiệm vụ hôm nay", "★", "#5b3fd0"], rev: ["Sổ câu sai", "📌", "#e11d48"], fee: ["Học phí", "₫", "#b45309"], weak: ["Gợi ý cho em", "⚡", "#ea580c"],
+    nb: ["Sổ tay", "Σ", "#7c3aed"], casio: ["Casio", "🧮", "#0d9488"], learn: ["Tự luyện", "📝", "#2563eb"] };
+  const WHY = { asg: "Thầy giao cho lớp, có hạn nộp.", doing: "Bài em đang làm dở, đồng hồ vẫn chạy.", essay: "Bài tự luận thầy giao, cần nộp ảnh bài làm.",
+    mis: "Khoảng 15 phút mỗi ngày giữ chuỗi ngày học và ôn đúng phần em hay sai.", rev: "Ôn lại đúng lúc sắp quên giúp nhớ lâu, không mất điểm lặp lại.", fee: "Nhắc bố mẹ giúp thầy cô." };
+  const lessonsShort = (keys) => {
+    const by = {};
+    (keys || []).forEach((k) => { const L = LESSON[k]; if (L) (by[L.g] = by[L.g] || []).push("Bài " + L.l); });
+    return Object.entries(by).map(([g, ls]) => "Lớp " + g + ": " + ls.join(" & ")).join(" · ");
+  };
+  function globeItems(c) {
+    const out = [];
+    const add = (k, o) => { const [cat, icon, color] = GC[k] || GC.learn; out.push(Object.assign({ k, cat, icon, color }, o)); };
+    const vidsOf = (keys) => KT.videosFor(vids || [], keys || []);
+    (home.remedials || []).forEach((r) => {
+      const vs = vidsOf(r.lessons);
+      add("rem", { t: "Củng cố " + (lessonsShort(r.lessons) || "bài em còn yếu"), short: "Củng cố " + (lessonsShort(r.lessons).split(":")[0] || ""),
+        s: (r.detail && r.detail.length ? r.detail : (r.lessons || []).map((k) => ({ key: k }))).map((d) => (LESSON[d.key] ? LESSON[d.key].name : d.key) + (d.m != null ? " (" + pct(d.m) + "%)" : "")).join(" · "),
+        src: "Từ bài: " + (r.src_title || "") + (r.src_score != null ? " · " + fmt(r.src_score) + " điểm" : ""), chip: "Bắt buộc", urgent: true, req: true,
+        cta: r.doing ? "Làm tiếp" : "Làm ngay", go: () => startRemedial(r.id), video: vs.length ? () => KT.videoModal(vs, "Video ôn trước khi làm bài bổ sung") : null, videoN: vs.length,
+        why: "Bài kiểm tra vừa rồi em chưa vững các bài này. Xem video rồi làm khoảng 10 câu nhận biết – thông hiểu; làm xong mới làm lại được bài kiểm tra." });
+    });
+    todoItems().filter((it) => it.k !== "rem").forEach((it) => add(it.k, { t: it.t, short: it.k === "asg" ? "Bài thầy giao" : it.k === "rev" ? "Sổ câu sai" : null, s: it.s, chip: it.st,
+      cta: it.cta, go: it.go, urgent: it.urgent, req: ["asg", "doing", "essay"].includes(it.k), why: WHY[it.k] }));
+    // gợi ý cá nhân hoá: bài em làm nhiều mà còn sai nhiều (không trùng bài bổ sung)
+    const inRem = new Set((home.remedials || []).flatMap((r) => r.lessons || []));
+    const weak = KT.aggMastery(home.mastery, c && c.grade ? c.grade : null).lessons.filter((x) => x.w >= 2 && x.m < 0.6 && !inRem.has(x.key) && LESSON[x.key])
+      .sort((a, b) => a.m - b.m).slice(0, 2);
+    if (weak.length) {
+      const keys = weak.map((x) => x.key), vs = vidsOf(keys);
+      add("weak", { t: "Ôn bài yếu: " + lessonsShort(keys), short: "Ôn bài yếu", s: weak.map((x) => LESSON[x.key].name + " (" + pct(x.m) + "%)").join(" · "),
+        chip: pct(weak[0].m) + "%", cta: "Luyện cải thiện", go: () => setup(improveBp(keys, { kind: "Ôn bài yếu" })),
+        video: vs.length ? () => KT.videoModal(vs, "Video ôn bài yếu") : null, videoN: vs.length,
+        why: "Trong các bài em đã làm, em đúng dưới 60% ở " + (weak.length > 1 ? "những bài này" : "bài này") + "." });
+    }
+    if (c && c.id === "LT_CASIO" && window.KHCalc) add("casio", { t: "Luyện giải toán Casio", s: "Mở máy tính fx-580VN X để thực hành ngay", chip: "fx-580", cta: "Mở máy tính", go: () => window.KHCalc.open() });
+    const gbk = c && c.grade ? nbGradeBook(c.grade) : null;
+    if (gbk) add("nb", { t: "Sổ tay Toán " + c.grade, short: "Sổ tay công thức", s: "Tra nhanh công thức, định lí trước khi làm bài", chip: "Σ", cta: "Mở sổ tay", go: () => openNote(null, null, gbk.id) });
+    if (c) add("learn", { t: "Luyện đề " + (c.short_title || c.title), short: "Luyện đề tự do", s: "Kho đề và bài luyện theo chương của khoá em đang học", chip: "Đề thi", cta: "Chọn đề", go: () => go("learn") });
+    return out.slice(0, 8);
+  }
+  function taskGlobe(st, mine, c) {
+    const items = globeItems(c);
+    const today = new Date().toDateString();
+    const doneToday = (home.history || []).filter((r) => new Date(r.submitted_at).toDateString() === today).length;
+    return KT.taskGlobe({
+      greet: greet(), name: firstName(), items, doneToday, required: items.filter((x) => x.req).length,
+      sub: (st.class ? "Lớp " + st.class + " · " : "") + mine.length + " khoá học",
+      streak: home.streak || 0, credits: credit ? credit.credits : null, onCredits: creditModal,
+      dock: [window.KHCalc && (!c || !c.grade || c.grade >= 6) ? { label: "🧮 fx-580", go: () => window.KHCalc.open() } : null].filter(Boolean),
+    });
+  }
   function viewHome(w) {
     w.classList.add("lms");
     const st = home.student, mine = myCourses(), c = activeCourse();
-    const urgentItems = todoItems().filter((it) => ["rem", "asg", "doing", "rev", "fee"].includes(it.k)).slice(0, 3);
 
-    // 1. Thanh chào gọn gàng + số liệu tối giản + nút Quản lý khoá học
-    w.append(h("header", { class: "lms-top" },
-      h("div", { class: "lms-top-l" },
-        h("h1", {}, greet() + " ", h("em", {}, firstName()), " 👋"),
-        h("p", {}, "Em đang theo học ", h("b", {}, mine.length + " khoá học"), st.class ? " · Lớp " + st.class : "")),
-      h("div", { class: "lms-top-r" },
-        h("span", { class: "lms-stat", title: "Chuỗi ngày học liên tiếp" }, "🔥 ", h("b", {}, String(home.streak || 0)), " ngày"),
-        credit ? h("button", { type: "button", class: "lms-stat btn-like", onclick: creditModal, title: "Xem điểm làm bài" }, "⚡ ", h("b", {}, String(credit.credits)), " điểm") : null,
-        h("button", { type: "button", class: "btn sm", onclick: coursePickerModal }, "+ Thêm / Đổi khoá"))));
-
-    // 2. Nhắc việc khẩn gọn gàng (CHỈ hiện khi có bài thầy giao / bài dở / câu sai đến hạn)
-    if (urgentItems.length) {
-      w.append(h("div", { class: "lms-alerts", role: "region", "aria-label": "Việc cần ưu tiên" },
-        urgentItems.map((it) => h("button", { type: "button", class: "lms-al m-" + it.k + (it.urgent ? " urgent" : ""), onclick: it.go },
-          h("span", { class: "lms-al-ic", "aria-hidden": "true" }, MIC[it.k] || "•"),
-          h("span", { class: "lms-al-t" }, h("b", {}, it.t), h("small", {}, it.s)),
-          h("span", { class: "lms-al-go" }, it.cta + " →")))));
-    }
+    // 1–2. Quả cầu nhiệm vụ: chào + tiến độ hôm nay + mọi việc cần làm xếp theo ưu tiên (assets/task-globe.js)
+    if (KT.taskGlobe) w.append(taskGlobe(st, mine, c));
+    else w.append(h("header", { class: "lms-top" }, h("div", { class: "lms-top-l" }, h("h1", {}, greet() + " ", h("em", {}, firstName())))));
     w.append(liveSlot(liveProm));
-    if ((home.remedials || []).length) w.append(remedialBlock());
 
     // 3. Thanh chuyển nhanh giữa CÁC KHOÁ EM ĐÃ ĐĂNG KÝ
     w.append(enrolledSwitcher("home"));
