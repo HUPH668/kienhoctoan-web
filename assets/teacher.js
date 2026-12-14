@@ -2779,33 +2779,140 @@
         h("button", { class: "btn ghost sm", onclick: async () => { await T("t_assignment_update", { p_id: id, p_show: !a.show_answers }).catch(fail); refresh(); } }, a.show_answers ? "Ẩn đáp án với HS" : "Cho HS xem đáp án"),
         h("button", { class: "btn ghost sm", onclick: () => exportScores(a, rows) }, "Xuất bảng điểm (Excel)"),
         h("button", { class: "btn ghost sm", onclick: () => KT.confirm("Xoá bài này?", "Xoá bài giao và <b>toàn bộ bài làm</b> của học sinh. Không thể hoàn tác.", "Xoá", async () => { await T("t_assignment_update", { p_id: id, p_delete: true }).catch(fail); curAsg = null; load(); }) }, "Xoá")));
+      const evalRow = (r) => {
+        const atts = Array.isArray(r.attempts) ? r.attempts : [];
+        const att1 = atts[0] || null;
+        const att2 = atts[1] || null;
+        const doneAtts = atts.filter((x) => x.status === "done" && x.score != null);
+        const bestScore = doneAtts.length ? Math.max(...doneAtts.map((x) => +x.score)) : (r.status === "done" && r.score != null ? +r.score : null);
+        const rems = Array.isArray(r.remedials) ? r.remedials : [];
+        const remDone = rems.filter((x) => x.status === "done");
+        const remPending = rems.length - remDone.length;
+        const passedScore = bestScore != null && bestScore >= 8;
+        const completed = passedScore && remPending === 0;
+        let reason = "";
+        if (!completed) {
+          if (bestScore == null) reason = r.status === "doing" ? "Đang làm bài" : "Chưa nộp bài";
+          else if (!passedScore && remPending > 0) reason = "Điểm < 8 · còn " + remPending + " bài bổ sung";
+          else if (!passedScore) reason = "Điểm < 8";
+          else if (remPending > 0) reason = "Còn " + remPending + " bài bổ sung";
+        }
+        return { atts, att1, att2, bestScore, rems, remDone, remPending, completed, reason };
+      };
+      const evMap = new Map(rows.map((r) => [r.student_id || r.code, evalRow(r)]));
       const done = rows.filter((r) => r.status === "done"), doing = rows.filter((r) => r.status === "doing"), none = rows.filter((r) => !r.status);
+      const compCnt = rows.filter((r) => evMap.get(r.student_id || r.code).completed).length;
+      const incompCnt = rows.length - compCnt;
       const sc = done.map((r) => +r.score);
       const kp = h("div", { class: "kpis" });
-      const k = (n, l) => h("div", { class: "kpi" }, h("div", { class: "n" }, n), h("div", { class: "l" }, l));
-      kp.append(k(done.length + "/" + rows.length, "Đã nộp"), k(String(doing.length), "Đang làm"), k(String(none.length), "Chưa vào"),
+      const k = (n, l, cls) => h("div", { class: "kpi" + (cls ? " " + cls : "") }, h("div", { class: "n" }, n), h("div", { class: "l" }, l));
+      kp.append(
+        k(done.length + "/" + rows.length, "Đã nộp"),
+        k(compCnt + "/" + rows.length, "Hoàn thành (≥8 & bổ sung)"),
+        k(String(incompCnt), "Chưa hoàn thành"),
+        k(String(doing.length), "Đang làm"),
+        k(String(none.length), "Chưa vào"),
         k(sc.length ? fmt(sc.reduce((x, y) => x + y, 0) / sc.length) : "–", "Điểm trung bình"),
-        k(String(rows.filter((r) => (r.flags || []).length).length), "Bài có dấu hiệu bất thường"), k(sc.length ? fmt(Math.max(...sc)) + " / " + fmt(Math.min(...sc)) : "–", "Cao nhất / thấp nhất"));
+        k(String(rows.filter((r) => (r.flags || []).length).length), "Dấu hiệu bất thường"),
+        k(sc.length ? fmt(Math.max(...sc)) + " / " + fmt(Math.min(...sc)) : "–", "Cao nhất / thấp nhất")
+      );
       el.append(kp);
-      // bảng học sinh
-      const tb = h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, ["Mã", "Họ tên", "Trạng thái", "Tiến độ", "Điểm", "Cảnh báo", "Bắt đầu", "Nộp lúc", ""].map((x) => h("th", {}, x)))));
-      const tbody = h("tbody");
-      rows.forEach((r) => {
-        let st;
-        if (!r.status) st = h("span", { class: "pill" }, "Chưa vào");
-        else if (r.status === "doing") { const left = Math.max(0, Math.round((new Date(r.ends_at) - now) / 60000)); const idle = (now - new Date(r.last_seen)) / 1000 > 120; st = h("span", { class: "pill warn" }, "Đang làm · còn " + left + "′" + (idle ? " · không hoạt động" : "")); }
-        else st = h("span", { class: "pill ok" }, "Đã nộp");
-        tbody.append(h("tr", { class: (r.attempt ? "click" : "") + ((r.flags || []).length ? " sus" : ""), onclick: () => r.attempt && viewAttempt(r.attempt, r) },
-          h("td", { class: "mono" }, r.code), h("td", {}, r.name), h("td", {}, st),
-          h("td", {}, r.n_items ? [h("span", { class: "prog-mini" }, h("i", { style: "width:" + pct(r.n_answered / r.n_items) + "%" })), r.n_answered + "/" + r.n_items] : "–"),
-          h("td", { class: "num" }, r.status === "done" ? h("b", {}, fmt(r.score)) : "–"),
-          h("td", {}, r.attempt ? flagChips(r) : "–"),
-          h("td", {}, r.started_at ? KT.dt(r.started_at) : "–"), h("td", {}, r.submitted_at ? KT.dt(r.submitted_at) : "–"),
-          h("td", { style: "white-space:nowrap" }, r.status === "doing" ? h("button", { class: "btn ghost sm", title: "Cộng thêm thời gian cho riêng em này", onclick: (e) => { e.stopPropagation(); addTime(r, refresh); } }, "+ Cộng giờ") : null,
-            r.attempt ? h("span", { style: "color:var(--brand);font-size:13px;margin-left:8px" }, "Xem bài →") : "")));
-      });
-      tb.append(tbody);
-      el.append(h("div", { class: "section-t" }, "Tình hình từng học sinh"), h("div", { class: "tbl-wrap" }, tb));
+
+      // Bộ lọc nhanh tình hình hoàn thành
+      if (typeof window._ktMonFilt !== "string") window._ktMonFilt = "all";
+      const filtTabs = [
+        ["all", "Tất cả (" + rows.length + ")"],
+        ["done_ok", "✓ Hoàn thành (" + compCnt + ")"],
+        ["not_ok", "Chưa hoàn thành (" + incompCnt + ")"],
+        ["none", "Chưa vào (" + none.length + ")"],
+      ];
+      const filtBar = h("div", { class: "chips", style: "margin:8px 0 10px" });
+      const tblWrap = h("div", { class: "tbl-wrap" });
+
+      const scoreCell = (att, row) => {
+        if (!att) return "–";
+        if (att.status === "doing") return h("span", { class: "pill warn" }, "Đang làm");
+        if (att.score == null) return "–";
+        const ok8 = +att.score >= 8;
+        return h("button", {
+          type: "button",
+          class: "pill " + (ok8 ? "ok" : "bad"),
+          style: "cursor:pointer;border:0;font:inherit;font-weight:700",
+          title: "Bấm để xem chi tiết bài làm này",
+          onclick: (e) => { e.stopPropagation(); viewAttempt(att.id, row); },
+        }, fmt(att.score));
+      };
+
+      const remCell = (ev, row) => {
+        if (!ev.rems.length) return h("span", { class: "sub" }, "Không có");
+        const wrap = h("div", { style: "display:flex;gap:4px;flex-wrap:wrap;align-items:center" });
+        ev.rems.forEach((rm, idx) => {
+          if (rm.status === "done") {
+            const label = (ev.rems.length > 1 ? "B" + (idx + 1) + ": " : "") + (rm.score != null ? fmt(rm.score) : "Xong");
+            wrap.append(rm.attempt_id
+              ? h("button", { type: "button", class: "pill ok", style: "cursor:pointer;border:0;font:inherit;font-weight:700", title: "Xem bài bổ sung", onclick: (e) => { e.stopPropagation(); viewAttempt(rm.attempt_id, row); } }, label)
+              : h("span", { class: "pill ok" }, label));
+          } else {
+            wrap.append(h("span", { class: "pill warn" }, (ev.rems.length > 1 ? "B" + (idx + 1) + ": " : "") + "Chưa làm"));
+          }
+        });
+        return wrap;
+      };
+
+      const drawMonTable = () => {
+        filtBar.innerHTML = "";
+        filtTabs.forEach(([fk, fl]) => {
+          filtBar.append(h("button", {
+            type: "button",
+            class: window._ktMonFilt === fk ? "on" : "",
+            onclick: () => { window._ktMonFilt = fk; drawMonTable(); },
+          }, fl));
+        });
+        const shown = rows.filter((r) => {
+          const ev = evMap.get(r.student_id || r.code);
+          if (window._ktMonFilt === "done_ok") return ev.completed;
+          if (window._ktMonFilt === "not_ok") return !ev.completed;
+          if (window._ktMonFilt === "none") return !r.status;
+          return true;
+        });
+        const tb = h("table", { class: "tbl" }, h("thead", {}, h("tr", {},
+          ["Mã", "Họ tên", "Trạng thái", "Điểm lần 1", "Điểm lần 2", "Điểm bài bổ sung", "Đánh giá hoàn thành", "Cảnh báo", "Nộp lúc", ""].map((x) => h("th", {}, x)))));
+        const tbody = h("tbody");
+        if (!shown.length) {
+          tbody.append(h("tr", {}, h("td", { colspan: 10, class: "sub", style: "text-align:center;padding:18px" }, "Không có học sinh nào trong mục lọc này.")));
+        }
+        shown.forEach((r) => {
+          const ev = evMap.get(r.student_id || r.code);
+          let st;
+          if (!r.status) st = h("span", { class: "pill" }, "Chưa vào");
+          else if (r.status === "doing") { const left = Math.max(0, Math.round((new Date(r.ends_at) - now) / 60000)); const idle = (now - new Date(r.last_seen)) / 1000 > 120; st = h("span", { class: "pill warn" }, "Đang làm · còn " + left + "′" + (idle ? " · không hoạt động" : "")); }
+          else st = h("span", { class: "pill ok" }, "Đã nộp" + (ev.atts.length > 2 ? " (" + ev.atts.length + " lần)" : ""));
+
+          const evalBadge = ev.completed
+            ? h("span", { class: "pill ok", style: "font-weight:700" }, "✓ Hoàn thành")
+            : h("div", {},
+                h("span", { class: "pill bad", style: "font-weight:700" }, "Chưa hoàn thành"),
+                ev.reason ? h("div", { class: "sub", style: "font-size:11.5px;margin-top:2px" }, ev.reason) : null);
+
+          tbody.append(h("tr", { class: (r.attempt ? "click" : "") + ((r.flags || []).length ? " sus" : ""), onclick: () => r.attempt && viewAttempt(r.attempt, r) },
+            h("td", { class: "mono" }, r.code),
+            h("td", {}, r.name),
+            h("td", {}, st),
+            h("td", { class: "num" }, scoreCell(ev.att1, r)),
+            h("td", { class: "num" }, scoreCell(ev.att2, r)),
+            h("td", {}, remCell(ev, r)),
+            h("td", {}, evalBadge),
+            h("td", {}, r.attempt ? flagChips(r) : "–"),
+            h("td", {}, r.submitted_at ? KT.dt(r.submitted_at) : "–"),
+            h("td", { style: "white-space:nowrap" }, r.status === "doing" ? h("button", { class: "btn ghost sm", title: "Cộng thêm thời gian cho riêng em này", onclick: (e) => { e.stopPropagation(); addTime(r, refresh); } }, "+ Cộng giờ") : null,
+              r.attempt ? h("span", { style: "color:var(--brand);font-size:13px;margin-left:8px" }, "Xem bài →") : "")));
+        });
+        tb.append(tbody);
+        tblWrap.innerHTML = "";
+        tblWrap.append(tb);
+      };
+      drawMonTable();
+      el.append(h("div", { class: "section-t" }, "Tình hình từng học sinh"), filtBar, tblWrap);
       // báo cáo lớp
       el.append(h("div", { class: "section-t" }, "Báo cáo cả lớp (" + done.length + " bài đã nộp)"));
       if (!done.length) { el.append(h("div", { class: "panel empty" }, "Báo cáo hiện khi có học sinh nộp bài.")); return; }
@@ -2854,7 +2961,29 @@
     } catch (e) { fail(e); }
   }
   function exportScores(a, rows) {
-    const data = [["Mã HS", "Họ tên", "Trạng thái", "Số câu đã làm", "Tổng số câu", "Điểm", "Bắt đầu", "Nộp lúc"]].concat(rows.map((r) => [r.code, r.name, r.status === "done" ? "Đã nộp" : r.status === "doing" ? "Đang làm" : "Chưa làm", r.n_answered ?? "", r.n_items ?? "", r.score != null ? String(r.score).replace(".", ",") : "", r.started_at ? KT.dt(r.started_at) : "", r.submitted_at ? KT.dt(r.submitted_at) : ""]));
+    const fmtCsv = (v) => (v != null && v !== "" ? String(v).replace(".", ",") : "");
+    const data = [["Mã HS", "Họ tên", "Trạng thái", "Điểm lần 1", "Điểm lần 2", "Điểm cao nhất", "Điểm bài bổ sung", "Bài bổ sung", "Đánh giá hoàn thành", "Bắt đầu", "Nộp lúc"]].concat(rows.map((r) => {
+      const atts = Array.isArray(r.attempts) ? r.attempts : [];
+      const s1 = atts[0] && atts[0].status === "done" ? atts[0].score : null;
+      const s2 = atts[1] && atts[1].status === "done" ? atts[1].score : null;
+      const doneAtts = atts.filter((x) => x.status === "done" && x.score != null);
+      const best = doneAtts.length ? Math.max(...doneAtts.map((x) => +x.score)) : (r.status === "done" ? r.score : null);
+      const rems = Array.isArray(r.remedials) ? r.remedials : [];
+      const remDone = rems.filter((x) => x.status === "done");
+      const remPending = rems.length - remDone.length;
+      const remScoreStr = rems.length ? rems.map((x) => x.status === "done" ? (x.score != null ? fmtCsv(x.score) : "Xong") : "Chưa làm").join(" | ") : "Không có";
+      const remStStr = rems.length ? (remDone.length + "/" + rems.length + " bài") : "Không có";
+      const ok = best != null && +best >= 8 && remPending === 0;
+      return [
+        r.code, r.name,
+        r.status === "done" ? "Đã nộp" : r.status === "doing" ? "Đang làm" : "Chưa làm",
+        fmtCsv(s1), fmtCsv(s2), fmtCsv(best),
+        remScoreStr, remStStr,
+        ok ? "Hoàn thành" : "Chưa hoàn thành",
+        r.started_at ? KT.dt(r.started_at) : "",
+        r.submitted_at ? KT.dt(r.submitted_at) : "",
+      ];
+    }));
     download("Diem_" + a.class + "_" + a.title.replace(/[^\p{L}\p{N}]+/gu, "_").slice(0, 40) + ".csv", data);
   }
   function download(name, rows) {
