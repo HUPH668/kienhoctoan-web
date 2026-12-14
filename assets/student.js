@@ -270,7 +270,10 @@
         h("h1", {}, "Đăng nhập"), tabs,
         h("p", { class: "sub" }, "Đăng nhập bằng email và mật khẩu tài khoản giáo viên."),
         h("label", { for: "tEm" }, "Email"), em, h("label", { for: "tPw" }, "Mật khẩu"), pw, err, btn,
-        h("p", { class: "reg-link" }, "Giáo viên mới? ", h("button", { type: "button", class: "linkbtn", onclick: () => renderTeacherSignup() }, "Tạo tài khoản giáo viên")));
+        h("p", { class: "reg-link" },
+          h("button", { type: "button", class: "linkbtn", onclick: () => renderTeacherForgot(em.value.trim()) }, "Quên mật khẩu?"),
+          " · Giáo viên mới? ",
+          h("button", { type: "button", class: "linkbtn", onclick: () => renderTeacherSignup() }, "Tạo tài khoản giáo viên")));
       authOpen(form);
       em.focus({ preventScroll: true });
       return;
@@ -417,6 +420,32 @@
     ident.focus({ preventScroll: true });
   }
 
+  /* ---------------- quên mật khẩu giáo viên (trong cùng cửa sổ) ---------------- */
+  function renderTeacherForgot(prefill) {
+    showPortal();
+    const em = h("input", { id: "tf_em", type: "email", autocomplete: "username", value: prefill || "", placeholder: "VD: giaovien@truong.edu.vn", required: true });
+    const err = h("div", { class: "note bad hidden" });
+    const ok = h("div", { class: "note ok hidden" });
+    const btn = h("button", { class: "btn", type: "submit" }, "Gửi liên kết đặt lại mật khẩu");
+    const form = h("form", { class: "login panel", onsubmit: async (e) => {
+      e.preventDefault(); err.classList.add("hidden"); ok.classList.add("hidden");
+      const v = em.value.trim(); if (!v) return;
+      btn.disabled = true;
+      try {
+        await api.recover(v);
+        ok.textContent = "Đã gửi liên kết đặt lại mật khẩu tới " + v + ". Thầy/cô kiểm tra hộp thư (kể cả mục Spam) và bấm vào liên kết để đặt mật khẩu mới.";
+        ok.classList.remove("hidden");
+      } catch (ex) { err.textContent = ex.message || "Không gửi được email đặt lại mật khẩu."; err.classList.remove("hidden"); }
+      btn.disabled = false;
+    } },
+      h("h1", {}, "Lấy lại mật khẩu giáo viên"),
+      h("p", { class: "sub" }, "Nhập email tài khoản giáo viên. Hệ thống sẽ gửi đường dẫn đặt lại mật khẩu về hộp thư của thầy/cô."),
+      h("label", { for: "tf_em" }, "Email đã đăng ký"), em, err, ok, btn,
+      h("p", { class: "reg-link" }, h("button", { type: "button", class: "linkbtn", onclick: () => renderLogin(null, "teacher") }, "← Quay lại Đăng nhập")));
+    authOpen(form);
+    em.focus({ preventScroll: true });
+  }
+
   /* ---------------- tạo tài khoản giáo viên (trong cùng cửa sổ) ---------------- */
   function renderTeacherSignup() {
     showPortal();
@@ -507,6 +536,44 @@
     }
     errEl.classList.remove("hidden");
     errEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  /* ---------------- yêu cầu HS cũ bổ sung SĐT nếu chưa có ---------------- */
+  let phonePromptOpen = false;
+  function ensureStudentPhone() {
+    if (!sess || !home || !home.student || phonePromptOpen) return;
+    if (home.student.phone || sess.phone) return;
+    phonePromptOpen = true;
+    const phIn = h("input", { id: "updPhone", type: "tel", inputmode: "tel", autocomplete: "tel", placeholder: "VD: 0938123456 (SĐT của em hoặc phụ huynh)", required: true });
+    const err = h("div", { class: "note bad hidden", style: "margin-top:8px" });
+    const btn = h("button", { type: "submit", class: "btn" }, "Lưu số điện thoại");
+    let cl = null;
+    const form = h("form", { onsubmit: async (e) => {
+      e.preventDefault(); err.classList.add("hidden");
+      const ph = normPhoneClient(phIn.value);
+      if (!/^0[0-9]{8,10}$/.test(ph)) { err.textContent = "Em nhập đúng số điện thoại (9–11 chữ số, bắt đầu bằng 0) nhé."; err.classList.remove("hidden"); return; }
+      btn.disabled = true;
+      try {
+        const r = await rpc("student_update_phone", { p_phone: ph });
+        if (r && r.error) throw new Error(r.error);
+        sess.phone = r.phone || ph;
+        if (home && home.student) home.student.phone = sess.phone;
+        store.set("kt_stu", sess);
+        phonePromptOpen = false;
+        if (cl) cl();
+        KT.toast("Đã lưu số điện thoại! Lần sau em có thể đăng nhập bằng SĐT này.", "ok");
+      } catch (ex) {
+        err.textContent = ex.message || String(ex);
+        err.classList.remove("hidden");
+        btn.disabled = false;
+      }
+    } },
+      h("h3", {}, "Bổ sung số điện thoại bảo vệ tài khoản"),
+      h("p", { class: "sub" }, "Tài khoản của em (SBD ", h("b", { class: "mono" }, sess.code), ") chưa có số điện thoại. Em nhập SĐT của em hoặc phụ huynh để dễ đăng nhập và lấy lại mã PIN nếu quên nhé!"),
+      h("label", { for: "updPhone" }, "Số điện thoại *"), phIn, err,
+      h("div", { class: "acts", style: "margin-top:12px" }, btn));
+    cl = KT.modal([form], { lock: true });
+    phIn.focus();
   }
 
   /* ---------------- đăng ký tự học online (chọn 1 hoặc nhiều khoá học) ---------------- */
@@ -782,9 +849,11 @@
           rpc("essay_tasks").then((l) => (essays = l || [])).catch(() => (essays = []))]);
         clockSkew = new Date(home.server_now).getTime() - Date.now();
         if (home.center && (!sess.center || sess.center.id !== home.center.id || sess.center.phone !== home.center.phone || sess.center.name !== home.center.name)) { sess.center = home.center; store.set("kt_stu", sess); KT.setCenter(home.center); }
+        if (home.student && home.student.phone && sess.phone !== home.student.phone) { sess.phone = home.student.phone; store.set("kt_stu", sess); }
         if (grade == null || !CUR[grade]) grade = (home.student && home.student.grade) || KT.guessGrade(home.student.class) || (CUR[10] ? 10 : KT.GRADES[0]);
         activeCourse();
         homeAt = Date.now(); liveProm = rpc("live_list").catch(() => []);
+        ensureStudentPhone();
       } catch (e) { app.innerHTML = ""; fail(e); app.append(h("div", { class: "wrap view empty-state" }, h("h2", {}, "Không tải được dữ liệu"), h("p", {}, "Kiểm tra kết nối mạng rồi thử lại."), h("button", { class: "btn", onclick: () => renderHome(view) }, "Thử lại"))); return; }
     }
     if (locked()) view = "must"; else if (view === "must") view = "home";

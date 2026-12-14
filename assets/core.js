@@ -213,6 +213,22 @@
       }
       return false;
     },
+    async recover(email) {
+      const redir = location.origin + "/giaovien.html";
+      await req("/auth/v1/recover?redirect_to=" + encodeURIComponent(redir), { email });
+      return true;
+    },
+    async updatePassword(accessToken, password) {
+      const r = await fetch(CFG.SUPABASE_URL + "/auth/v1/user", {
+        method: "PUT",
+        headers: { apikey: CFG.SUPABASE_ANON_KEY, Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      const text = await r.text();
+      let data = null; try { data = text ? JSON.parse(text) : null; } catch (e) { data = { error: text }; }
+      if (!r.ok) throw new Error((data && (data.msg || data.error_description || data.message || data.error)) || ("Lỗi " + r.status));
+      return data;
+    },
     logout() { teacherSess = null; KT.store.del("kt_teacher_sess"); },
     teacher: () => teacherSess,
   };

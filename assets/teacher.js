@@ -40,8 +40,71 @@
         h("button", { type: "button", class: "on", role: "tab", "aria-selected": "true" }, "Giáo viên")),
       h("p", { class: "sub" }, "Đăng nhập bằng email và mật khẩu tài khoản giáo viên."),
       h("label", { for: "em" }, "Email"), em, h("label", { for: "pw" }, "Mật khẩu"), pw, err, btn,
-      h("p", { class: "reg-link" }, "Giáo viên mới? ", h("button", { type: "button", class: "linkbtn", onclick: () => renderSignup() }, "Tạo tài khoản giáo viên"))))));
+      h("p", { class: "reg-link" },
+        h("button", { type: "button", class: "linkbtn", onclick: () => renderForgotPassword(em.value.trim()) }, "Quên mật khẩu?"),
+        " · Giáo viên mới? ",
+        h("button", { type: "button", class: "linkbtn", onclick: () => renderSignup() }, "Tạo tài khoản giáo viên"))))));
     em.focus();
+  }
+
+  /* ---------------- quên mật khẩu giáo viên ---------------- */
+  function renderForgotPassword(prefill) {
+    stopPoll(); setWho(); app.innerHTML = ""; document.body.classList.remove("bd-teach", "adm-mode", "adm-nav-open");
+    const em = h("input", { id: "fp_em", type: "email", autocomplete: "username", value: prefill || "", placeholder: "VD: giaovien@truong.edu.vn", required: true });
+    const err = h("div", { class: "note bad hidden" });
+    const ok = h("div", { class: "note ok hidden" });
+    const btn = h("button", { class: "btn", type: "submit" }, "Gửi liên kết đặt lại mật khẩu");
+    app.append(h("section", { class: "wrap center" }, h("div", { class: "auth" }, h("form", { class: "login panel", onsubmit: async (e) => {
+      e.preventDefault(); err.classList.add("hidden"); ok.classList.add("hidden");
+      const v = em.value.trim();
+      if (!v) return;
+      btn.disabled = true;
+      try {
+        await api.recover(v);
+        ok.textContent = "Đã gửi liên kết đặt lại mật khẩu tới " + v + ". Thầy/cô mở hộp thư (kể cả mục Thư rác/Spam) và bấm vào liên kết để đặt mật khẩu mới.";
+        ok.classList.remove("hidden");
+      } catch (ex) {
+        err.textContent = ex.message || "Không gửi được email đặt lại mật khẩu. Thử lại sau ít phút.";
+        err.classList.remove("hidden");
+      }
+      btn.disabled = false;
+    } },
+      h("h1", {}, "Lấy lại mật khẩu giáo viên"),
+      h("p", { class: "sub" }, "Nhập email tài khoản giáo viên. Hệ thống sẽ gửi đường dẫn đặt lại mật khẩu mới về hộp thư của thầy/cô."),
+      h("label", { for: "fp_em" }, "Email đã đăng ký"), em, err, ok, btn,
+      h("p", { class: "reg-link" }, h("button", { type: "button", class: "linkbtn", onclick: () => renderLogin() }, "← Quay lại Đăng nhập"))))));
+    em.focus();
+  }
+
+  function renderResetPassword(accessToken) {
+    stopPoll(); setWho(); app.innerHTML = ""; document.body.classList.remove("bd-teach", "adm-mode", "adm-nav-open");
+    const pw = h("input", { id: "rp_pw", type: "password", autocomplete: "new-password", placeholder: "Ít nhất 8 kí tự", required: true });
+    const pw2 = h("input", { id: "rp_pw2", type: "password", autocomplete: "new-password", placeholder: "Nhập lại mật khẩu mới", required: true });
+    const err = h("div", { class: "note bad hidden" });
+    const btn = h("button", { class: "btn", type: "submit" }, "Lưu mật khẩu mới");
+    app.append(h("section", { class: "wrap center" }, h("div", { class: "auth" }, h("form", { class: "login panel", onsubmit: async (e) => {
+      e.preventDefault(); err.classList.add("hidden");
+      if (pw.value.length < 8) { err.textContent = "Mật khẩu mới cần ít nhất 8 kí tự."; err.classList.remove("hidden"); return; }
+      if (pw.value !== pw2.value) { err.textContent = "Hai lần nhập mật khẩu chưa giống nhau."; err.classList.remove("hidden"); return; }
+      btn.disabled = true;
+      try {
+        await api.updatePassword(accessToken, pw.value);
+        try { history.replaceState(null, "", location.pathname); } catch (_) { }
+        KT.toast("Đã đổi mật khẩu mới thành công!", "ok");
+        renderLogin();
+      } catch (ex) {
+        err.textContent = ex.message || "Liên kết đặt lại mật khẩu đã hết hạn. Vui lòng gửi yêu cầu mới.";
+        err.classList.remove("hidden");
+      }
+      btn.disabled = false;
+    } },
+      h("h1", {}, "Đặt mật khẩu mới"),
+      h("p", { class: "sub" }, "Nhập mật khẩu mới cho tài khoản giáo viên của thầy/cô."),
+      h("label", { for: "rp_pw" }, "Mật khẩu mới"), pw,
+      h("label", { for: "rp_pw2" }, "Nhập lại mật khẩu mới"), pw2,
+      err, btn,
+      h("p", { class: "reg-link" }, h("button", { type: "button", class: "linkbtn", onclick: () => renderLogin() }, "← Quay lại Đăng nhập"))))));
+    pw.focus();
   }
 
   /* ---------------- tạo tài khoản giáo viên mới ---------------- */
@@ -3572,5 +3635,12 @@
   }
 
   /* ---------------- khởi động ---------------- */
-  if (api.teacher()) load(); else renderLogin();
+  const hashP = new URLSearchParams(String(location.hash || "").replace(/^#/, ""));
+  if (hashP.get("type") === "recovery" && hashP.get("access_token")) {
+    renderResetPassword(hashP.get("access_token"));
+  } else if (api.teacher()) {
+    load();
+  } else {
+    renderLogin();
+  }
 })();
