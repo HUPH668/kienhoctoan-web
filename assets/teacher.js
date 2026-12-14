@@ -518,35 +518,117 @@
       tb.append(body); pend.append(h("div", { class: "tbl-wrap" }, tb));
     }
     el.append(pend);
-    const list = h("div", { class: "panel", style: "margin-top:16px" }, h("h3", { style: "margin:0 0 8px" }, "Giáo viên đang dùng (" + d.teachers.length + ")"));
-    const tb = h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, ["Giáo viên", "Email"].concat(adm ? ["Trung tâm"] : [], ["Lớp đã tạo", "Bài đã giao", "Giao gần nhất", ""]).map((x) => h("th", {}, x)))));
-    const body = h("tbody");
-    d.teachers.forEach((t) => {
-      const cls = t.classes.length ? t.classes.map((c) => c.name + " (" + c.n + " em)").join(", ") : "Chưa có lớp";
-      const isOwner = t.center_role === "owner" && t.role !== "admin";
-      body.append(h("tr", { class: t.active ? "" : "muted" },
-        h("td", {}, h("b", {}, t.name || t.email), h("div", { class: "sub", style: "font-size:13px" }, [t.title, t.role === "admin" ? "quản trị" : isOwner ? "chủ trung tâm" : "", t.active ? "" : "đang khoá"].filter(Boolean).join(", "))),
-        h("td", {}, t.email || "–"), adm ? h("td", {}, t.center || "–") : null,
-        h("td", { style: "white-space:normal;max-width:280px" }, cls), h("td", {}, String(t.n_assign)), h("td", {}, t.last ? KT.dt(t.last) : "–"),
-        h("td", {}, t.me || t.role === "admin" ? "" : h("div", { style: "display:flex;gap:6px;flex-wrap:wrap" },
-          h("button", { class: "btn ghost sm", onclick: () => {
+
+    // 4 KPI tóm tắt nhanh toàn đội ngũ giáo viên
+    const totalActive = d.teachers.filter((t) => t.active).length;
+    const totalLocked = d.teachers.length - totalActive;
+    const totalClasses = d.teachers.reduce((s, t) => s + (t.classes ? t.classes.length : 0), 0);
+    const totalStu = d.teachers.reduce((s, t) => s + (t.classes ? t.classes.reduce((a, c) => a + (+c.n || 0), 0) : 0), 0);
+    const totalAssign = d.teachers.reduce((s, t) => s + (+t.n_assign || 0), 0);
+
+    el.append(h("div", { class: "tg-kpis" },
+      h("div", { class: "tg-kpi" }, h("b", {}, String(d.teachers.length)), h("span", {}, "Giáo viên (" + totalActive + " hoạt động" + (totalLocked ? ", " + totalLocked + " khoá" : "") + ")")),
+      h("div", { class: "tg-kpi" + (d.pending.length ? " warn" : "") }, h("b", {}, String(d.pending.length)), h("span", {}, "Tài khoản chờ duyệt")),
+      h("div", { class: "tg-kpi" }, h("b", {}, String(totalClasses)), h("span", {}, "Lớp đã tạo · " + KT.num(totalStu) + " học sinh")),
+      h("div", { class: "tg-kpi" }, h("b", {}, String(totalAssign)), h("span", {}, "Tổng bài đã giao"))));
+
+    // Danh sách Giáo viên đang dùng dạng thẻ ngang gọn gàng + tìm kiếm & lọc nhanh
+    const list = h("div", { class: "panel", style: "margin-top:14px" });
+    const qIn = h("input", { type: "search", placeholder: "Tìm tên, email hoặc tên lớp…", style: "flex:1 1 220px;min-width:180px" });
+    const stSel = h("select", { style: "max-width:180px" },
+      h("option", { value: "all" }, "Mọi trạng thái"),
+      h("option", { value: "active" }, "Đang hoạt động"),
+      h("option", { value: "has_cls" }, "Đã tạo lớp"),
+      h("option", { value: "no_cls" }, "Chưa có lớp"),
+      h("option", { value: "locked" }, "Đang khoá"));
+    const cenFilt = adm && cens.length > 1
+      ? h("select", { style: "max-width:200px" }, h("option", { value: "" }, "Mọi trung tâm"), cens.map((c) => h("option", { value: String(c.id) }, c.name)))
+      : null;
+    const headCount = h("h3", { style: "margin:0" }, "Giáo viên đang dùng (" + d.teachers.length + ")");
+    list.append(
+      h("div", { class: "tg-bar" }, headCount, h("div", { class: "tg-filt" }, qIn, stSel, cenFilt)),
+    );
+    const cardsBox = h("div", { class: "tg-list" });
+    list.append(cardsBox);
+
+    const drawTeachers = () => {
+      cardsBox.innerHTML = "";
+      const q = String(qIn.value || "").trim().toLowerCase();
+      const st = stSel.value;
+      const cf = cenFilt ? cenFilt.value : "";
+      const rows = d.teachers.filter((t) => {
+        if (st === "active" && !t.active) return false;
+        if (st === "locked" && t.active) return false;
+        if (st === "has_cls" && !(t.classes && t.classes.length)) return false;
+        if (st === "no_cls" && t.classes && t.classes.length) return false;
+        if (cf && String(t.center_id || "") !== cf) return false;
+        if (q) {
+          const hay = [t.name, t.title, t.email, t.center, ...(t.classes || []).map((c) => c.name)].filter(Boolean).join(" ").toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      headCount.textContent = "Giáo viên đang dùng (" + rows.length + (rows.length !== d.teachers.length ? "/" + d.teachers.length : "") + ")";
+      if (!rows.length) {
+        cardsBox.append(h("div", { class: "empty" }, "Không tìm thấy giáo viên nào khớp bộ lọc."));
+        return;
+      }
+      rows.forEach((t) => {
+        const isOwner = t.center_role === "owner" && t.role !== "admin";
+        const clsArr = t.classes || [];
+        const stuSum = clsArr.reduce((a, c) => a + (+c.n || 0), 0);
+        const ini = (String(t.name || t.email || "?").trim().split(/\s+/).pop() || "?").charAt(0).toUpperCase();
+        const roleBadge = t.role === "admin"
+          ? h("span", { class: "pill ok" }, "Quản trị")
+          : isOwner ? h("span", { class: "pill warn" }, "Chủ trung tâm") : null;
+        const lockBadge = !t.active ? h("span", { class: "pill" }, "Đang khoá") : null;
+
+        const clsChips = clsArr.length
+          ? h("div", { class: "tg-chips" }, clsArr.map((c) => h("span", { class: "tg-chip" }, c.name, h("em", {}, c.n + " HS"))))
+          : h("div", { class: "sub", style: "font-size:12.5px;margin-top:6px" }, "Chưa tạo lớp nào");
+
+        const actions = t.me || t.role === "admin" ? null : h("div", { class: "tg-acts" },
+          h("button", { type: "button", class: "btn ghost sm", onclick: () => {
             const nm = h("input", { value: t.name || "" }), tt = h("input", { value: t.title || "" });
             const close = KT.modal([h("h3", {}, "Sửa thông tin giáo viên"), h("label", {}, "Họ tên"), nm, h("label", {}, "Học sinh gọi là"), tt,
               h("div", { style: "display:flex;gap:8px;margin-top:14px" }, h("button", { class: "btn", onclick: () => { close(); act(t.id, "edit", "Đã lưu", { p_name: nm.value, p_title: tt.value }); } }, "Lưu"),
                 h("button", { class: "btn ghost", onclick: () => close() }, "Huỷ"))]);
           } }, "Sửa"),
-          adm ? h("button", { class: "btn ghost sm", onclick: () => act(t.id, "owner", isOwner ? "Đã bỏ quyền chủ trung tâm" : "Đã đặt làm chủ trung tâm", { p_owner: !isOwner }) }, isOwner ? "Bỏ chủ TT" : "Đặt chủ TT") : null,
-          adm && cens.length > 1 ? h("button", { class: "btn ghost sm", onclick: () => {
+          adm ? h("button", { type: "button", class: "btn ghost sm", onclick: () => act(t.id, "owner", isOwner ? "Đã bỏ quyền chủ trung tâm" : "Đã đặt làm chủ trung tâm", { p_owner: !isOwner }) }, isOwner ? "Bỏ chủ TT" : "Đặt chủ TT") : null,
+          adm && cens.length > 1 ? h("button", { type: "button", class: "btn ghost sm", onclick: () => {
             const cs = cenSel(t.center_id, "mvCen");
             const close = KT.modal([h("h3", {}, "Chuyển " + (t.name || t.email) + " sang trung tâm khác"),
               h("p", { class: "sub" }, "Giáo viên sẽ làm việc với lớp, học sinh của trung tâm mới. Lớp thầy cô đã tạo vẫn ở trung tâm cũ."),
               h("label", { for: "mvCen" }, "Trung tâm"), cs,
               h("div", { class: "acts" }, h("button", { class: "btn ghost", onclick: () => close() }, "Huỷ"), h("button", { class: "btn", onclick: () => { close(); act(t.id, "move", "Đã chuyển trung tâm", { p_center: +cs.value }); } }, "Chuyển"))]);
           } }, "Chuyển TT") : null,
-          t.active ? h("button", { class: "btn ghost sm", onclick: () => KT.confirm("Khoá tài khoản?", "<b>" + esc(t.name || t.email) + "</b> sẽ không vào được trang giáo viên. Lớp và học sinh vẫn giữ nguyên, học sinh vẫn học bình thường.", "Khoá", () => act(t.id, "lock", "Đã khoá")) }, "Khoá")
-            : h("button", { class: "btn sm", onclick: () => act(t.id, "unlock", "Đã mở khoá") }, "Mở khoá")))));
-    });
-    tb.append(body); list.append(h("div", { class: "tbl-wrap" }, tb)); el.append(list);
+          t.active ? h("button", { type: "button", class: "btn ghost sm", onclick: () => KT.confirm("Khoá tài khoản?", "<b>" + esc(t.name || t.email) + "</b> sẽ không vào được trang giáo viên. Lớp và học sinh vẫn giữ nguyên, học sinh vẫn học bình thường.", "Khoá", () => act(t.id, "lock", "Đã khoá")) }, "Khoá")
+            : h("button", { type: "button", class: "btn sm", onclick: () => act(t.id, "unlock", "Đã mở khoá") }, "Mở khoá"));
+
+        cardsBox.append(h("article", { class: "tg-card" + (t.active ? "" : " off") },
+          h("div", { class: "tg-top" },
+            h("div", { class: "tg-who" },
+              h("span", { class: "tg-av" }, ini),
+              h("div", { class: "tg-id" },
+                h("div", { class: "tg-name" }, h("b", {}, t.name || t.email), t.title ? h("span", { class: "tg-tt" }, "(" + t.title + ")") : null, roleBadge, lockBadge),
+                h("div", { class: "tg-meta" },
+                  h("span", {}, t.email || "–"),
+                  adm && t.center ? h("span", {}, "· " + t.center) : null,
+                  h("span", {}, "· Giao gần nhất: " + (t.last ? KT.dt(t.last) : "chưa giao"))))),
+            h("div", { class: "tg-right" },
+              h("div", { class: "tg-nums" },
+                h("span", {}, h("b", {}, String(clsArr.length)), " lớp"),
+                h("span", {}, h("b", {}, String(stuSum)), " HS"),
+                h("span", {}, h("b", {}, String(t.n_assign || 0)), " bài giao")),
+              actions)),
+          clsChips));
+      });
+    };
+    qIn.addEventListener("input", drawTeachers);
+    stSel.addEventListener("change", drawTeachers);
+    if (cenFilt) cenFilt.addEventListener("change", drawTeachers);
+    drawTeachers();
+    el.append(list);
   }
 
   /* ================================================================ QUẢN LÍ ĐỀ THI & ĐĂNG FILE .TEX (chỉ quản trị) */
