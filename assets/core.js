@@ -42,6 +42,18 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } },
     del(k) { try { localStorage.removeItem(k); } catch (e) { } },
   };
+  // Ô "Ghi nhớ tài khoản trên thiết bị này" (popup đăng nhập + trang giáo viên): mặc định có tick; ai đã bỏ tick
+  // lần trước thì lần sau vẫn để trống (máy dùng chung). Chỉ ghi nhớ SBD / email, không bao giờ lưu mã PIN hay mật khẩu.
+  KT.rememberBox = () => {
+    const cb = h("input", { type: "checkbox", id: "kRemember" });
+    cb.checked = KT.store.get("kt_remember", true) !== false;
+    return { el: h("label", { class: "remember", for: "kRemember" }, cb, "Ghi nhớ tài khoản trên thiết bị này"), on: () => cb.checked };
+  };
+  // sau khi đăng nhập thành công: lưu hoặc xoá tài khoản đã ghi nhớ theo ô tick
+  KT.applyRemember = (on, key, val) => {
+    KT.store.set("kt_remember", on);
+    if (on && val) KT.store.set(key, val); else KT.store.del(key);
+  };
   KT.dt = (s) => s ? new Date(s).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : "–";
 
   /* ---------- chương trình ---------- */

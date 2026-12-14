@@ -533,7 +533,9 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14.5px}
 .auth .login select:focus{outline:none;border-color:var(--brand);background:var(--surface)}
 .auth .login .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .auth .login .two label{display:block}
+.req-star{color:var(--bad);font-weight:700}
 .reg-link{margin:14px 0 0;text-align:center;font-size:14.5px;color:var(--ink-2)}
+.reg-link + .reg-link2,.auth-dlg .reg-link + .reg-link2{margin-top:8px}
 .linkbtn{border:0;background:none;padding:0;color:var(--brand);font-weight:700;text-decoration:underline;text-underline-offset:3px;font-size:inherit}
 .linkbtn:hover{color:var(--brand-2)}
 .regdone{align-items:flex-start}
@@ -1404,6 +1406,12 @@ body.page-auth .login .sub{color:var(--ink-2);font-size:14.5px;line-height:1.5;m
 body.page-auth .login label{font-size:13.5px;font-weight:600;color:var(--ink-2);margin-top:10px}
 body.page-auth .login input,body.page-auth .login select{width:100%;padding:11px 13px;border:1.5px solid var(--line-2);border-radius:10px;background:var(--surface-2);color:var(--ink);font-size:15.5px}
 body.page-auth .login input:focus,body.page-auth .login select:focus{outline:none;border-color:var(--blue-2);background:var(--surface);box-shadow:var(--ring)}
+/* ô tick "Ghi nhớ tài khoản…": đặt sau các quy tắc body.page-auth .login input/label để không bị kéo rộng 100% */
+body .login label.remember{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-weight:500;cursor:pointer}
+body .login label.remember input{width:18px;height:18px;margin:0;padding:0;flex:none;border:0;accent-color:var(--brand);cursor:pointer}
+/* ô chọn (Lớp…) trong form đăng nhập/đăng ký: bỏ mũi tên mặc định của trình duyệt để chữ và mũi tên thẳng hàng với các ô nhập */
+.auth .login select,body.page-auth .login select{-webkit-appearance:none;appearance:none;padding-right:40px;background:var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%235E6878' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 13px center/16px;cursor:pointer}
+.auth .login select:focus,body.page-auth .login select:focus{background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%235E6878' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 13px center/16px}
 body.page-auth .roles{border-radius:11px;padding:4px;background:var(--surface-2);border:1px solid var(--line);margin:12px 0 4px}
 body.page-auth .roles>*{border-radius:8px;font-size:14.5px;color:var(--ink-2);padding:8px 10px;transition:color .15s,background .15s}
 body.page-auth .roles>*:hover{color:var(--blue)}

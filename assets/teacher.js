@@ -25,13 +25,14 @@
   /* ---------------- đăng nhập ---------------- */
   function renderLogin(msg) {
     stopPoll(); setWho(); app.innerHTML = ""; document.body.classList.remove("bd-teach", "adm-mode", "adm-nav-open");
-    const em = h("input", { id: "em", type: "email", autocomplete: "username", placeholder: "VD: giaovien@truong.edu.vn", required: true });
+    const em = h("input", { id: "em", type: "email", autocomplete: "username", placeholder: "VD: giaovien@truong.edu.vn", required: true, value: KT.store.get("kt_t_email", "") || "" });
     const pw = h("input", { id: "pw", type: "password", autocomplete: "current-password", placeholder: "Nhập mật khẩu", required: true });
+    const rem = KT.rememberBox();
     const err = h("div", { class: "note bad" + (msg ? "" : " hidden") }, msg || "");
     const btn = h("button", { class: "btn", type: "submit" }, "Đăng nhập");
     app.append(h("section", { class: "wrap center" }, h("div", { class: "auth" }, h("form", { class: "login panel", onsubmit: async (e) => {
       e.preventDefault(); btn.disabled = true; err.classList.add("hidden");
-      try { await api.login(em.value.trim(), pw.value); await load(); }
+      try { await api.login(em.value.trim(), pw.value); KT.applyRemember(rem.on(), "kt_t_email", em.value.trim()); await load(); }
       catch (ex) { err.textContent = /invalid/i.test(ex.message) ? "Sai email hoặc mật khẩu." : ex.message; err.classList.remove("hidden"); }
       btn.disabled = false;
     } }, h("h1", {}, "Đăng nhập"),
@@ -39,12 +40,10 @@
         h("a", { href: "/?dn=1", role: "tab", "aria-selected": "false" }, "Học sinh"),
         h("button", { type: "button", class: "on", role: "tab", "aria-selected": "true" }, "Giáo viên")),
       h("p", { class: "sub" }, "Đăng nhập bằng email và mật khẩu tài khoản giáo viên."),
-      h("label", { for: "em" }, "Email"), em, h("label", { for: "pw" }, "Mật khẩu"), pw, err, btn,
-      h("p", { class: "reg-link" },
-        h("button", { type: "button", class: "linkbtn", onclick: () => renderForgotPassword(em.value.trim()) }, "Quên mật khẩu?"),
-        " · Giáo viên mới? ",
-        h("button", { type: "button", class: "linkbtn", onclick: () => renderSignup() }, "Tạo tài khoản giáo viên"))))));
-    em.focus();
+      h("label", { for: "em" }, "Email"), em, h("label", { for: "pw" }, "Mật khẩu"), pw, rem.el, err, btn,
+      h("p", { class: "reg-link" }, h("button", { type: "button", class: "linkbtn", onclick: () => renderForgotPassword(em.value.trim()) }, "Quên mật khẩu?")),
+      h("p", { class: "reg-link reg-link2" }, "Giáo viên mới? ", h("button", { type: "button", class: "linkbtn", onclick: () => renderSignup() }, "Tạo tài khoản giáo viên"))))));
+    (em.value ? pw : em).focus();
   }
 
   /* ---------------- quên mật khẩu giáo viên ---------------- */

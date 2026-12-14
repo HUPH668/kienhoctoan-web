@@ -144,13 +144,17 @@
   }
 
   let catalogProm = null;
+  let catalogDone = false;
   function loadCatalog(force) {
     if (!force && catalogProm) return catalogProm;
+    catalogDone = false;
     catalogProm = KT.api.rpc("courses_catalog", {})
       .then((list) => mergeCatalog(list))
-      .catch(() => mergeCatalog(null));
+      .catch(() => mergeCatalog(null))
+      .then((v) => { catalogDone = true; return v; });
     return catalogProm;
   }
+  const catalogReady = () => catalogDone;
 
-  KT.courses = { FALLBACK, iconOf, parseVideo, mergeCatalog, picker, loadCatalog };
+  KT.courses = { FALLBACK, iconOf, parseVideo, mergeCatalog, picker, loadCatalog, catalogReady };
 })();

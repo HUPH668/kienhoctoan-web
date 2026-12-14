@@ -639,32 +639,80 @@ a.ut-tile:hover .ut-go svg{transform:translateX(3px)}
 
 /* ---------- khung đăng nhập / đăng ký nổi ---------- */
 body.auth-open{overflow:hidden}
-.auth-ov{position:fixed;inset:0;z-index:100;background:rgba(35,18,94,.52);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-start;justify-content:center;padding:7vh 16px 24px;overflow-y:auto;animation:ovIn .18s ease-out}
+.auth-ov{position:fixed;inset:0;z-index:100;background:rgba(35,18,94,.52);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow-y:auto;overscroll-behavior:none;animation:ovIn .18s ease-out}
+/* căn giữa theo chiều dọc bằng margin auto: popup cao hơn màn hình thì vẫn cuộn tới được phần đầu (không bị cắt như align-items:center) */
+.auth-ov>.auth-dlg{margin:auto 0}
 .auth-dlg{position:relative;width:100%;max-width:440px;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:18px;box-shadow:0 28px 64px -20px rgba(35,18,94,.5);animation:dlgIn .24s var(--ease)}
 .auth-dlg.wide{max-width:740px}
 .auth-dlg .cpk-pill,.auth-dlg .cpk-card{background:var(--surface);color:var(--ink)}
 .auth-dlg .cpk-tag button{background:none!important;margin:0!important;padding:0 2px!important;box-shadow:none!important}
-.auth-dlg .login{display:flex;flex-direction:column;gap:6px;padding:28px 26px 24px;border:0;box-shadow:none;background:transparent;width:auto;max-width:none;margin:0}
-.auth-dlg .login h1{font-size:24px;font-weight:800;padding-right:30px;color:var(--navy);letter-spacing:-.015em}
-.auth-dlg .login .sub{color:var(--ink-2);font-size:14.5px;line-height:1.5;margin:2px 0 6px}
-.auth-dlg .login label{font-size:13.5px;font-weight:600;color:var(--ink-2);margin-top:10px}
-.auth-dlg .login input,.auth-dlg .login select{width:100%;padding:11px 13px;border:1.5px solid var(--line-2);border-radius:10px;background:var(--surface-2);color:var(--ink);font-size:15.5px}
+.auth-dlg .login{display:flex;flex-direction:column;gap:0;padding:24px;border:0;box-shadow:none;background:transparent;width:auto;max-width:none;margin:0}
+.auth-dlg .login h1{margin:0;font-size:24px;line-height:32px;font-weight:800;padding-right:40px;color:var(--navy);letter-spacing:-.015em}
+.auth-dlg .login .sub{color:var(--ink-2);font-size:14.5px;line-height:1.5;margin:4px 0 8px}
+.auth-dlg .login label{display:block;font-size:13.5px;font-weight:600;color:var(--ink-2);margin:12px 0 4px}
+.auth-dlg .login input,.auth-dlg .login select{width:100%;padding:10px 12px;border:1.5px solid var(--line-2);border-radius:10px;background:var(--surface-2);color:var(--ink);font-size:16px;line-height:24px}
 .auth-dlg .login input:focus,.auth-dlg .login select:focus{outline:none;border-color:var(--blue-2);background:var(--surface);box-shadow:var(--ring)}
-.auth-dlg .login .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* ô chọn (Lớp…) trong form đăng nhập/đăng ký: bỏ mũi tên mặc định của trình duyệt để chữ và mũi tên thẳng hàng với các ô nhập */
+.auth-dlg .login select{-webkit-appearance:none;appearance:none;padding-right:40px;background:var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%235E6878' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center/16px;cursor:pointer}
+.auth-dlg .login select:focus{background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%235E6878' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center/16px}
+.auth-dlg .login .two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .auth-dlg .login .two label{display:block}
-.auth-dlg .roles{border-radius:11px;padding:4px;background:var(--surface-2);border:1px solid var(--line);margin:12px 0 4px}
+.auth-dlg .roles{border-radius:11px;padding:4px;background:var(--surface-2);border:1px solid var(--line);margin:16px 0 8px}
 .auth-dlg .roles>*{border-radius:8px;font-size:14.5px;color:var(--ink-2);padding:8px 10px;transition:color .15s,background .15s}
 .auth-dlg .roles>*:hover{color:var(--blue)}
 .auth-dlg .roles .on{background:var(--grad-brand);color:#fff;box-shadow:0 6px 14px -8px rgba(69,39,160,.75)}
 .auth-dlg .roles .on:hover{color:#fff}
-.auth-dlg .login .btn{margin-top:16px;padding:12px 18px;font-size:15.5px;border-radius:10px;background:var(--grad-brand);background-size:145% 145%;background-position:0 0;color:#fff;box-shadow:0 8px 18px -8px rgba(69,39,160,.7)}
+.auth-dlg .login .btn{margin-top:16px;padding:12px 16px;font-size:15.5px;line-height:24px;border-radius:10px;background:var(--grad-brand);background-size:145% 145%;background-position:0 0;color:#fff;box-shadow:0 8px 18px -8px rgba(69,39,160,.7)}
 .auth-dlg .login .btn:hover{background-position:100% 100%;box-shadow:0 12px 24px -10px rgba(69,39,160,.85)}
 .auth-dlg .login .btn:active{transform:translateY(1px);box-shadow:0 3px 10px -6px rgba(69,39,160,.7)}
 .auth-dlg .linkbtn{color:var(--blue)}.auth-dlg .linkbtn:hover{color:var(--blue-2)}
-.auth-x{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:0;background:var(--surface-2);color:var(--ink-2);font-size:24px;line-height:1;cursor:pointer;z-index:2}
+/* spacing theo thang 4px trong hộp đăng nhập/đăng ký */
+.auth-dlg .login .note{padding:8px 12px;margin:8px 0}
+.auth-dlg .cpk-det{margin-top:16px;padding:12px}
+.auth-dlg .reg-link{margin-top:16px}
+.auth-dlg .reg-link + .reg-link2{margin-top:8px}
+.auth-x{position:absolute;top:24px;right:24px;width:32px;height:32px;border-radius:50%;border:0;background:var(--surface-2);color:var(--ink-2);font-size:24px;line-height:1;cursor:pointer;z-index:2}
 .auth-x:hover{background:var(--line);color:var(--ink)}
 @keyframes ovIn{from{opacity:0}}
 @keyframes dlgIn{from{opacity:0;transform:translateY(10px)}}
+.auth-dlg .auth-in{animation:authIn .15s ease}
+@keyframes authIn{from{opacity:0}}
+/* tab trong popup đăng nhập / đăng ký: thanh tô màu trượt giữa 2 tab; phần form dưới hàng tab trượt ngang khi đổi tab */
+.auth-dlg .reg-mode{position:relative}
+.auth-dlg .reg-mode .rm-ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 6px);padding:0;border-radius:8px;background:var(--grad-brand);box-shadow:0 6px 14px -8px rgba(69,39,160,.75);transition:transform .22s ease;pointer-events:none}
+.auth-dlg .reg-mode[data-i="1"] .rm-ind{transform:translateX(calc(100% + 4px))}
+.auth-dlg .reg-mode>button{position:relative;z-index:1}
+.auth-dlg .reg-mode .on{background:none;box-shadow:none}
+.auth-dlg .rs-in{animation:rsIn .22s ease both}
+@keyframes rsIn{from{opacity:0;transform:translateX(var(--rs-dx))}}
+.auth-dlg .rs-ghost{position:absolute;inset:0;pointer-events:none;animation:rsOut .22s ease both}
+@keyframes rsOut{to{opacity:0;transform:translateX(var(--rs-dx))}}
+/* ô chọn khoá học trong form online: cùng lề và chiều cao với ô nhập; các khung chọn cách nhau 12px */
+.auth-dlg .cpk{gap:12px;margin:4px 0 0}
+.auth-dlg .cpk-sum{padding:10px 12px;border:1.5px solid var(--line-2);border-radius:10px;min-height:47px}
+.auth-dlg .cpk-empty{line-height:24px}
+.auth-dlg .cpk-grid-g,.auth-dlg .cpk-grid-e{gap:12px}
+.auth-dlg .cpk-pill{justify-content:flex-start;padding:10px 12px}
+/* popup đăng ký: khung cao tối đa bằng màn hình, cuộn bên trong; tiêu đề + hàng tab dính trên, nút gửi dính dưới */
+.auth-dlg.scroll-in{display:flex;flex-direction:column;max-height:90vh;max-height:90dvh;overflow:hidden}
+.auth-dlg.scroll-in>.login{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:none;scroll-padding:168px 0 128px;padding-top:0;padding-bottom:0}
+/* khung cuộn không có lề trên/dưới (Chrome tính vị trí dính từ mép trong của lề): lề trên nằm trong .reg-head, lề dưới ở phần tử cuối */
+.auth-dlg.scroll-in>.login>:last-child{margin-bottom:24px}
+.auth-dlg.scroll-in .auth-x{z-index:3}
+.auth-dlg .reg-head{position:sticky;top:0;z-index:2;margin:0 -24px;padding:24px 24px 0;background:var(--surface)}
+.auth-dlg .reg-head .roles{margin-bottom:0}
+.auth-dlg .reg-head{padding-bottom:8px}
+.auth-dlg .reg-foot{position:sticky;bottom:0;z-index:2;margin:16px -24px 0;padding:12px 24px;background:var(--surface);box-shadow:0 -10px 16px -14px rgba(35,18,94,.45)}
+.auth-dlg .reg-foot .btn{width:100%;margin-top:0}
+.auth-dlg.scroll-in>.login>.reg-foot{margin-bottom:0;padding-bottom:16px}
+.auth-dlg .reg-foot .reg-link{margin-top:12px;text-align:center}
+/* ô xác minh Cloudflare nằm giữa hàng */
+.auth-dlg .ts-box{display:flex;justify-content:center}
+/* ô tick "Ghi nhớ tài khoản trên thiết bị này" trong popup đăng nhập */
+.auth-dlg .login label.remember{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-weight:500;cursor:pointer}
+.auth-dlg .login .remember input{width:18px;height:18px;margin:0;padding:0;flex:none;accent-color:var(--blue-2);cursor:pointer}
+.auth-dlg .cpk-sub{gap:4px}
+.auth-dlg .cpk-sub-h{font-size:13.5px;font-weight:600;color:var(--ink-2);text-transform:none;letter-spacing:0}
 
 /* ---------- màn hình vừa / nhỏ ---------- */
 @media (max-width:1180px){
@@ -769,8 +817,17 @@ body.auth-open{overflow:hidden}
   .sheet-bar .pub-dl{width:100%}
   .sheet{padding:26px 14px 18px;margin-top:22px;border-left:0;border-right:0;border-radius:0;margin-left:-18px;margin-right:-18px}
   .auth-ov{padding:0;align-items:flex-end}
+  .auth-ov>.auth-dlg{margin:auto 0 0}
   .auth-dlg{max-width:none;border-radius:16px 16px 0 0;max-height:94vh;overflow-y:auto}
   .auth-dlg .login .two{grid-template-columns:1fr;gap:0}
+  .auth-dlg .login{padding:16px}
+  .auth-dlg.scroll-in{max-height:90vh;max-height:90dvh}
+  .auth-dlg .login h1{font-size:21px;line-height:28px}
+  .auth-dlg.scroll-in>.login{scroll-padding:164px 0 120px}
+  .auth-dlg .reg-head{margin:0 -16px;padding:16px 16px 8px}
+  .auth-dlg.scroll-in>.login>:last-child{margin-bottom:16px}
+  .auth-dlg .reg-foot{margin:16px -16px 0;padding:12px 16px}
+  .auth-x{top:16px;right:16px}
   .ct-fab{right:12px;bottom:16px;gap:10px}
   .ct-btn{width:48px;height:48px}.ct-btn svg{width:28px;height:28px}
   .ct-tip{display:none}
