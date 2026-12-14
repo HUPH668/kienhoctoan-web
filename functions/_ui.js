@@ -15,6 +15,7 @@ export const I = {
   x: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
   clock: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
   dl: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M4.5 19h15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  phone: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.6l1.5 4.3-2 1.4a11 11 0 0 0 6.1 6.1l1.4-2 4.3 1.5v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
 };
 
 /* ---------------- bìa tài liệu ----------------
@@ -124,17 +125,14 @@ export function siteFooter(opt = {}) {
   <a class="ct-btn ct-zalo" href="https://zalo.me/${BRAND.phone}" target="_blank" rel="noopener" aria-label="Nhắn Zalo ${esc(BRAND.teacher)}"><span class="ct-tip">Nhắn Zalo · ${phFmt}</span>${icZalo}</a>
   <a class="ct-btn ct-msg" href="${esc(BRAND.messenger)}" target="_blank" rel="noopener" aria-label="Nhắn Messenger ${esc(BRAND.teacher)}"><span class="ct-tip">Nhắn Messenger</span>${icMsg}</a>
 </aside>`;
-  const cta = opt.noCta ? "" : `<section class="cta"><div class="w cta-in">
-  <div><h2>Cùng xây dựng thư viện tri thức Toán học Việt Nam</h2><p>Thầy cô có đề hay muốn chia sẻ cho học sinh? Gửi cho thầy Hùng để biên soạn thành đề trực tuyến, có chấm điểm và lời giải.</p></div>
-  <div class="cta-b"><a class="b-gold" href="/thu-vien">Khám phá thư viện</a><a class="b-ol-l" href="tel:${BRAND.phone}">Chia sẻ tài liệu: ${phFmt}</a></div>
-</div></section>`;
-  return `${cta}<footer class="ft"><div class="w ft-in">
+  const L = (a) => a.map(([h, t]) => `<a href="${h}">${t}</a>`).join("");
+  const de = L([["/thu-vien?cap=th", "Tiểu học"], ...[6, 7, 8, 9, 10, 11, 12].map((g) => [`/de/lop-${g}`, `Toán ${g}`]), ["/de/tuyen-sinh-lop-6", "Vào lớp 6"], ["/de/lop-9/tuyen-sinh-lop-10", "Vào lớp 10"], ["/de/lop-12/thi-thu-tn-thpt", "Thi thử TN THPT"]]);
+  const ti = L([["/thu-vien", "Thư viện"], ["/gioi-thieu", "Giới thiệu"], ["/ai-geolab", "AI-GeoLab"], ["/tien-ich/may-tinh-khoa-hoc", "Máy tính fx-580VN X"], ["/tien-ich/bang-phu-ve-hinh", "Bảng phụ vẽ hình"], ["/tien-ich/tao-phieu-ren-chu", "Phiếu rèn chữ"]]);
+  return `<footer class="ft"><div class="w ft-in">
   <div class="ft-b"><a class="hd-logo" href="/">${LOGO}<span><b>${esc(BRAND.name)}</b><small>${esc(BRAND.teacher)}</small></span></a>
-  <p>Thư viện đề thi, đề kiểm tra Toán 1–12 (Tiểu học, THCS, THPT, Tuyển sinh lớp 6, lớp 10) có đáp án và lời giải. Xem đề miễn phí; đăng ký để thi thử trực tuyến, chấm điểm ngay và luyện lại phần còn yếu.</p></div>
-  <nav aria-label="Danh mục"><b>Danh mục</b><a href="/thu-vien?cap=th">Đề thi Tiểu học (lớp 1–5)</a><a href="/de/tuyen-sinh-lop-6">Tuyển sinh vào lớp 6</a>${[6, 7, 8, 9, 10, 11, 12].map((g) => `<a href="/de/lop-${g}">Đề thi Toán ${g}</a>`).join("")}<a href="/de-thi/cuoi-ki-1">Đề thi cuối kì 1 Toán</a><a href="/de-thi/giua-ki-2">Đề thi giữa kì 2 Toán</a><a href="/de/lop-9/tuyen-sinh-lop-10">Tuyển sinh vào lớp 10</a><a href="/de/lop-12/thi-thu-tn-thpt">Thi thử tốt nghiệp THPT</a></nav>
-  <nav aria-label="Tiện ích & Hướng dẫn"><b>Tiện ích &amp; Tài khoản</b><a href="/gioi-thieu">Giới thiệu Kiến Học Toán</a><a href="/ai-geolab">AI-GeoLab khám phá Tứ giác</a><a href="/tien-ich/may-tinh-khoa-hoc">Máy tính fx-580VN X online</a><a href="/tien-ich/bang-phu-ve-hinh">Bảng phụ vẽ hình 2D &amp; 3D</a><a href="/tien-ich/tao-phieu-ren-chu">Tạo phiếu rèn chữ PDF</a><a href="/?dk=1" data-auth="dk">Tạo tài khoản học sinh</a><a href="/?dn=1" data-auth="dn">Học sinh đăng nhập</a><a href="/?dn=gv" data-auth="gv">Giáo viên đăng nhập</a></nav>
-  <div class="ft-c"><b>Liên hệ</b><p>${esc(BRAND.teacher)}<br><a href="tel:${BRAND.phone}">${phFmt}</a></p><p class="ft-n">Đề thi trên trang thuộc về các trường ra đề; Kiến Học Toán biên soạn lại để học sinh luyện tập.</p></div>
-</div><div class="w ft-bt">© ${new Date().getUTCFullYear()} ${esc(BRAND.name)} · kienhoctoan.vn</div></footer>${fab}`;
+  <p class="ft-ph"><a href="tel:${BRAND.phone}">${I.phone}<span>${phFmt}</span></a><a href="https://zalo.me/${BRAND.phone}" target="_blank" rel="noopener">Zalo</a></p></div>
+  <div class="ft-l"><nav aria-label="Đề thi"><b>Đề thi</b>${de}</nav><nav aria-label="Tiện ích"><b>Tiện ích</b>${ti}</nav></div>
+</div><div class="w ft-bt"><span>© ${new Date().getUTCFullYear()} ${esc(BRAND.name)} · Đề thi thuộc về các trường ra đề, được biên soạn lại để học sinh luyện tập.</span><span class="ft-acc"><a href="/?dk=1" data-auth="dk">Tạo tài khoản</a><a href="/?dn=1" data-auth="dn">Đăng nhập</a><a href="/?dn=gv" data-auth="gv">Giáo viên</a></span></div></footer>${fab}`;
 }
 
 /* ---------------- khung trang ---------------- */
