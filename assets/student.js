@@ -960,56 +960,149 @@
     return box;
   }
 
-  /* ----- Việc cho quả cầu nhiệm vụ: bắt buộc / thầy giao trước, rồi ôn câu sai, rồi gợi ý cá nhân hoá ----- */
-  const GC = { rem: ["Bắt buộc", "🔥", "#d97706"], asg: ["Thầy giao", "📘", "#4f46e5"], essay: ["Tự luận", "✍", "#7c3aed"], doing: ["Đang làm dở", "↻", "#0284c7"],
-    mis: ["Nhiệm vụ hôm nay", "★", "#5b3fd0"], rev: ["Sổ câu sai", "📌", "#e11d48"], fee: ["Học phí", "₫", "#b45309"], weak: ["Gợi ý cho em", "⚡", "#ea580c"],
-    nb: ["Sổ tay", "Σ", "#7c3aed"], casio: ["Casio", "🧮", "#0d9488"], learn: ["Tự luyện", "📝", "#2563eb"] };
-  const WHY = { asg: "Thầy giao cho lớp, có hạn nộp.", doing: "Bài em đang làm dở, đồng hồ vẫn chạy.", essay: "Bài tự luận thầy giao, cần nộp ảnh bài làm.",
-    mis: "Khoảng 15 phút mỗi ngày giữ chuỗi ngày học và ôn đúng phần em hay sai.", rev: "Ôn lại đúng lúc sắp quên giúp nhớ lâu, không mất điểm lặp lại.", fee: "Nhắc bố mẹ giúp thầy cô." };
+  /* ----- Quả cầu nhiệm vụ: việc thầy giao trước, rồi nhiệm vụ hôm nay, sổ câu sai, rồi kế hoạch tuần do hệ thống tự đề xuất ----- */
+  const GC = { asg: ["Thầy giao", "📘", "#4f46e5"], rem: ["Bắt buộc", "🔥", "#d97706"], essay: ["Thầy giao", "✍", "#4f46e5"], doing: ["Đang làm dở", "↻", "#0284c7"],
+    mis: ["Nhiệm vụ hôm nay", "★", "#5b3fd0"], rev: ["Sổ câu sai", "📌", "#e11d48"], weak: ["Kế hoạch tuần", "⚡", "#ea580c"], next: ["Kế hoạch tuần", "📗", "#0d9488"],
+    wk: ["Kế hoạch tuần", "🏁", "#2563eb"] };
+  const WHY = { asg: "Thầy giao cho lớp, có hạn nộp. Việc thầy giao luôn đứng đầu.", essay: "Bài tự luận thầy giao, nộp ảnh bài làm trước hạn.", doing: "Bài em đang làm dở, đồng hồ vẫn chạy.",
+    mis: "Khoảng 15 phút: câu em từng sai, bài em đang yếu và vài câu khó hơn một chút.", rev: "Ôn lại đúng lúc sắp quên giúp nhớ lâu, không mất điểm lặp lại." };
+  const WDS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+  const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const monday = (d) => { const t = new Date(d.getFullYear(), d.getMonth(), d.getDate()); t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return t; };
   const lessonsShort = (keys) => {
     const by = {};
     (keys || []).forEach((k) => { const L = LESSON[k]; if (L) (by[L.g] = by[L.g] || []).push("Bài " + L.l); });
     return Object.entries(by).map(([g, ls]) => "Lớp " + g + ": " + ls.join(" & ")).join(" · ");
   };
+  // các bài của học kì đang học (theo tháng), để chọn "bài học tiếp"
+  function termLessons(g) {
+    const T = (CUR[g] && CUR[g].terms) || {}, m = new Date().getMonth() + 1;
+    const r = m >= 8 || m === 1 ? (m >= 8 && m <= 10 ? T.GK1 || T.HK1 : T.HK1) : (m <= 3 ? T.GK2 || T.HK2 : T.HK2);
+    return r ? KT.lessonsInRange(g, r[0], r[1]) : KT.lessonsOf(g);
+  }
+  /* Kế hoạch tuần (thứ Hai → Chủ nhật), lập một lần đầu tuần cho khoá đang học, lưu trên máy:
+     mỗi ngày T2–T7 có 1 bài củng cố (bài yếu nhất chưa ôn) + 1 bài học tiếp trong học kì; Chủ nhật là bài kiểm tra tuần. */
+  function weekPlan(c) {
+    if (!c || !c.grade || !CUR[c.grade] || !sess) return null;
+    const g = c.grade, mon = monday(new Date()), key = "kt_plan_" + sess.code + "_" + c.id + "_" + ymd(mon);
+    const old = store.get(key, null);
+    if (old && old.v === 1) return old;
+    const agg = Object.fromEntries(KT.aggMastery(home.mastery, g).lessons.map((x) => [x.key, x]));
+    const ok = (k) => { const x = countsFor([k]); return x.MC + x.TF + x.SA >= 5; };
+    const all = KT.lessonsOf(g).filter(ok), term = termLessons(g).filter(ok);
+    const weak = all.filter((k) => agg[k] && agg[k].w >= 2 && agg[k].m < 0.6).sort((a, b) => agg[a].m - agg[b].m);
+    const mid = all.filter((k) => agg[k] && agg[k].w >= 2 && agg[k].m >= 0.6 && agg[k].m < 0.8).sort((a, b) => agg[a].m - agg[b].m);
+    const fix = weak.concat(mid);
+    const fresh = term.filter((k) => !agg[k] || agg[k].w < 2);
+    const nxt = fresh.length ? fresh : term.filter((k) => !fix.includes(k));
+    const today = (new Date().getDay() + 6) % 7, days = [], used = [];
+    let a = 0, b = 0;
+    for (let d = 0; d < 7; d++) {
+      const date = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + d), tasks = [];
+      if (d >= today) {
+        if (d < 6) {
+          if (fix.length) { const k = fix[a++ % fix.length]; tasks.push({ id: ymd(date) + "-f", type: "weak", keys: [k] }); used.push(k); }
+          if (nxt.length) { const k = nxt[b++ % nxt.length]; tasks.push({ id: ymd(date) + "-n", type: "next", keys: [k] }); used.push(k); }
+        } else {
+          const ks = [...new Set(used)].slice(0, 8);
+          if (ks.length) tasks.push({ id: ymd(date) + "-w", type: "wk", keys: ks });
+        }
+      }
+      days.push({ date: ymd(date), tasks });
+    }
+    const P = { v: 1, course: c.id, g, start: ymd(mon), made: ymd(new Date()), days };
+    store.set(key, P);
+    return P;
+  }
+  // việc trong kế hoạch: bắt đầu từ quả cầu thì ghi giờ; có bài nộp sau giờ đó (cùng ngày) là xong
+  const PKEY = () => "kt_plan_mark_" + (sess ? sess.code : "");
+  function planMarks() {
+    const M = store.get(PKEY(), {}), hist = home.history || [];
+    let ch = false;
+    for (const [id, m] of Object.entries(M)) {
+      if (m.done) continue;
+      if (hist.some((r) => new Date(r.submitted_at).getTime() > m.at && ymd(new Date(r.submitted_at)) === ymd(new Date(m.at)))) { m.done = ymd(new Date()); ch = true; }
+    }
+    if (ch) store.set(PKEY(), M);
+    return M;
+  }
+  function planTask(t, g) {
+    const keys = t.keys, vs = KT.videosFor(vids || [], keys), L = LESSON[keys[0]];
+    const mark = () => { const M = store.get(PKEY(), {}); M[t.id] = { at: Date.now() + clockSkew }; store.set(PKEY(), M); };
+    const agg = Object.fromEntries(KT.aggMastery(home.mastery, g).lessons.map((x) => [x.key, x]));
+    if (t.type === "weak") return { k: "weak", id: t.id, t: "Củng cố Bài " + L.l + ": " + L.name, short: "Củng cố Bài " + L.l, s: agg[keys[0]] ? "Em đang đúng " + pct(agg[keys[0]].m) + "% ở bài này." : "", plan: true,
+      cta: "Luyện cải thiện", go: () => { mark(); setup(improveBp(keys, { kind: "Kế hoạch tuần" })); }, video: vs.length ? () => KT.videoModal(vs, "Video " + L.name) : null, videoN: vs.length,
+      why: "Hệ thống chọn bài em làm sai nhiều nhất để củng cố trước khi học sang bài mới." };
+    if (t.type === "next") return { k: "next", id: t.id, t: "Học bài " + L.l + ": " + L.name, short: "Học Bài " + L.l, s: (vs.length ? "Xem video rồi " : "") + "làm bài kiểm tra ngắn của bài này.", plan: true,
+      cta: "Làm bài", go: () => { mark(); setup(KT.blueprint.lesson(L.g, L.l)); }, video: vs.length ? () => KT.videoModal(vs, "Video " + L.name) : null, videoN: vs.length,
+      why: "Bài trong học kì này em chưa luyện. Mỗi ngày học thêm một bài để không bị dồn trước kì kiểm tra." };
+    return { k: "wk", id: t.id, t: "Kiểm tra tuần: " + lessonsShort(keys), short: "Kiểm tra tuần", s: "Ôn lại các bài của tuần này trong 30 phút.", plan: true, cta: "Làm bài",
+      go: () => { mark(); setup({ kind: "Kiểm tra tuần", grade: g, title: "Kiểm tra cuối tuần · Toán " + g, lessons: keys, counts: { MC: 10, TF: 2, SA: 3 }, minutes: 30 }); },
+      why: "Cuối tuần kiểm tra lại để biết bài nào đã vững, bài nào tuần sau cần củng cố tiếp." };
+  }
   function globeItems(c) {
     const out = [];
-    const add = (k, o) => { const [cat, icon, color] = GC[k] || GC.learn; out.push(Object.assign({ k, cat, icon, color }, o)); };
-    const vidsOf = (keys) => KT.videosFor(vids || [], keys || []);
+    const add = (k, o) => { const [cat, icon, color] = GC[k] || GC.weak; out.push(Object.assign({ k, cat, icon, color }, o)); };
+    // 1. việc thầy cô giao (bài kiểm tra, tự luận) — luôn đứng đầu
+    const todo = todoItems();
+    todo.filter((it) => it.k === "asg" || it.k === "essay").forEach((it) => add(it.k, { t: it.t.replace(/^Bài thầy giao: /, ""), short: it.k === "essay" ? "Tự luận thầy giao" : null, s: it.s, cta: it.cta, go: it.go, teacher: true, why: WHY[it.k] }));
+    // 2. bài bổ sung bắt buộc (sau bài kiểm tra của thầy)
     (home.remedials || []).forEach((r) => {
-      const vs = vidsOf(r.lessons);
-      add("rem", { t: "Củng cố " + (lessonsShort(r.lessons) || "bài em còn yếu"), short: "Củng cố " + (lessonsShort(r.lessons).split(":")[0] || ""),
+      const vs = KT.videosFor(vids || [], r.lessons || []);
+      add("rem", { t: "Củng cố " + (lessonsShort(r.lessons) || "bài em còn yếu"), short: "Bài bổ sung", teacher: true,
         s: (r.detail && r.detail.length ? r.detail : (r.lessons || []).map((k) => ({ key: k }))).map((d) => (LESSON[d.key] ? LESSON[d.key].name : d.key) + (d.m != null ? " (" + pct(d.m) + "%)" : "")).join(" · "),
-        src: "Từ bài: " + (r.src_title || "") + (r.src_score != null ? " · " + fmt(r.src_score) + " điểm" : ""), chip: "Bắt buộc", urgent: true, req: true,
-        cta: r.doing ? "Làm tiếp" : "Làm ngay", go: () => startRemedial(r.id), video: vs.length ? () => KT.videoModal(vs, "Video ôn trước khi làm bài bổ sung") : null, videoN: vs.length,
-        why: "Bài kiểm tra vừa rồi em chưa vững các bài này. Xem video rồi làm khoảng 10 câu nhận biết – thông hiểu; làm xong mới làm lại được bài kiểm tra." });
+        src: "Từ bài: " + (r.src_title || "") + (r.src_score != null ? " · " + fmt(r.src_score) + " điểm" : ""),
+        cta: r.doing ? "Làm tiếp" : "Làm bài bổ sung", go: () => startRemedial(r.id), video: vs.length ? () => KT.videoModal(vs, "Video ôn trước khi làm bài bổ sung") : null, videoN: vs.length,
+        why: "Bài kiểm tra thầy giao em chưa vững các bài này. Làm xong bài bổ sung mới làm lại được bài kiểm tra." });
     });
-    todoItems().filter((it) => it.k !== "rem").forEach((it) => add(it.k, { t: it.t, short: it.k === "asg" ? "Bài thầy giao" : it.k === "rev" ? "Sổ câu sai" : null, s: it.s, chip: it.st,
-      cta: it.cta, go: it.go, urgent: it.urgent, req: ["asg", "doing", "essay"].includes(it.k), why: WHY[it.k] }));
-    // gợi ý cá nhân hoá: bài em làm nhiều mà còn sai nhiều (không trùng bài bổ sung)
-    const inRem = new Set((home.remedials || []).flatMap((r) => r.lessons || []));
-    const weak = KT.aggMastery(home.mastery, c && c.grade ? c.grade : null).lessons.filter((x) => x.w >= 2 && x.m < 0.6 && !inRem.has(x.key) && LESSON[x.key])
-      .sort((a, b) => a.m - b.m).slice(0, 2);
-    if (weak.length) {
-      const keys = weak.map((x) => x.key), vs = vidsOf(keys);
-      add("weak", { t: "Ôn bài yếu: " + lessonsShort(keys), short: "Ôn bài yếu", s: weak.map((x) => LESSON[x.key].name + " (" + pct(x.m) + "%)").join(" · "),
-        chip: pct(weak[0].m) + "%", cta: "Luyện cải thiện", go: () => setup(improveBp(keys, { kind: "Ôn bài yếu" })),
-        video: vs.length ? () => KT.videoModal(vs, "Video ôn bài yếu") : null, videoN: vs.length,
-        why: "Trong các bài em đã làm, em đúng dưới 60% ở " + (weak.length > 1 ? "những bài này" : "bài này") + "." });
-    }
-    if (c && c.id === "LT_CASIO" && window.KHCalc) add("casio", { t: "Luyện giải toán Casio", s: "Mở máy tính fx-580VN X để thực hành ngay", chip: "fx-580", cta: "Mở máy tính", go: () => window.KHCalc.open() });
-    const gbk = c && c.grade ? nbGradeBook(c.grade) : null;
-    if (gbk) add("nb", { t: "Sổ tay Toán " + c.grade, short: "Sổ tay công thức", s: "Tra nhanh công thức, định lí trước khi làm bài", chip: "Σ", cta: "Mở sổ tay", go: () => openNote(null, null, gbk.id) });
-    if (c) add("learn", { t: "Luyện đề " + (c.short_title || c.title), short: "Luyện đề tự do", s: "Kho đề và bài luyện theo chương của khoá em đang học", chip: "Đề thi", cta: "Chọn đề", go: () => go("learn") });
-    return out.slice(0, 8);
+    // 3. bài đang dở, nhiệm vụ hôm nay, sổ câu sai đến hạn
+    todo.filter((it) => ["doing", "mis", "rev"].includes(it.k)).forEach((it) => add(it.k, { t: it.t, short: it.k === "rev" ? "Ôn câu sai" : it.k === "mis" ? "Nhiệm vụ 15 phút" : null, s: it.s, cta: it.cta, go: it.go, why: WHY[it.k] }));
+    // 4. kế hoạch tuần của hôm nay (chưa xong)
+    const P = weekPlan(c), M = planMarks(), td = ymd(new Date());
+    const day = P && P.days.find((d) => d.date === td);
+    if (day) day.tasks.filter((t) => !(M[t.id] && M[t.id].done)).forEach((t) => { const x = planTask(t, P.g); add(x.k, x); });
+    return out;
+  }
+  // số việc đã xong hôm nay: việc trong kế hoạch tuần + nhiệm vụ hôm nay
+  function doneTodayCount() {
+    const td = ymd(new Date()), M = store.get(PKEY(), {}), ms = home.mission;
+    return Object.values(M).filter((m) => m.done === td).length + (ms && ms.status === "done" ? 1 : 0);
+  }
+  function weekRoadmap(P) {
+    if (!P) return h("p", { class: "wk-note" }, "Em chọn một khoá Toán theo lớp để hệ thống lập kế hoạch tuần.");
+    const M = store.get(PKEY(), {}), td = ymd(new Date());
+    const doneN = P.days.reduce((s, d) => s + d.tasks.filter((t) => M[t.id] && M[t.id].done).length, 0), all = P.days.reduce((s, d) => s + d.tasks.length, 0);
+    return h("div", {},
+      h("div", { class: "wk-h" }, h("b", {}, "Kế hoạch tuần · Toán " + P.g), h("span", {}, "Đã xong " + doneN + "/" + all + " việc")),
+      h("ol", { class: "wk-days" }, P.days.map((d, i) => {
+        const dt = new Date(d.date + "T00:00:00"), past = d.date < td, isToday = d.date === td;
+        return h("li", { class: "wk-day" + (isToday ? " today" : "") + (past ? " past" : "") },
+          h("div", { class: "wk-dn" }, WDS[i], h("small", {}, dt.getDate() + "/" + (dt.getMonth() + 1) + (isToday ? " · hôm nay" : ""))),
+          d.tasks.length ? h("ul", { class: "wk-ts" }, d.tasks.map((t) => {
+            const x = planTask(t, P.g), dn = M[t.id] && M[t.id].done;
+            return h("li", { class: "wk-t" + (dn ? " done" : past ? " miss" : "") }, dn ? "✓ " : "", x.short + " · " + (LESSON[t.keys[0]] ? LESSON[t.keys[0]].name : ""));
+          })) : h("span", { class: "wk-note" }, past ? "—" : "Nghỉ / ôn tự do"));
+      })),
+      h("p", { class: "wk-note" }, "Kế hoạch tự lập vào thứ Hai từ kết quả các bài em đã làm. Việc thầy cô giao luôn được xếp trước kế hoạch."));
   }
   function taskGlobe(st, mine, c) {
     const items = globeItems(c);
-    const today = new Date().toDateString();
-    const doneToday = (home.history || []).filter((r) => new Date(r.submitted_at).toDateString() === today).length;
+    // việc vừa xong kể từ lần mở trước -> chúc mừng ngắn
+    try {
+      const prev = JSON.parse(sessionStorage.getItem("kt_globe_prev") || "[]"), now = items.map((x) => x.id || x.t);
+      const gone = prev.filter((p) => !now.includes(p.id));
+      if (gone.length) setTimeout(() => KT.toast("Đã xong: " + gone.map((g) => g.t).join(", ") + " ✓", "ok"), 600);
+      sessionStorage.setItem("kt_globe_prev", JSON.stringify(items.map((x) => ({ id: x.id || x.t, t: x.short || x.t }))));
+    } catch { /* trình duyệt chặn sessionStorage thì bỏ qua lời chúc */ }
+    const P = weekPlan(c);
+    const tmr = ymd(new Date(Date.now() + 864e5)), td = P && P.days.find((d) => d.date === tmr);
     return KT.taskGlobe({
-      greet: greet(), name: firstName(), items, doneToday, required: items.filter((x) => x.req).length,
+      greet: greet(), name: firstName(), items, doneToday: doneTodayCount(),
       sub: (st.class ? "Lớp " + st.class + " · " : "") + mine.length + " khoá học",
       streak: home.streak || 0, credits: credit ? credit.credits : null, onCredits: creditModal,
+      tomorrow: td ? td.tasks.map((t) => planTask(t, P.g).short) : null,
+      extra: { label: "Muốn học thêm? Vào kho đề", go: () => go("learn") },
+      roadmap: weekRoadmap(P),
       dock: [window.KHCalc && (!c || !c.grade || c.grade >= 6) ? { label: "🧮 fx-580", go: () => window.KHCalc.open() } : null].filter(Boolean),
     });
   }

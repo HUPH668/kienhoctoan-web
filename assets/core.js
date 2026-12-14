@@ -280,7 +280,7 @@
       if (e < 0) continue;
       const aligns = (spec[0].replace(/[pmb]\s*\{[^}]*\}/g, "l").replace(/[@!>]\s*\{[^}]*\}|<\s*\{[^}]*\}/g, "").replace(/\*\s*\{(\d+)\}\s*\{([^}]*)\}/g, (_, n, x) => x.repeat(+n)).match(/[lcrX]/g) || []).map((x) => (x === "X" ? "l" : x));
       const border = spec[0].includes("|");
-      let body = s.slice(spec[1], e)
+      const body = s.slice(spec[1], e)
         .replace(/\\(hline|toprule|midrule|bottomrule)(?![a-zA-Z])/g, "\\\\")
         .replace(/\\(endhead|endfirsthead|endfoot|endlastfoot)(?![a-zA-Z])/g, "")
         .replace(/\\cline\s*\{[^}]*\}/g, "").replace(/\\rowcolor\s*(\[[^\]]*\])?\s*\{[^}]*\}/g, "");
