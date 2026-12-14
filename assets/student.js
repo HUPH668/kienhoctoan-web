@@ -148,6 +148,7 @@
       ],
       window.KHCalc ? mi("calc", "Máy tính cầm tay", () => window.KHCalc.open()) : null,
       inExam || !credit ? null : mi("tests", "Điểm làm bài: còn " + credit.credits, creditModal),
+      inExam ? null : mi("tests", "Thẻ SBD & QR đăng nhập", () => showLoginCardModal(sess)),
       inExam ? null : mi("tests", "Học phí" + (feeOwed().length ? " (" + feeOwed().length + " tháng chưa xong)" : ""), feeModal),
       mi("moon", "Đổi giao diện sáng/tối", () => document.getElementById("themeBtn").click()),
       h("div", { class: "dd-sep" }), mi("out", "Đăng xuất", out));
@@ -274,7 +275,7 @@
       em.focus({ preventScroll: true });
       return;
     }
-    const code = h("input", { id: "code", autocomplete: "username", placeholder: "VD: 000012", autocapitalize: "characters", inputmode: "numeric", required: true });
+    const code = h("input", { id: "code", autocomplete: "username", placeholder: "VD: 000012 hoặc 0938...", autocapitalize: "characters", inputmode: "tel", required: true });
     const pin = h("input", { id: "pin", type: "password", inputmode: "numeric", autocomplete: "current-password", placeholder: "6 chữ số", required: true });
     const err = h("div", { class: "note bad" + (msg ? "" : " hidden") }, msg || "");
     const btn = h("button", { class: "btn", type: "submit" }, "Đăng nhập");
@@ -289,7 +290,7 @@
       try {
         const d = ts ? await postLogin({ code: code.value, pin: pin.value, turnstile: ts.token() })
           : await api.rpc("student_login", { p_code: code.value, p_pin: pin.value });
-        sess = d; store.set("kt_stu", d); KT.setCenter(d.center);
+        sess = d; store.set("kt_stu", d); if (d.code) store.set("kt_reg_code", d.code); KT.setCenter(d.center);
         if (d.grade && !store.get("kt_grade", null)) { grade = +d.grade; store.set("kt_grade", grade); }
         renderHome().then(runPending);
         if (d.new_code) { store.set("kt_reg_code", d.new_code); const cl = KT.modal([h("h3", {}, "Em đã có số báo danh mới"), h("p", {}, "Từ nay em đăng nhập bằng số báo danh dưới đây và mã PIN cũ. Số này cũng là số báo danh em tô trên phiếu trả lời trắc nghiệm."),
@@ -305,12 +306,115 @@
       btn.disabled = false;
     } },
       h("h1", {}, "Đăng nhập"), pendingNote(), tabs,
-      h("p", { class: "sub" }, "Nhập số báo danh (6 chữ số) và mã PIN thầy cô phát cho em."),
-      h("label", { for: "code" }, "Số báo danh"), code, h("label", { for: "pin" }, "Mã PIN"), pin, tsWrap, err, btn,
-      h("p", { class: "reg-link" }, "Chưa có tài khoản? ", h("button", { type: "button", class: "linkbtn", onclick: () => renderRegister() }, "Đăng ký")));
-    const saved = store.get("kt_reg_code", null); if (saved && !code.value) code.value = saved;
+      h("p", { class: "sub" }, "Nhập Số báo danh (6 chữ số) hoặc Số điện thoại đã đăng ký cùng mã PIN."),
+      h("label", { for: "code" }, "Số báo danh hoặc Số điện thoại"), code, h("label", { for: "pin" }, "Mã PIN"), pin, tsWrap, err, btn,
+      h("p", { class: "reg-link" },
+        h("button", { type: "button", class: "linkbtn", onclick: () => renderForgotPin(code.value.trim()) }, "Quên SBD / Mã PIN?"),
+        " · Chưa có tài khoản? ",
+        h("button", { type: "button", class: "linkbtn", onclick: () => renderRegister() }, "Đăng ký")));
+    const qsSbd = new URLSearchParams(location.search).get("sbd");
+    const saved = (qsSbd && qsSbd.trim()) || store.get("kt_reg_code", null);
+    if (saved && !code.value) code.value = saved;
     authOpen(form);
     (code.value ? pin : code).focus({ preventScroll: true });
+  }
+
+  /* ---------------- thẻ SBD & QR đăng nhập (tải ảnh PNG về điện thoại) ---------------- */
+  function showLoginCardModal(info) {
+    if (!info || !info.code) return;
+    const loginUrl = "https://kienhoctoan.vn/?dn=1&sbd=" + encodeURIComponent(info.code);
+    const qrSrc = "https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=6&data=" + encodeURIComponent(loginUrl);
+    const dlPng = () => {
+      const cv = document.createElement("canvas");
+      cv.width = 760; cv.height = 420;
+      const ctx = cv.getContext("2d");
+      const g = ctx.createLinearGradient(0, 0, 760, 420);
+      g.addColorStop(0, "#4527a0"); g.addColorStop(1, "#6d28d9");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 760, 420);
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.roundRect(22, 22, 716, 376, 20); ctx.fill();
+      ctx.fillStyle = "#4527a0"; ctx.font = "800 22px system-ui,sans-serif";
+      ctx.fillText("KIẾN HỌC TOÁN · THẺ ĐĂNG NHẬP HỌC SINH", 48, 68);
+      ctx.fillStyle = "#64748b"; ctx.font = "600 16px system-ui,sans-serif";
+      ctx.fillText("Họ và tên:", 48, 120);
+      ctx.fillStyle = "#0f172a"; ctx.font = "800 26px system-ui,sans-serif";
+      ctx.fillText(String(info.name || ""), 48, 154);
+      ctx.fillStyle = "#64748b"; ctx.font = "600 16px system-ui,sans-serif";
+      ctx.fillText("Số báo danh (SBD):", 48, 206);
+      ctx.fillStyle = "#4527a0"; ctx.font = "900 44px ui-monospace,Consolas,monospace";
+      ctx.fillText(String(info.code || ""), 48, 258);
+      ctx.fillStyle = "#475569"; ctx.font = "600 16px system-ui,sans-serif";
+      if (info.phone) ctx.fillText("SĐT đăng ký: " + info.phone + " (có thể dùng SĐT để đăng nhập)", 48, 304);
+      ctx.fillStyle = "#64748b"; ctx.font = "500 14px system-ui,sans-serif";
+      ctx.fillText("Quét mã QR hoặc vào kienhoctoan.vn để đăng nhập. Đừng tạo tài khoản mới nếu quên PIN!", 48, 368);
+      const finish = () => {
+        const a = document.createElement("a");
+        a.href = cv.toDataURL("image/png");
+        a.download = "the-dang-nhap-" + info.code + ".png";
+        a.click();
+      };
+      const qrImg = new Image();
+      qrImg.crossOrigin = "anonymous";
+      qrImg.onload = () => { ctx.drawImage(qrImg, 520, 110, 180, 180); ctx.fillStyle = "#64748b"; ctx.font = "600 13px system-ui,sans-serif"; ctx.fillText("Quét QR đăng nhập nhanh", 530, 312); finish(); };
+      qrImg.onerror = finish;
+      qrImg.src = qrSrc;
+    };
+    const cl = KT.modal([
+      h("h3", {}, "Thẻ đăng nhập học sinh"),
+      h("div", { style: "display:flex;gap:18px;flex-wrap:wrap;align-items:center;padding:16px;border-radius:16px;background:linear-gradient(135deg,#f5f3ff,#ffffff);border:1.5px solid #ddd6fe;margin:10px 0" },
+        h("div", { style: "flex:1 1 220px;min-width:0" },
+          h("div", { style: "font-size:12.5px;color:#64748b;font-weight:700" }, "HỌC SINH"),
+          h("div", { style: "font-size:19px;font-weight:800;color:#1e1b4b;margin-bottom:8px" }, info.name || ""),
+          h("div", { style: "font-size:12.5px;color:#64748b;font-weight:700" }, "SỐ BÁO DANH (MÃ ĐĂNG NHẬP)"),
+          h("div", { class: "mono", style: "font-size:32px;font-weight:900;letter-spacing:.12em;color:#4527a0;margin:2px 0 8px" }, info.code),
+          info.phone ? h("div", { style: "font-size:13.5px;color:#334155" }, "SĐT đăng nhập: ", h("b", {}, info.phone)) : null,
+          h("div", { style: "font-size:12.5px;color:#64748b;margin-top:6px" }, "Em lưu ảnh thẻ này vào điện thoại để không quên SBD và không phải tạo tài khoản mới nhé.")),
+        h("div", { style: "text-align:center;flex:none" },
+          h("img", { src: qrSrc, alt: "QR đăng nhập " + info.code, width: 140, height: 140, style: "border-radius:10px;border:1px solid #e2e8f0;background:#fff;padding:4px" }),
+          h("div", { style: "font-size:11.5px;color:#64748b;margin-top:4px" }, "Quét QR mở sẵn SBD"))),
+      h("div", { class: "acts" },
+        h("button", { type: "button", class: "btn acc", onclick: dlPng }, "Lưu ảnh thẻ (.png)"),
+        h("button", { type: "button", class: "btn ghost", onclick: () => cl() }, "Đóng")),
+    ]);
+  }
+
+  /* ---------------- quên SBD / mã PIN ---------------- */
+  function renderForgotPin(prefill) {
+    showPortal();
+    const B = KT.BRAND;
+    const ident = h("input", { id: "fpIdent", type: "text", value: prefill || "", placeholder: "Nhập SĐT, SBD (6 số) hoặc Họ tên đầy đủ", required: true });
+    const note = h("input", { id: "fpNote", type: "text", placeholder: "VD: Lớp 8A1 (không bắt buộc)", maxlength: 180 });
+    const err = h("div", { class: "note bad hidden" });
+    const btn = h("button", { class: "btn", type: "submit" }, "Tìm lại SBD & Gửi yêu cầu đặt lại PIN");
+    const form = h("form", { class: "login panel", onsubmit: async (e) => {
+      e.preventDefault(); err.classList.add("hidden");
+      if (!ident.value.trim()) { err.textContent = "Em nhập SĐT, SBD hoặc Họ tên đầy đủ nhé."; err.classList.remove("hidden"); return; }
+      btn.disabled = true;
+      try {
+        const r = await api.rpc("student_request_pin_reset", { p_ident: ident.value.trim(), p_note: note.value.trim() || null });
+        if (r && r.error) throw new Error(r.error);
+        store.set("kt_reg_code", r.code);
+        const zaloUrl = B.phone ? ("https://zalo.me/" + String(B.phone).replace(/[^0-9]/g, "")) : "";
+        authOpen(h("div", { class: "login panel regdone" },
+          h("h1", {}, "Đã tìm thấy tài khoản!"),
+          h("p", { class: "sub" }, "Học sinh: ", h("b", {}, r.name), " — Số báo danh của em là:"),
+          h("div", { class: "regcode" }, r.code),
+          h("p", {}, "Hệ thống đã gửi yêu cầu đặt lại mã PIN về trang Quản trị của ", h("b", {}, B.teacher || "thầy"), ". Em ", h("b", {}, "không cần tạo tài khoản mới"), " để giữ nguyên điểm và lịch sử làm bài nhé!"),
+          zaloUrl ? h("p", { class: "sub" }, "Cần mở ngay trong giờ học? ", h("a", { href: zaloUrl, target: "_blank", rel: "noopener", style: "font-weight:700" }, "Nhắn Zalo " + (B.teacher || "thầy") + " (" + KT.phoneFmt(B.phone) + ") →")) : null,
+          h("div", { class: "acts", style: "justify-content:center;margin-top:12px" },
+            h("button", { class: "btn", type: "button", onclick: () => renderLogin() }, "Quay lại Đăng nhập"))));
+        return;
+      } catch (ex) { err.textContent = ex.message || String(ex); err.classList.remove("hidden"); }
+      btn.disabled = false;
+    } },
+      h("h1", {}, "Quên SBD / Mã PIN"),
+      h("p", { class: "sub" }, "Nhập Số điện thoại đã đăng ký (hoặc SBD / Họ tên). Hệ thống sẽ hiện lại Số báo danh và báo thầy đặt lại mã PIN mới cho em — không cần tạo tài khoản mới!"),
+      h("label", { for: "fpIdent" }, "Số điện thoại, SBD hoặc Họ tên"), ident,
+      h("label", { for: "fpNote" }, "Lớp / Lời nhắn thêm cho thầy (tuỳ chọn)"), note,
+      err, btn,
+      h("p", { class: "reg-link" }, h("button", { type: "button", class: "linkbtn", onclick: () => renderLogin() }, "← Quay lại Đăng nhập")));
+    authOpen(form);
+    ident.focus({ preventScroll: true });
   }
 
   /* ---------------- tạo tài khoản giáo viên (trong cùng cửa sổ) ---------------- */
@@ -384,8 +488,25 @@
   async function postRegister(body) {
     const rr = await fetch("/api/dang-ky", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const r = await rr.json().catch(() => ({}));
-    if (!rr.ok || !r || r.error || !r.code) throw new Error((r && r.error) || "Chưa đăng ký được. Em thử lại sau ít phút nhé.");
+    if (!rr.ok || !r || r.error || !r.code) throw Object.assign(new Error((r && r.error) || "Chưa đăng ký được. Em thử lại sau ít phút nhé."), { data: r });
     return r;
+  }
+  function normPhoneClient(v) {
+    let d = String(v || "").replace(/[^0-9]/g, "");
+    if (/^84[0-9]{8,10}$/.test(d)) d = "0" + d.slice(2);
+    return d;
+  }
+  function showDupErr(errEl, ex) {
+    errEl.innerHTML = "";
+    errEl.append(h("div", {}, ex.message || String(ex)));
+    if (ex && ex.data && ex.data.duplicate && ex.data.existing_code) {
+      const ec = ex.data.existing_code;
+      errEl.append(h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:8px" },
+        h("button", { type: "button", class: "btn sm", onclick: () => { store.set("kt_reg_code", ec); renderLogin(); } }, "Đăng nhập bằng SBD " + ec),
+        h("button", { type: "button", class: "btn ghost sm", onclick: () => renderForgotPin(ec) }, "Quên mã PIN?")));
+    }
+    errEl.classList.remove("hidden");
+    errEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
   /* ---------------- đăng ký tự học online (chọn 1 hoặc nhiều khoá học) ---------------- */
@@ -397,13 +518,15 @@
     const picker = KT.courses ? KT.courses.picker({ catalog, selected: preSel, compact: true }) : null;
     const pin = h("input", { id: "oPin", type: "password", inputmode: "numeric", autocomplete: "new-password", placeholder: "6 chữ số", required: true, maxlength: 6, pattern: "[0-9]{6}" });
     const pin2 = h("input", { id: "oPin2", type: "password", inputmode: "numeric", autocomplete: "new-password", placeholder: "Nhập lại 6 chữ số", required: true, maxlength: 6 });
-    const phone = h("input", { id: "oPhone", type: "tel", inputmode: "tel", autocomplete: "tel", placeholder: "Không bắt buộc" });
+    const phone = h("input", { id: "oPhone", type: "tel", inputmode: "tel", autocomplete: "tel", placeholder: "VD: 0938123456 (bắt buộc)", required: true });
     const err = h("div", { class: "note bad hidden" });
     const ts = turnstileWidget();
     const btn = h("button", { class: "btn", type: "submit" }, "Tạo tài khoản và vào học");
     const form = h("form", { class: "login panel reg-courses-form", onsubmit: async (e) => {
       e.preventDefault(); err.classList.add("hidden");
       const bad = (m) => { err.textContent = m; err.classList.remove("hidden"); err.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
+      const ph = normPhoneClient(phone.value);
+      if (!/^0[0-9]{8,10}$/.test(ph)) return bad("Em cần nhập đúng số điện thoại (của em hoặc phụ huynh, 9–11 chữ số) để đăng nhập và lấy lại mã PIN khi quên.");
       const picked = picker ? picker.getSelected() : [];
       if (!picked.length) return bad("Em chọn ít nhất 1 khoá học muốn theo học nhé.");
       if (!/^[0-9]{6}$/.test(pin.value)) return bad("Mã PIN phải gồm đúng 6 chữ số.");
@@ -416,7 +539,7 @@
       try {
         const r = await postRegister({
           p_name: name.value, p_grade: inferredG, p_pin: pin.value,
-          p_phone: phone.value || null, p_center: +info.center || null, p_courses: picked, turnstile: ts.token(),
+          p_phone: ph, p_center: +info.center || null, p_courses: picked, turnstile: ts.token(),
         });
         store.set("kt_reg_code", r.code);
         grade = +r.grade || inferredG; store.set("kt_grade", grade);
@@ -425,17 +548,19 @@
         sess = d; store.set("kt_stu", d); KT.setCenter(d.center);
         await renderHome();
         const cl = KT.modal([h("h3", {}, "Chào mừng " + r.name + "!"),
-          h("p", {}, "Số báo danh (mã đăng nhập) của em là:"),
+          h("p", {}, "Số báo danh của em là (lần sau có thể đăng nhập bằng SBD này hoặc SĐT ", h("b", {}, ph), "):"),
           h("p", { class: "mono", style: "font-size:30px;font-weight:800;letter-spacing:.12em;text-align:center;margin:10px 0" }, r.code),
-          h("p", {}, "Em đã đăng ký ", h("b", {}, picked.length + " khoá học"), ". Ghi lại số báo danh và mã PIN để đăng nhập lần sau nhé!" + (r.credits ? " Em được tặng " + r.credits + " điểm làm bài." : "")),
-          h("div", { class: "acts" }, h("button", { class: "btn", onclick: () => { cl(); runPending(); } }, "Em đã ghi lại, vào học ngay"))]);
-      } catch (ex) { bad(ex.message); ts.reset(); btn.disabled = false; }
+          h("p", {}, "Em đã đăng ký ", h("b", {}, picked.length + " khoá học"), "." + (r.credits ? " Em được tặng " + r.credits + " điểm làm bài." : "") + " Lưu ảnh thẻ để không quên tài khoản nhé!"),
+          h("div", { class: "acts" },
+            h("button", { type: "button", class: "btn ghost", onclick: () => { cl(); showLoginCardModal({ name: r.name, code: r.code, phone: ph }); } }, "Xem & Lưu thẻ QR"),
+            h("button", { class: "btn", onclick: () => { cl(); runPending(); } }, "Em đã ghi lại, vào học ngay"))]);
+      } catch (ex) { showDupErr(err, ex); ts.reset(); btn.disabled = false; }
     } },
       h("h1", {}, "Đăng ký tài khoản học sinh"), pendingNote(), modeBox,
       h("p", { class: "sub" }, "Chọn 1 hoặc nhiều khoá học em quan tâm — hệ thống sẽ tập trung đề xuất đúng bài giảng, bài tập và đề thi của khoá đó." + (info.online_credits ? " Tặng " + info.online_credits + " điểm làm bài." : "")),
       h("div", { class: "two" },
-        h("div", {}, h("label", { for: "oName" }, "Họ và tên"), name),
-        h("div", {}, h("label", { for: "oPhone" }, "Số điện thoại (không bắt buộc)"), phone)),
+        h("div", {}, h("label", { for: "oName" }, "Họ và tên *"), name),
+        h("div", {}, h("label", { for: "oPhone" }, "Số điện thoại (HS hoặc phụ huynh) *"), phone)),
       h("div", { class: "two" },
         h("div", {}, h("label", { for: "oPin" }, "Tự đặt mã PIN (6 số)"), pin),
         h("div", {}, h("label", { for: "oPin2" }, "Nhập lại mã PIN"), pin2)),
@@ -483,7 +608,7 @@
       h("option", { value: "none" }, "Chưa có lớp – thầy sẽ xếp lớp"));
     const pin = h("input", { id: "rPin", type: "password", inputmode: "numeric", autocomplete: "new-password", placeholder: "6 chữ số", required: true, maxlength: 6, pattern: "[0-9]{6}" });
     const pin2 = h("input", { id: "rPin2", type: "password", inputmode: "numeric", autocomplete: "new-password", placeholder: "Nhập lại 6 chữ số", required: true, maxlength: 6 });
-    const phone = h("input", { id: "rPhone", type: "tel", inputmode: "tel", autocomplete: "tel", placeholder: "Không bắt buộc" });
+    const phone = h("input", { id: "rPhone", type: "tel", inputmode: "tel", autocomplete: "tel", placeholder: "VD: 0938123456 (bắt buộc)", required: true });
     const note = h("input", { id: "rNote", placeholder: "VD: học ca tối thứ 3 – 5 (không bắt buộc)", maxlength: 200 });
     const ts = turnstileWidget();
     const err = h("div", { class: "note bad hidden" });
@@ -491,6 +616,8 @@
     const form = h("form", { class: "login panel", onsubmit: async (e) => {
       e.preventDefault(); err.classList.add("hidden");
       const bad = (m) => { err.textContent = m; err.classList.remove("hidden"); };
+      const ph = normPhoneClient(phone.value);
+      if (!/^0[0-9]{8,10}$/.test(ph)) return bad("Em cần nhập đúng số điện thoại (của em hoặc phụ huynh, 9–11 chữ số) để đăng nhập và lấy lại mã PIN khi quên.");
       if (!cls.value) return bad("Em chọn lớp nhé.");
       if (!/^[0-9]{6}$/.test(pin.value)) return bad("Mã PIN phải gồm đúng 6 chữ số.");
       if (pin.value !== pin2.value) return bad("Hai lần nhập mã PIN chưa giống nhau.");
@@ -498,24 +625,26 @@
       btn.disabled = true;
       try {
         const picked = extraPicker ? extraPicker.getSelected() : [];
-        const r = await postRegister({ mode: "center", p_center: +info.center || null, p_name: name.value, p_class: cls.value === "none" ? null : +cls.value, p_pin: pin.value, p_phone: phone.value || null, p_note: note.value || null, p_courses: picked.length ? picked : null, turnstile: ts.token() });
+        const r = await postRegister({ mode: "center", p_center: +info.center || null, p_name: name.value, p_class: cls.value === "none" ? null : +cls.value, p_pin: pin.value, p_phone: ph, p_note: note.value || null, p_courses: picked.length ? picked : null, turnstile: ts.token() });
         store.set("kt_reg_code", r.code);
         shell(h("div", { class: "login panel regdone" },
           h("h1", {}, "Đã gửi đăng ký!"),
           h("p", { class: "sub" }, "Số báo danh (mã đăng nhập) của em là"),
           h("div", { class: "regcode" }, r.code),
-          h("p", {}, "Em ghi lại mã này. Khi ", B.teacher || "thầy", " duyệt xong, em đăng nhập bằng mã này và mã PIN em vừa đặt."),
+          h("p", {}, "Khi ", B.teacher || "thầy", " duyệt xong, em đăng nhập bằng SBD này hoặc SĐT ", h("b", {}, ph), " cùng mã PIN em vừa đặt."),
           B.phone ? h("p", { class: "sub" }, "Muốn được duyệt nhanh, em nhắn ", B.teacher || "thầy", " qua số ", h("a", { href: "tel:" + B.phone }, KT.phoneFmt(B.phone)), ".") : null,
-          h("button", { class: "btn", type: "button", onclick: () => renderLogin() }, "Về trang đăng nhập")));
-      } catch (ex) { bad(ex.message); ts.reset(); btn.disabled = false; }
+          h("div", { class: "acts", style: "justify-content:center;margin-top:10px" },
+            h("button", { class: "btn ghost", type: "button", onclick: () => showLoginCardModal({ name: r.name, code: r.code, phone: ph }) }, "Lưu ảnh thẻ QR"),
+            h("button", { class: "btn", type: "button", onclick: () => renderLogin() }, "Về trang đăng nhập"))));
+      } catch (ex) { showDupErr(err, ex); ts.reset(); btn.disabled = false; }
     } },
       h("h1", {}, "Đăng ký tài khoản"), pendingNote(), modeBox,
       h("p", { class: "sub" }, "Dành cho học sinh đang học ở trung tâm. Tài khoản dùng được sau khi thầy duyệt."),
       cenBox,
-      h("label", { for: "rName" }, "Họ và tên"), name,
-      h("label", { for: "rClass" }, "Lớp"), cls,
-      h("div", { class: "two" }, h("div", {}, h("label", { for: "rPin" }, "Tự đặt mã PIN"), pin), h("div", {}, h("label", { for: "rPin2" }, "Nhập lại mã PIN"), pin2)),
-      h("label", { for: "rPhone" }, "Số điện thoại của em hoặc phụ huynh"), phone,
+      h("label", { for: "rName" }, "Họ và tên *"), name,
+      h("label", { for: "rClass" }, "Lớp *"), cls,
+      h("div", { class: "two" }, h("div", {}, h("label", { for: "rPin" }, "Tự đặt mã PIN *"), pin), h("div", {}, h("label", { for: "rPin2" }, "Nhập lại mã PIN *"), pin2)),
+      h("label", { for: "rPhone" }, "Số điện thoại của em hoặc phụ huynh *"), phone,
       h("label", { for: "rNote" }, "Lời nhắn cho thầy"), note,
       extraPicker ? h("details", { class: "cpk-det" }, h("summary", {}, "Chọn thêm khoá luyện thi online (tuỳ chọn)"), extraPicker.el) : null,
       ts.box, err, btn, back);

@@ -277,6 +277,7 @@
     try { d = await T("t_admin_dashboard", { p_days: dashDays }); }
     catch (e) { el.innerHTML = ""; return fail(e); }
     el.innerHTML = "";
+    await pinResetPanel(el, true);
     const s = d.summary || {};
     ov.n_topups = +s.pending_topups || 0;
     const me = ov.me || {}, hr = new Date().getHours();
@@ -2993,7 +2994,121 @@
     } }, "Duyệt tất cả (đã chọn lớp)")));
     el.append(box);
   }
+  /* ---------------- yêu cầu đặt lại PIN & gộp tài khoản trùng ---------------- */
+  async function pinResetPanel(el, compact) {
+    let reqs = [];
+    try { reqs = (await T("t_pin_requests")) || []; } catch (_) { return; }
+    if (!reqs.length && compact) return;
+    if (!reqs.length) {
+      el.append(h("div", { class: "panel", style: "margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap" },
+        h("div", {}, h("b", {}, "Quản lí tài khoản & Chống tạo trùng"), h("div", { class: "sub", style: "margin-top:2px" }, "Không có yêu cầu đặt lại mã PIN nào đang chờ.")),
+        h("button", { type: "button", class: "btn ghost sm", onclick: () => openDuplicatesModal() }, "Tìm & Gộp tài khoản trùng")));
+      return;
+    }
+    const box = h("div", { class: "panel", style: "margin-bottom:16px;border:1.5px solid #fca5a5;background:linear-gradient(135deg,#fff5f5,var(--surface))" });
+    box.append(h("div", { class: "review-t", style: "margin-bottom:10px" },
+      h("h3", { style: "margin:0;color:#b91c1c" }, "🔔 Yêu cầu đặt lại mã PIN (" + reqs.length + ")"),
+      h("span", { class: "sp" }),
+      h("button", { type: "button", class: "btn ghost sm", onclick: () => openDuplicatesModal() }, "Tìm & Gộp tài khoản trùng")));
+    const list = h("div", { style: "display:flex;flex-direction:column;gap:8px" });
+    reqs.forEach((r) => {
+      const pinIn = h("input", { type: "text", inputmode: "numeric", maxlength: 6, placeholder: "PIN 6 số (trống = tự sinh)", style: "width:170px;padding:6px 9px;font-size:13px" });
+      const row = h("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:11px;background:var(--surface);border:1px solid var(--line)" },
+        h("div", { style: "min-width:200px;flex:1" },
+          h("div", {}, h("b", {}, r.name), " · SBD ", h("code", { class: "mono", style: "font-weight:800;color:var(--brand)" }, r.code),
+            r.class_name ? " · " + r.class_name : (r.grade ? " · Khối " + r.grade : "")),
+          h("div", { class: "sub", style: "font-size:12.5px;margin-top:2px" },
+            (r.phone ? "SĐT: " + r.phone + " · " : "") + (r.note ? "Ghi chú: " + r.note + " · " : "") + ago(r.created_at))),
+        h("div", { style: "display:flex;align-items:center;gap:6px;flex-wrap:wrap" },
+          pinIn,
+          h("button", { type: "button", class: "btn sm", onclick: async () => {
+            const p = pinIn.value.trim();
+            if (p && !/^[0-9]{6}$/.test(p)) return KT.toast("Mã PIN phải gồm đúng 6 chữ số (hoặc để trống để tự sinh).", "bad");
+            try {
+              const res = await T("t_pin_request_resolve", { p_req_id: r.id, p_new_pin: p || null, p_dismiss: false });
+              if (res && res.error) return KT.toast(res.error, "bad");
+              const msgTxt = "Kiến Học Toán gửi em " + res.name + ":\n- Số báo danh: " + res.code + (res.phone ? " (hoặc SĐT " + res.phone + ")" : "") + "\n- Mã PIN mới: " + res.pin + "\n- Đăng nhập ngay: https://kienhoctoan.vn/?dn=1&sbd=" + res.code;
+              const zalo = res.phone ? ("https://zalo.me/" + String(res.phone).replace(/[^0-9]/g, "")) : "";
+              const cl = KT.modal([
+                h("h3", {}, "Đã đặt lại mã PIN cho " + res.name),
+                h("p", {}, "Số báo danh: ", h("b", { class: "mono" }, res.code), " · Mã PIN mới:"),
+                h("p", { class: "mono", style: "font-size:32px;font-weight:900;letter-spacing:.14em;text-align:center;color:var(--brand);margin:8px 0" }, res.pin),
+                h("pre", { style: "white-space:pre-wrap;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);font-size:13px" }, msgTxt),
+                h("div", { class: "acts" },
+                  h("button", { type: "button", class: "btn acc", onclick: () => { navigator.clipboard.writeText(msgTxt).then(() => KT.toast("Đã sao chép tin nhắn!", "ok")).catch(() => {}); } }, "Sao chép tin nhắn"),
+                  zalo ? h("a", { class: "btn ghost", href: zalo, target: "_blank", rel: "noopener" }, "Mở Zalo HS") : null,
+                  h("button", { type: "button", class: "btn ghost", onclick: () => { cl(); render(); } }, "Đóng")),
+              ]);
+            } catch (ex) { fail(ex); }
+          } }, "Đặt lại PIN"),
+          h("button", { type: "button", class: "btn ghost sm", onclick: async () => {
+            try { await T("t_pin_request_resolve", { p_req_id: r.id, p_dismiss: true }); KT.toast("Đã bỏ qua yêu cầu", "ok"); render(); } catch (ex) { fail(ex); }
+          } }, "Bỏ qua")));
+      list.append(row);
+    });
+    box.append(list);
+    el.append(box);
+  }
+
+  async function openDuplicatesModal() {
+    const body = h("div", {}, h("div", { class: "loading" }, "Đang quét các tài khoản trùng SĐT / trùng họ tên…"));
+    const cl = KT.modal([
+      h("h3", {}, "Tìm & Gộp tài khoản học sinh trùng"),
+      h("p", { class: "sub" }, "Chọn 1 tài khoản chính để giữ lại rồi bấm Gộp. Toàn bộ lịch sử bài làm, điểm thi, XP, khoá học và SBD cũ sẽ được chuyển gọn sang tài khoản chính."),
+      body,
+      h("div", { class: "acts" }, h("button", { type: "button", class: "btn ghost", onclick: () => cl() }, "Đóng")),
+    ], { wide: true });
+
+    const load = async () => {
+      body.innerHTML = "";
+      body.append(h("div", { class: "loading" }, "Đang quét…"));
+      let groups = [];
+      try { groups = (await T("t_student_duplicates")) || []; } catch (ex) { body.innerHTML = ""; body.append(h("div", { class: "note bad" }, ex.message || String(ex))); return; }
+      body.innerHTML = "";
+      if (!groups.length) {
+        body.append(h("div", { class: "empty" }, "Tuyệt vời! Không phát hiện tài khoản học sinh nào bị trùng SĐT hoặc trùng họ tên."));
+        return;
+      }
+      groups.forEach((g) => {
+        const items = g.items || [];
+        if (items.length < 2) return;
+        let keepId = items[0].id;
+        const card = h("div", { style: "padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);margin-bottom:10px" });
+        const rowsBox = h("div", { style: "display:flex;flex-direction:column;gap:6px;margin-top:8px" });
+        const drawRows = () => {
+          rowsBox.innerHTML = "";
+          items.forEach((s) => {
+            const isKeep = s.id === keepId;
+            rowsBox.append(h("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px;border-radius:9px;background:var(--surface);border:1.5px solid " + (isKeep ? "var(--brand)" : "var(--line)") },
+              h("label", { style: "display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:220px;margin:0" },
+                h("input", { type: "radio", name: "keep_" + g.key, checked: isKeep, onchange: () => { keepId = s.id; drawRows(); } }),
+                h("div", {},
+                  h("div", {}, h("b", {}, s.name), " · SBD ", h("code", { class: "mono" }, s.code), isKeep ? h("span", { class: "pill ok", style: "margin-left:6px" }, "Tài khoản chính") : null),
+                  h("div", { class: "sub", style: "font-size:12px" }, (s.phone ? "SĐT " + s.phone + " · " : "") + (s.class_name || (s.grade ? "Khối " + s.grade : "Chưa xếp lớp")) + " · " + (s.attempts || 0) + " bài làm · " + (s.xp || 0) + " KN · " + (s.credits || 0) + " điểm"))),
+              !isKeep ? h("button", { type: "button", class: "btn sm", onclick: () => {
+                const kp = items.find((x) => x.id === keepId);
+                KT.confirm("Gộp tài khoản?", "Chuyển toàn bộ bài làm, khoá học, XP và điểm từ <b>" + s.name + " (SBD " + s.code + ")</b> sang tài khoản chính <b>" + kp.name + " (SBD " + kp.code + ")</b> rồi xoá nick thừa?", "Gộp ngay", async () => {
+                  try {
+                    const r = await T("t_student_merge", { p_keep_id: keepId, p_drop_id: s.id });
+                    if (r && r.error) return KT.toast(r.error, "bad");
+                    KT.toast("Đã gộp SBD " + r.drop_code + " vào SBD " + r.keep_code + " (" + (r.merged_attempts || 0) + " bài làm)!", "ok");
+                    ov = await T("t_overview");
+                    load();
+                  } catch (ex) { fail(ex); }
+                });
+              } }, "Gộp vào tài khoản chính") : null));
+          });
+        };
+        drawRows();
+        card.append(h("div", { style: "font-weight:800;font-size:13.5px;color:var(--brand)" }, g.reason + " (" + items.length + " tài khoản)"), rowsBox);
+        body.append(card);
+      });
+    };
+    load();
+  }
+
   async function tabClasses(el) {
+    await pinResetPanel(el, false);
     await pendingPanel(el);
     // tên lớp gợi ý theo người dạy: THẦY HÙNG TOÁN 7
     const me0 = ov.me || {}, tt0 = String(me0.title || "Thầy").trim(), last0 = String(me0.name || "").trim().split(/\s+/).pop() || "";
