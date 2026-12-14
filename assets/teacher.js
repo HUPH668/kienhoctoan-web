@@ -3438,7 +3438,7 @@
     const found = h("div", { class: "cls-found" });
     el.append(h("section", { class: "panel cls-head" },
       h("div", {}, h("h2", {}, "Lớp & học sinh"), h("p", { class: "sub" }, classes.length + " lớp ở trung tâm · " + nSt + " học sinh. Bấm vào một lớp để xem thống kê và danh sách; bấm tên học sinh để xem hồ sơ.")),
-      h("div", { class: "cls-tools" }, q, h("button", { class: "btn", onclick: newClassDlg }, "+ Tạo lớp mới"))), found);
+      h("div", { class: "cls-tools" }, q, h("button", { class: "btn ghost", onclick: () => openDuplicatesModal() }, "Quét tài khoản trùng"), h("button", { class: "btn", onclick: newClassDlg }, "+ Tạo lớp mới"))), found);
     let tm;
     q.oninput = () => { clearTimeout(tm); tm = setTimeout(async () => {
       const kw = q.value.trim().toLowerCase(); found.innerHTML = "";
