@@ -1,7 +1,7 @@
 // /de/lop-8  -> thư viện lọc sẵn Toán 8
 // /de/<tên-đề>-<mã 12 kí tự>  -> trang đề (xem đề miễn phí; thi thử, đáp án, lời giải cần đăng ký)
 // /de/tim?q=  -> chuyển sang /thu-vien?q=
-import { siteOrigin, oldHost, rpc, html, esc, plain, paperInfo, paperPath, kindPath, provincePath, gradeLevel, SCOPE_LABEL, KIND_ORDER, KIND_SLUG, breadcrumbLd, KIND, GRADES, BRAND, allPapers, fmtDate, isJunk } from "../_lib.js";
+import { siteOrigin, oldHost, rpc, html, esc, plain, paperInfo, paperPath, kindPath, provincePath, gradeLevel, SCOPE_LABEL, KIND_ORDER, KIND_SLUG, breadcrumbLd, KIND, GRADES, BRAND, allPapers, fmtDate, isJunk, texTables } from "../_lib.js";
 import { page, notFound, emptyState, library, readFilters, bookGrid, cover, secHead, shareBar, KIND_SHORT, I } from "../_ui.js";
 import { gradeSeo, ts6Seo } from "../_seo-content.js";
 
@@ -96,7 +96,7 @@ async function gradePage(context, origin, g) {
 
 const LETTER = ["A", "B", "C", "D", "E", "F"];
 function figs(s, fg) {
-  return String(s || "").replace(/<img[^>]*data-fig="([0-9a-f]+)"[^>]*>/g, (m, id) => fg[id] ? `<span class="fig">${fg[id]}</span>` : "");
+  return texTables(String(s || "")).replace(/<img[^>]*data-fig="([0-9a-f]+)"[^>]*>/g, (m, id) => fg[id] ? `<span class="fig">${fg[id]}</span>` : "");
 }
 async function paperPage(context, origin, id, slug) {
   const p = await rpc(context, "pub_paper", { p_id: id });

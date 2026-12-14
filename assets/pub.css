@@ -474,6 +474,11 @@ body.loading .lib-m{opacity:.55;transition:opacity .15s;pointer-events:none}
 .dq-q,.dq-o{grid-column:2;min-width:0}
 .dq-q{overflow-x:auto;padding:6px 0;line-height:1.75}
 .dq-q .katex{line-height:1.2}
+table.tb{border-collapse:collapse;margin:8px auto;font-size:15px}
+table.tb td{border:1px solid #c9d1dd;padding:5px 12px;text-align:center;vertical-align:middle;line-height:1.5}
+table.tb tr:first-child td{font-weight:600;background:#f4f6f9}
+table.tb.nb td{border:0}
+.dq-o table.tb{margin:4px 0}
 .dq-o{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:4px 18px}
 .dq-o.mc{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 .dq-o b{color:var(--blue)}

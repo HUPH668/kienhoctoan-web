@@ -725,6 +725,7 @@ td .pill + .pill{margin-left:4px}
 table.tb{border-collapse:collapse;margin:8px auto;font-size:14.5px}
 table.tb td{border:1px solid var(--line-2);padding:5px 10px;text-align:center;vertical-align:middle}
 table.tb tr:first-child td{font-weight:700;background:var(--surface)}
+table.tb.nb td{border:0}
 .card.dgnl .row.stack select{min-width:0}
 
 /* ---------- chống gian lận ---------- */

@@ -292,3 +292,81 @@ export const breadcrumbLd = (origin, items) => ({
   "@context": "https://schema.org", "@type": "BreadcrumbList",
   itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: origin + path })),
 });
+
+// Bảng LaTeX còn sót trong HTML câu hỏi (\begin{tabular}...\end{tabular}, do công cụ đồng bộ cũ chưa đổi) -> <table class="tb">.
+// Bản giống hệt nằm trong assets/core.js (KT.texTables) cho phần ứng dụng.
+export function texTables(s) {
+  s = String(s == null ? "" : s);
+  if (!/\\begin\{(tabular|tabularx|longtable)/.test(s)) return s;
+  const grp = (t, i) => { // nhóm {...} cân bằng bắt đầu tại i (bỏ khoảng trắng) -> [nội dung, vị trí sau }]
+    while (t[i] === " " || t[i] === "\n") i++;
+    if (t[i] !== "{") return null;
+    let d = 0;
+    for (let j = i; j < t.length; j++) {
+      if (t[j] === "\\") { j++; continue; }
+      if (t[j] === "{") d++;
+      else if (t[j] === "}" && --d === 0) return [t.slice(i + 1, j), j + 1];
+    }
+    return null;
+  };
+  const splitTop = (t, sepRe) => { // tách ở cấp ngoài cùng (ngoài $...$ và {...})
+    const out = []; let d = 0, m = false, last = 0;
+    for (let j = 0; j < t.length; j++) {
+      const c = t[j];
+      if (c === "\\") { if (!d && !m) { const r = t.slice(j).match(sepRe); if (r && r.index === 0) { out.push(t.slice(last, j)); j += r[0].length - 1; last = j + 1; continue; } } j++; continue; }
+      if (c === "$") m = !m;
+      else if (c === "{") d++;
+      else if (c === "}") d--;
+      else if (!d && !m) { const r = t.slice(j).match(sepRe); if (r && r.index === 0) { out.push(t.slice(last, j)); j += r[0].length - 1; last = j + 1; } }
+    }
+    out.push(t.slice(last));
+    return out;
+  };
+  const cell = (c, al) => {
+    c = c.trim();
+    let span = 1;
+    const mc = c.match(/^\\multicolumn\s*\{\s*(\d+)\s*\}/);
+    if (mc) {
+      const a = grp(c, mc[0].length), b = a && grp(c, a[1]);
+      if (b) { span = +mc[1]; c = b[0].trim(); const x = a[0].match(/[lcr]/); if (x) al = x[0]; }
+    }
+    const mr = c.match(/^\\multirow\s*\{[^}]*\}\s*\{[^}]*\}/);
+    if (mr) { const a = grp(c, mr[0].length); if (a) c = a[0].trim(); }
+    c = c.replace(/^\\(centering|raggedright|raggedleft)\b\s*/, "");
+    const st = al === "l" ? "left" : al === "r" ? "right" : "center";
+    return `<td${span > 1 ? ` colspan="${span}"` : ""} style="text-align:${st}">${c}</td>`;
+  };
+  const re = /\\begin\{(tabularx|tabular\*?|longtable)\}/g;
+  let out = "", pos = 0, m;
+  while ((m = re.exec(s))) {
+    const env = m[1];
+    let i = m.index + m[0].length;
+    if (env === "tabularx" || env === "tabular*") { const w = grp(s, i); if (w) i = w[1]; }
+    const opt = s.slice(i).match(/^\s*\[[^\]]*\]/);
+    if (opt) i += opt[0].length;
+    const spec = grp(s, i);
+    if (!spec) continue;
+    const endTag = "\\end{" + env + "}";
+    const e = s.indexOf(endTag, spec[1]);
+    if (e < 0) continue;
+    const aligns = (spec[0].replace(/[pmb]\s*\{[^}]*\}/g, "l").replace(/[@!>]\s*\{[^}]*\}|<\s*\{[^}]*\}/g, "").replace(/\*\s*\{(\d+)\}\s*\{([^}]*)\}/g, (_, n, x) => x.repeat(+n)).match(/[lcrX]/g) || []).map((x) => (x === "X" ? "l" : x));
+    const border = spec[0].includes("|");
+    let body = s.slice(spec[1], e)
+      .replace(/\\(hline|toprule|midrule|bottomrule)(?![a-zA-Z])/g, "\\\\")
+      .replace(/\\(endhead|endfirsthead|endfoot|endlastfoot)(?![a-zA-Z])/g, "")
+      .replace(/\\cline\s*\{[^}]*\}/g, "").replace(/\\rowcolor\s*(\[[^\]]*\])?\s*\{[^}]*\}/g, "");
+    const rows = splitTop(body, /^(\\\\(\s*\[[^\]]*\])?|<br\s*\/?>)/i)
+      .map((r) => r.replace(/^(\s|<br\s*\/?>)+|(\s|<br\s*\/?>)+$/gi, ""))
+      .filter((r) => r.replace(/&nbsp;/g, "").trim());
+    const trs = rows.map((r) => {
+      let cells = splitTop(r, /^&(?!amp;|nbsp;|lt;|gt;|quot;|#)/);
+      if (cells.length === 1 && r.includes("&amp;")) cells = r.split(/(?<!\\)&amp;/);
+      let k = 0;
+      return "<tr>" + cells.map((c) => { const al = aligns[k] || "c"; const h = cell(c, al); const sp = h.match(/colspan="(\d+)"/); k += sp ? +sp[1] : 1; return h; }).join("") + "</tr>";
+    });
+    out += s.slice(pos, m.index) + `<table class="tb${border ? "" : " nb"}"><tbody>${trs.join("")}</tbody></table>`;
+    pos = e + endTag.length;
+    re.lastIndex = pos;
+  }
+  return out + s.slice(pos);
+}
