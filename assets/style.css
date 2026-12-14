@@ -3392,3 +3392,37 @@ button.tg-chip:hover{border-color:var(--brand)}
 .grow-acts{display:flex;gap:6px;flex-wrap:wrap}
 .shr-in{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);font:inherit;margin:6px 0 4px}
 .inst-ol{margin:8px 0 4px;padding-left:22px;line-height:1.7}
+
+/* ---------- Lớp & học sinh: thẻ lớp ---------- */
+.cls-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.cls-head h2{margin:0 0 4px}
+.cls-head .sub{margin:0;max-width:62ch}
+.cls-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1;justify-content:flex-end;min-width:260px}
+.cls-tools input,.cls-list-tools input,.cls-list-tools select{padding:9px 12px;border-radius:var(--r-s);border:1.5px solid var(--line-2);background:var(--surface-2);color:var(--ink);font-size:14.5px}
+.cls-tools input{flex:1;min-width:200px;max-width:380px}
+.cls-list-tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.cls-list-tools input{flex:1;min-width:200px}
+.cls-sec{margin:22px 0 10px;font-size:16px;color:var(--ink-2)}
+.cls-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.cls-grid>.empty{grid-column:1/-1}
+.cls-card{--hue:#4f46e5;display:flex;gap:14px;align-items:stretch;text-align:left;padding:14px;border-radius:16px;border:1.5px solid var(--line-2);background:var(--surface);color:var(--ink);cursor:pointer;font:inherit;position:relative;overflow:hidden;transition:border-color .15s,transform .15s,box-shadow .15s}
+.cls-card::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--hue)}
+.cls-card:hover{border-color:var(--hue);transform:translateY(-1px);box-shadow:0 10px 22px -16px var(--hue)}
+.cls-card:focus-visible{outline:3px solid var(--hue);outline-offset:2px}
+.cls-g{flex:none;width:54px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:24px;font-weight:800;line-height:1;color:#fff;background:var(--hue)}
+.cls-g small{font-size:10px;font-weight:600;opacity:.85;margin-bottom:3px}
+.cls-card.course .cls-g{font-size:26px;background:color-mix(in srgb,var(--hue) 14%,var(--surface));color:var(--hue)}
+.cls-body{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.cls-body>b{font-size:16px;line-height:1.3;overflow:hidden;text-overflow:ellipsis}
+.cls-body>small{color:var(--ink-3);font-size:12.5px}
+.cls-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line-2);font-size:12px;color:var(--ink-3)}
+.cls-stats>span{display:flex;flex-direction:column;line-height:1.2}
+.cls-stats em{font-style:normal;font-size:17px;font-weight:800;color:var(--ink)}
+.cls-stats .warn em{color:#c2410c}
+.cls-phead{border-left:5px solid var(--hue)}
+.cls-found .panel{margin-top:12px}
+.cls-hits{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.cls-hit{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 12px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.cls-hit:hover{border-color:var(--brand)}
+.cls-hit small{color:var(--ink-3);font-size:12px}
+@media (max-width:420px){.cls-grid{grid-template-columns:1fr}.cls-tools{min-width:0}.cls-tools input{max-width:none}}

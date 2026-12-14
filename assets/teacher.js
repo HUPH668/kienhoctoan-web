@@ -181,6 +181,7 @@
     const goTab = (k) => {
       tab = k; store.set("kt_t_tab_v2", k);
       curAsg = null; liveCur = null; bdCur = null; tvOn = false; stStu = null;
+      if (k === "classes") { clsStu = null; clsView = null; store.set("kt_t_clsview", null); }
       document.body.classList.remove("adm-nav-open");
       render();
       window.scrollTo({ top: 0, behavior: "instant" });
@@ -2520,10 +2521,13 @@
   let stDays = store.get("kt_t_days", 120), stAsg = null, stSort = "avg", bankGrade = null;
   // mở hồ sơ một học sinh (từ bảng lớp, hồ sơ lớp)
   let stStu = null;
-  function openStudent(id) { stStu = id; tab = "stats"; store.set("kt_t_tab", "stats"); render(); window.scrollTo(0, 0); }
+  function openStudent(id) {
+    if (tab === "classes") { clsStu = id; render(); window.scrollTo(0, 0); return; }
+    stStu = id; tab = "stats"; store.set("kt_t_tab", "stats"); render(); window.scrollTo(0, 0);
+  }
 
-  async function studentProfile(el, id) {
-    const back = h("button", { class: "btn ghost sm", onclick: () => { stStu = null; render(); } }, "‹ Về hồ sơ lớp");
+  async function studentProfile(el, id, backTo) {
+    const back = h("button", { class: "btn ghost sm", onclick: () => { if (backTo) backTo.go(); else { stStu = null; render(); } } }, backTo ? "‹ " + backTo.label : "‹ Về hồ sơ lớp");
     el.append(h("div", { style: "margin:4px 0 12px" }, back));
     const box = h("div", {}, h("div", { class: "loading" }, "Đang tải hồ sơ…")); el.append(box);
     let d;
@@ -2531,7 +2535,7 @@
     box.innerHTML = "";
     if (d.error) { box.append(h("div", { class: "note bad" }, d.error)); return; }
     const s = d.student, lv = KT.lvOf(s.xp || 0), rk = s.rank || {};
-    if (s.class_id) back.textContent = "‹ Lớp " + (s.class || "");
+    if (s.class_id && !backTo) back.textContent = "‹ Lớp " + (s.class || "");
     const ini = String(s.name || "?").trim().split(/\s+/).pop().charAt(0).toUpperCase();
     box.append(h("section", { class: "panel sp-head" },
       h("div", { class: "sp-av", "aria-hidden": "true" }, ini),
@@ -2603,6 +2607,10 @@
         h("div", { class: "sp-meta" }, h("span", {}, "Khối " + (cl.grade || "?")), h("span", {}, (cl.n || 0) + " học sinh"), cl.teacher ? h("span", {}, "Lớp do " + cl.teacher + (cl.mine ? " (thầy cô)" : "") + " tạo") : null)),
       h("div", { class: "cp-acts" }, h("button", { class: "btn ghost sm", onclick: () => { tab = "classes"; store.set("kt_t_tab", tab); render(); } }, "Quản lí học sinh"),
         h("button", { class: "btn ghost sm", onclick: () => { tab = "assign"; store.set("kt_t_tab", tab); render(); } }, "Giao đề cho lớp"))));
+    return classStatsBody(el);
+  }
+  // thống kê một lớp (dùng ở "Hồ sơ lớp" và trang riêng của lớp trong "Lớp & học sinh")
+  async function classStatsBody(el) {
     const box = h("div", {}, h("div", { class: "loading" }, "Đang tải thống kê…")); el.append(box);
     let d;
     try { d = await T("t_class_stats", { p_class: curClass, p_days: stDays, p_assignment: stAsg }); } catch (e) { box.innerHTML = ""; fail(e); return; }
@@ -3381,29 +3389,186 @@
     load();
   }
 
+  /* ---------------- LỚP & HỌC SINH: thẻ lớp -> trang lớp -> hồ sơ học sinh ---------------- */
+  let clsView = store.get("kt_t_clsview", null), clsSub = "stats", clsStu = null, clsAll = null, clsCourses = null;
+  const setCls = (v) => { clsView = v; clsStu = null; store.set("kt_t_clsview", v); render(); window.scrollTo(0, 0); };
+  const GRADE_HUE = (g) => ["#7c3aed", "#db2777", "#ea580c", "#ca8a04", "#16a34a", "#0d9488", "#0891b2", "#2563eb", "#4f46e5", "#7c3aed", "#9333ea", "#c026d3"][(+g || 1) - 1] || "#4f46e5";
+  async function loadAllStudents(force) {
+    if (!clsAll || force) clsAll = (await T("t_course_students", { p_course_id: null })) || [];
+    return clsAll;
+  }
+  async function loadCourses() {
+    if (!clsCourses) clsCourses = crsListCache || (await T("t_courses_list")) || [];
+    return clsCourses;
+  }
   async function tabClasses(el) {
-    await pinResetPanel(el, false);
-    await pendingPanel(el);
-    // tên lớp gợi ý theo người dạy: THẦY HÙNG TOÁN 7
+    if (clsStu) {
+      const backTo = clsView ? { label: clsView.t === "class" ? "Lớp " + ((ov.classes.find((c) => c.id === clsView.id) || {}).name || "") : "Khoá " + (clsView.name || ""), go: () => { clsStu = null; render(); } }
+        : { label: "Tất cả lớp", go: () => { clsStu = null; render(); } };
+      return studentProfile(el, clsStu, backTo);
+    }
+    if (clsView && clsView.t === "class" && ov.classes.some((c) => c.id === clsView.id)) return classPage(el, clsView.id);
+    if (clsView && clsView.t === "course") return coursePage(el, clsView);
+    return classesHome(el);
+  }
+
+  function newClassDlg() {
     const me0 = ov.me || {}, tt0 = String(me0.title || "Thầy").trim(), last0 = String(me0.name || "").trim().split(/\s+/).pop() || "";
     const callUp = (tt0.split(/\s+/).length > 1 ? tt0 : (tt0 + " " + last0).trim()).toLocaleUpperCase("vi");
     const sugg = (g) => callUp + " TOÁN " + g;
-    const gr = h("select", { id: "cGr" }, KT.GRADES.map((g) => h("option", { value: g }, "Khối " + g + (g <= 5 ? " (Tiểu học)" : ""))));
-    const name = h("input", { id: "cName", value: sugg(6), placeholder: "VD: " + sugg(6), oninput: () => { name.dataset.own = "1"; } });
+    const gr = h("select", { id: "cGr" }, KT.GRADES.map((g) => h("option", { value: g, selected: g === 6 }, "Khối " + g + (g <= 5 ? " (Tiểu học)" : ""))));
+    const name = h("input", { id: "cName", value: sugg(6), oninput: () => { name.dataset.own = "1"; } });
     gr.onchange = () => { if (!name.dataset.own || !name.value.trim()) { name.value = sugg(gr.value); delete name.dataset.own; } };
-    el.append(h("div", { class: "panel" }, h("h3", {}, "Tạo lớp mới"), h("div", { class: "form", style: "align-items:end" },
-      h("div", {}, h("label", { for: "cName" }, "Tên lớp"), name), h("div", {}, h("label", { for: "cGr" }, "Khối"), gr),
-      h("div", {}, h("button", { class: "btn", onclick: async () => { if (!name.value.trim()) return; try { const r = await T("t_class_save", { p_name: name.value, p_grade: +gr.value }); curClass = r.id; store.set("kt_t_class", r.id); ov = await T("t_overview"); render(); } catch (e) { fail(e); } } }, "Tạo lớp")))));
-    if (!ov.classes.length) return;
-    if (!ov.classes.some((c) => c.id === curClass)) curClass = ov.classes[0].id;
-    const sel = h("select", { id: "cSel", onchange: () => { curClass = +sel.value; store.set("kt_t_class", curClass); render(); } }, ov.classes.map((c) => h("option", { value: c.id, selected: c.id === curClass }, c.name + " (" + c.n + " HS)")));
-    const box = h("div", { class: "panel", style: "margin-top:16px" });
-    el.append(box);
-    box.append(h("div", { class: "review-t" }, h("h3", { style: "margin:0" }, "Danh sách lớp"), sel, h("span", { class: "sp" }),
-      h("button", { class: "btn ghost sm", onclick: () => KT.confirm("Xoá lớp?", "Xoá lớp, toàn bộ học sinh, bài giao và bài làm của lớp này.", "Xoá lớp", async () => { await T("t_class_delete", { p_id: curClass }).catch(fail); ov = await T("t_overview"); render(); }) }, "Xoá lớp")));
+    const close = KT.modal([h("h3", {}, "Tạo lớp mới"),
+      h("label", { for: "cName" }, "Tên lớp"), name, h("label", { for: "cGr", style: "margin-top:8px" }, "Khối"), gr,
+      h("div", { class: "acts" }, h("button", { class: "btn ghost", onclick: () => close() }, "Huỷ"),
+        h("button", { class: "btn", onclick: async () => {
+          if (!name.value.trim()) return;
+          try { const r = await T("t_class_save", { p_name: name.value, p_grade: +gr.value }); close(); curClass = r.id; store.set("kt_t_class", r.id); ov = await T("t_overview"); setCls({ t: "class", id: r.id }); clsSub = "manage"; render(); }
+          catch (e) { fail(e); }
+        } }, "Tạo lớp"))]);
+  }
+
+  async function classesHome(el) {
+    await pinResetPanel(el, true);
+    await pendingPanel(el);
+    const classes = ov.classes || [];
+    const nSt = classes.reduce((a, c) => a + (+c.n || 0), 0);
+    const q = h("input", { type: "search", placeholder: "Tìm học sinh theo tên hoặc SBD (mọi lớp, mọi khoá)…", "aria-label": "Tìm học sinh" });
+    const found = h("div", { class: "cls-found" });
+    el.append(h("section", { class: "panel cls-head" },
+      h("div", {}, h("h2", {}, "Lớp & học sinh"), h("p", { class: "sub" }, classes.length + " lớp ở trung tâm · " + nSt + " học sinh. Bấm vào một lớp để xem thống kê và danh sách; bấm tên học sinh để xem hồ sơ.")),
+      h("div", { class: "cls-tools" }, q, h("button", { class: "btn", onclick: newClassDlg }, "+ Tạo lớp mới"))), found);
+    let tm;
+    q.oninput = () => { clearTimeout(tm); tm = setTimeout(async () => {
+      const kw = q.value.trim().toLowerCase(); found.innerHTML = "";
+      if (kw.length < 2) return;
+      let rows; try { rows = await loadAllStudents(); } catch (e) { fail(e); return; }
+      const hit = rows.filter((s) => (s.name || "").toLowerCase().includes(kw) || String(s.code || "").toLowerCase().includes(kw)).slice(0, 30);
+      found.append(h("div", { class: "panel" }, h("h3", { style: "margin:0 0 8px" }, hit.length ? "Kết quả tìm (" + hit.length + ")" : "Không thấy học sinh nào"),
+        h("div", { class: "cls-hits" }, hit.map((s) => h("button", { type: "button", class: "cls-hit", onclick: () => { clsView = null; clsStu = s.id; render(); } },
+          h("b", {}, s.name), h("span", { class: "mono" }, s.code), h("small", {}, s.class_name || (s.online ? "Tự học online · Khối " + (s.grade || "?") : "Khối " + (s.grade || "?"))))))));
+    }, 200); };
+
+    // thẻ lớp ở trung tâm
+    el.append(h("h3", { class: "cls-sec" }, "Lớp ở trung tâm"));
+    const grid = h("div", { class: "cls-grid" });
+    el.append(grid);
+    if (!classes.length) grid.append(h("div", { class: "panel empty" }, "Chưa có lớp nào. Bấm “+ Tạo lớp mới” để bắt đầu."));
+    const fills = [];
+    classes.slice().sort((a, b) => (a.grade || 0) - (b.grade || 0) || a.name.localeCompare(b.name, "vi")).forEach((c) => {
+      const stats = h("div", { class: "cls-stats" }, h("span", { class: "sub" }, "Đang tải số liệu…"));
+      grid.append(h("button", { type: "button", class: "cls-card", style: "--hue:" + GRADE_HUE(c.grade), onclick: () => { curClass = c.id; store.set("kt_t_class", c.id); clsSub = "stats"; setCls({ t: "class", id: c.id }); } },
+        h("span", { class: "cls-g", "aria-hidden": "true" }, h("small", {}, "Khối"), String(c.grade || "?")),
+        h("span", { class: "cls-body" }, h("b", {}, c.name), h("small", {}, (c.n || 0) + " học sinh" + (c.teacher ? " · " + c.teacher : "")), stats)));
+      fills.push(async () => {
+        try {
+          const d = await T("t_class_stats", { p_class: c.id, p_days: 30, p_assignment: null });
+          const rm = d.remedial || {};
+          stats.innerHTML = "";
+          stats.append(h("span", {}, h("em", {}, d.avg == null ? "—" : fmt(d.avg)), "điểm TB 30 ngày"), h("span", {}, h("em", {}, String(d.n_attempts || 0)), "bài đã nộp"),
+            h("span", { class: rm.pending ? "warn" : "" }, h("em", {}, String(rm.pending || 0)), "bài bổ sung chờ"));
+        } catch { stats.innerHTML = ""; stats.append(h("span", { class: "sub" }, "Chưa có số liệu")); }
+      });
+    });
+    (async () => { for (let i = 0; i < fills.length; i += 4) await Promise.all(fills.slice(i, i + 4).map((f) => f())); })();
+
+    // học sinh tự do (đăng ký online, không thuộc lớp nào): nhóm theo khoá học
+    el.append(h("h3", { class: "cls-sec" }, "Học sinh tự do (đăng ký online) theo khoá học"));
+    const cg = h("div", { class: "cls-grid" }, h("div", { class: "panel empty" }, "Đang tải…"));
+    el.append(cg);
+    try {
+      const [rows, courses] = await Promise.all([loadAllStudents(true), loadCourses()]);
+      const free = rows.filter((s) => s.online && !s.class_name);
+      cg.innerHTML = "";
+      if (!free.length) { cg.append(h("div", { class: "panel empty" }, "Chưa có học sinh tự đăng ký online.")); return; }
+      const byC = {};
+      free.forEach((s) => { const cs = (s.courses || []).length ? s.courses : ["_none"]; cs.forEach((cid) => (byC[cid] = byC[cid] || []).push(s)); });
+      const cmap = Object.fromEntries(courses.map((c) => [c.id, c]));
+      Object.entries(byC).sort((a, b) => (a[0] === "_none") - (b[0] === "_none") || b[1].length - a[1].length).forEach(([cid, list]) => {
+        const c = cmap[cid] || {}, nm = cid === "_none" ? "Chưa chọn khoá học" : (c.title || cid);
+        const g = c.grade || (cid.match(/(\d+)$/) || [])[1];
+        const recent = list.filter((s) => s.last_seen && Date.now() - new Date(s.last_seen).getTime() < 7 * 864e5).length;
+        cg.append(h("button", { type: "button", class: "cls-card course", style: "--hue:" + (cid === "_none" ? "#94a3b8" : GRADE_HUE(g)), onclick: () => setCls({ t: "course", id: cid, name: nm }) },
+          h("span", { class: "cls-g", "aria-hidden": "true" }, KT.courses && c.id ? KT.courses.iconOf(c) : "?"),
+          h("span", { class: "cls-body" }, h("b", {}, nm), h("small", {}, "Học sinh tự do đăng ký khoá này"),
+            h("span", { class: "cls-stats" }, h("span", {}, h("em", {}, String(list.length)), "học sinh"), list.some((x) => x.last_seen) ? s7(recent) : h("span", {}, h("em", {}, String(new Set(list.map((x) => x.grade)).size)), "khối lớp")))));
+      });
+    } catch (e) { cg.innerHTML = ""; cg.append(h("div", { class: "panel empty" }, "Chưa tải được danh sách học sinh online.")); }
+  }
+  const s7 = (n) => n == null ? null : h("span", {}, h("em", {}, String(n)), "vào học 7 ngày qua");
+
+  async function classPage(el, id) {
+    curClass = id; store.set("kt_t_class", id);
+    const c = ov.classes.find((x) => x.id === id) || {};
+    el.append(h("div", { style: "margin:4px 0 12px" }, h("button", { class: "btn ghost sm", onclick: () => setCls(null) }, "‹ Tất cả lớp")));
+    el.append(h("section", { class: "panel cp-head cls-phead", style: "--hue:" + GRADE_HUE(c.grade) },
+      h("div", {}, h("h2", {}, c.name || ""), h("div", { class: "sp-meta" }, h("span", {}, "Khối " + (c.grade || "?")), h("span", {}, (c.n || 0) + " học sinh"), c.teacher ? h("span", {}, "Lớp do " + c.teacher + (c.mine ? " (thầy cô)" : "") + " tạo") : null)),
+      h("div", { class: "cp-acts" },
+        h("button", { class: "btn ghost sm", onclick: () => { tab = "assign"; store.set("kt_t_tab", tab); render(); } }, "Giao đề cho lớp"),
+        h("button", { class: "btn ghost sm", onclick: () => KT.confirm("Xoá lớp?", "Xoá lớp, toàn bộ học sinh, bài giao và bài làm của lớp này.", "Xoá lớp", async () => { await T("t_class_delete", { p_id: id }).catch(fail); ov = await T("t_overview"); setCls(null); }) }, "Xoá lớp"))));
+    el.append(h("div", { class: "chips", role: "tablist", style: "margin:0 0 12px" },
+      h("button", { type: "button", role: "tab", "aria-selected": String(clsSub === "stats"), class: clsSub === "stats" ? "on" : "", onclick: () => { clsSub = "stats"; render(); } }, "Thống kê & học sinh"),
+      h("button", { type: "button", role: "tab", "aria-selected": String(clsSub === "manage"), class: clsSub === "manage" ? "on" : "", onclick: () => { clsSub = "manage"; render(); } }, "Quản lí danh sách (thêm, PIN, chuyển lớp)")));
+    if (clsSub === "manage") { const box = h("div", { class: "panel" }); el.append(box); return classManage(box); }
+    const selD = h("select", { id: "clD", onchange: () => { stDays = +selD.value; store.set("kt_t_days", stDays); render(); } },
+      [[30, "30 ngày qua"], [90, "3 tháng qua"], [120, "4 tháng qua"], [365, "1 năm qua"], [3650, "Toàn bộ"]].map(([v, l]) => h("option", { value: v, selected: v === stDays }, l)));
+    const asgs = (ov.assignments || []).filter((a) => a.class_id === id);
+    if (stAsg && !asgs.some((a) => a.id === stAsg)) stAsg = null;
+    const selA = h("select", { id: "clA", onchange: () => { stAsg = selA.value ? +selA.value : null; render(); } },
+      h("option", { value: "" }, "Tất cả bài (giao + tự luyện)"), asgs.map((a) => h("option", { value: a.id, selected: a.id === stAsg }, a.title)));
+    el.append(h("div", { class: "filters-row" }, h("div", {}, h("label", { for: "clD" }, "Thời gian"), selD), h("div", { class: "grow" }, h("label", { for: "clA" }, "Bài kiểm tra"), selA)));
+    return classStatsBody(el);
+  }
+
+  async function coursePage(el, v) {
+    el.append(h("div", { style: "margin:4px 0 12px" }, h("button", { class: "btn ghost sm", onclick: () => setCls(null) }, "‹ Tất cả lớp")));
+    const box = h("div", {}, h("div", { class: "loading" }, "Đang tải…")); el.append(box);
+    let rows, courses;
+    try { [rows, courses] = await Promise.all([loadAllStudents(), loadCourses()]); } catch (e) { box.innerHTML = ""; fail(e); return; }
+    box.innerHTML = "";
+    const c = courses.find((x) => x.id === v.id) || {};
+    const list = rows.filter((s) => s.online && !s.class_name && (v.id === "_none" ? !(s.courses || []).length : (s.courses || []).includes(v.id)));
+    const cmap = Object.fromEntries(courses.map((x) => [x.id, x]));
+    const seen = (s) => s.last_seen ? new Date(s.last_seen).getTime() : 0;
+    const active7 = list.filter((s) => Date.now() - seen(s) < 7 * 864e5).length;
+    box.append(h("section", { class: "panel cp-head cls-phead", style: "--hue:" + GRADE_HUE(c.grade) },
+      h("div", {}, h("h2", {}, v.id === "_none" ? "Học sinh tự do chưa chọn khoá" : (c.title || v.name)),
+        h("div", { class: "sp-meta" }, h("span", {}, "Học sinh tự đăng ký online"), h("span", {}, list.length + " học sinh"), c.grade ? h("span", {}, "Khối " + c.grade) : null))));
+    const hasSeen = list.some((s) => s.last_seen);
+    const byG = {}; list.forEach((s) => { byG[s.grade || "?"] = (byG[s.grade || "?"] || 0) + 1; });
+    box.append(h("div", { class: "kpis st-kpis" },
+      h("div", { class: "kpi" }, h("div", { class: "n" }, String(list.length)), h("div", { class: "l" }, "Học sinh")),
+      hasSeen ? h("div", { class: "kpi" }, h("div", { class: "n" }, String(active7)), h("div", { class: "l" }, "Vào học 7 ngày qua")) : null,
+      hasSeen ? h("div", { class: "kpi" + (list.length - active7 ? " warn" : "") }, h("div", { class: "n" }, String(list.length - active7)), h("div", { class: "l" }, "Chưa vào 7 ngày")) : null,
+      h("div", { class: "kpi" }, h("div", { class: "n", style: "font-size:18px" }, Object.entries(byG).sort().map(([g, n]) => "K" + g + ": " + n).join(" · ") || "—"), h("div", { class: "l" }, "Theo khối"))));
+    const q = h("input", { type: "search", placeholder: "Tìm tên, SBD, số điện thoại…", "aria-label": "Tìm trong danh sách" });
+    const sortSel = h("select", {}, (hasSeen ? [["seen", "Vào học gần đây trước"], ["old", "Lâu chưa vào trước"], ["name", "Theo tên"]] : [["name", "Theo tên"], ["grade", "Theo khối"]]).map(([a, b]) => h("option", { value: a }, b)));
+    const wrap = h("div", { class: "tbl-wrap" });
+    box.append(h("div", { class: "panel", style: "margin-top:14px" }, h("div", { class: "review-t", style: "margin:0 0 10px" }, h("h3", { style: "margin:0" }, "Danh sách học sinh"),
+      h("span", { class: "sub", style: "margin-left:8px" }, "Bấm một dòng để mở hồ sơ học tập")), h("div", { class: "cls-list-tools" }, q, sortSel), wrap));
+    const draw = () => {
+      const kw = q.value.trim().toLowerCase();
+      const shown = list.filter((s) => !kw || [s.name, s.code, s.phone].join(" ").toLowerCase().includes(kw));
+      shown.sort(sortSel.value === "grade" ? (a, b) => (a.grade || 0) - (b.grade || 0) || a.name.localeCompare(b.name, "vi") : sortSel.value === "name" ? (a, b) => a.name.localeCompare(b.name, "vi") : sortSel.value === "old" ? (a, b) => seen(a) - seen(b) : (a, b) => seen(b) - seen(a));
+      wrap.innerHTML = "";
+      if (!shown.length) { wrap.append(h("div", { class: "empty" }, "Không có học sinh nào khớp.")); return; }
+      wrap.append(h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, ["SBD", "Họ tên", "Khối", "Khoá đang theo", hasSeen ? "Lần cuối vào học" : null, ""].filter((x) => x !== null).map((x) => h("th", {}, x)))),
+        h("tbody", {}, shown.map((s) => h("tr", { class: "click", onclick: (e) => { if (e.target.closest("button")) return; clsStu = s.id; render(); window.scrollTo(0, 0); } },
+          h("td", { class: "mono" }, s.code), h("td", {}, h("b", {}, s.name), s.phone ? h("div", { class: "sub", style: "font-size:12px" }, s.phone) : null),
+          h("td", { class: "num" }, String(s.grade || "?")),
+          h("td", {}, h("div", { style: "display:flex;gap:4px;flex-wrap:wrap" }, (s.courses || []).length ? s.courses.map((cid) => h("span", { class: "pill" }, (cmap[cid] && cmap[cid].short_title) || cid)) : h("span", { class: "sub" }, "Chưa chọn"))),
+          hasSeen ? h("td", {}, s.last_seen ? KT.dt(s.last_seen) : h("span", { class: "muted" }, "chưa vào")) : null,
+          h("td", {}, h("button", { type: "button", class: "btn ghost sm", onclick: () => editStudentCourses(s, async () => { await loadAllStudents(true); render(); }) }, "Sửa khoá")))))));
+    };
+    q.oninput = draw; sortSel.onchange = draw; draw();
+  }
+
+  // quản lí học sinh một lớp: thêm, in phiếu, xuất Excel, đổi PIN, chuyển lớp, xoá… (trang riêng của lớp)
+  async function classManage(box) {
     let sts = [];
     try { sts = await T("t_students", { p_class: curClass }); } catch (e) { fail(e); return; }
-    const cname = ov.classes.find((c) => c.id === curClass).name;
+    const cname = (ov.classes.find((c) => c.id === curClass) || {}).name || "";
     const ta = h("textarea", { id: "names", placeholder: "Dán danh sách họ tên từ Excel, mỗi dòng một học sinh" });
     box.append(h("div", { class: "form", style: "margin-top:12px" }, h("div", { class: "full" }, h("label", { for: "names" }, "Thêm học sinh"), ta),
       h("div", {}, h("button", { class: "btn", onclick: async () => {
