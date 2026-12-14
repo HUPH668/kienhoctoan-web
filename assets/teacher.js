@@ -3361,7 +3361,7 @@
                   h("div", { class: "sub", style: "font-size:12px" }, (s.phone ? "SĐT " + s.phone + " · " : "") + (s.class_name || (s.grade ? "Khối " + s.grade : "Chưa xếp lớp")) + " · " + (s.attempts || 0) + " bài làm · " + (s.xp || 0) + " KN · " + (s.credits || 0) + " điểm"))),
               !isKeep ? h("button", { type: "button", class: "btn sm", onclick: () => {
                 const kp = items.find((x) => x.id === keepId);
-                KT.confirm("Gộp tài khoản?", "Chuyển toàn bộ bài làm, khoá học, XP và điểm từ <b>" + s.name + " (SBD " + s.code + ")</b> sang tài khoản chính <b>" + kp.name + " (SBD " + kp.code + ")</b> rồi xoá nick thừa?", "Gộp ngay", async () => {
+                KT.confirm("Gộp tài khoản?", "Chuyển toàn bộ bài làm, khoá học, XP và điểm từ <b>" + KT.esc(s.name) + " (SBD " + KT.esc(s.code) + ")</b> sang tài khoản chính <b>" + KT.esc(kp.name) + " (SBD " + KT.esc(kp.code) + ")</b> rồi xoá nick thừa?", "Gộp ngay", async () => {
                   try {
                     const r = await T("t_student_merge", { p_keep_id: keepId, p_drop_id: s.id });
                     if (r && r.error) return KT.toast(r.error, "bad");

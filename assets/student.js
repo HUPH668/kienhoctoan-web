@@ -388,33 +388,38 @@
     const ident = h("input", { id: "fpIdent", type: "text", value: prefill || "", placeholder: "Nhập SĐT, SBD (6 số) hoặc Họ tên đầy đủ", required: true });
     const note = h("input", { id: "fpNote", type: "text", placeholder: "VD: Lớp 8A1 (không bắt buộc)", maxlength: 180 });
     const err = h("div", { class: "note bad hidden" });
-    const btn = h("button", { class: "btn", type: "submit" }, "Tìm lại SBD & Gửi yêu cầu đặt lại PIN");
+    const ts = turnstileWidget();
+    const btn = h("button", { class: "btn", type: "submit" }, "Gửi yêu cầu đặt lại PIN");
     const form = h("form", { class: "login panel", onsubmit: async (e) => {
       e.preventDefault(); err.classList.add("hidden");
       if (!ident.value.trim()) { err.textContent = "Em nhập SĐT, SBD hoặc Họ tên đầy đủ nhé."; err.classList.remove("hidden"); return; }
+      if (!ts.token()) { err.textContent = "Em tích vào ô xác minh trước khi gửi nhé."; err.classList.remove("hidden"); return; }
       btn.disabled = true;
       try {
-        const r = await api.rpc("student_request_pin_reset", { p_ident: ident.value.trim(), p_note: note.value.trim() || null });
-        if (r && r.error) throw new Error(r.error);
-        store.set("kt_reg_code", r.code);
+        // đi qua /api/quen-pin (có Turnstile, giới hạn theo IP); máy chủ không trả họ tên, chỉ trả SBD khi tra đúng SĐT
+        const rr = await fetch("/api/quen-pin", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ident: ident.value.trim(), note: note.value.trim() || null, turnstile: ts.token() }) });
+        const r = await rr.json().catch(() => ({}));
+        if (!rr.ok || !r || r.error) throw new Error((r && r.error) || "Chưa gửi được yêu cầu. Em thử lại sau ít phút nhé.");
+        if (r.code) store.set("kt_reg_code", r.code);
         const zaloUrl = B.phone ? ("https://zalo.me/" + String(B.phone).replace(/[^0-9]/g, "")) : "";
         authOpen(h("div", { class: "login panel regdone" },
-          h("h1", {}, "Đã tìm thấy tài khoản!"),
-          h("p", { class: "sub" }, "Học sinh: ", h("b", {}, r.name), " — Số báo danh của em là:"),
-          h("div", { class: "regcode" }, r.code),
+          h("h1", {}, "Đã gửi yêu cầu!"),
+          r.code ? h("p", { class: "sub" }, "Số báo danh gắn với số điện thoại em nhập là:") : null,
+          r.code ? h("div", { class: "regcode" }, r.code) : null,
           h("p", {}, "Hệ thống đã gửi yêu cầu đặt lại mã PIN về trang Quản trị của ", h("b", {}, B.teacher || "thầy"), ". Em ", h("b", {}, "không cần tạo tài khoản mới"), " để giữ nguyên điểm và lịch sử làm bài nhé!"),
           zaloUrl ? h("p", { class: "sub" }, "Cần mở ngay trong giờ học? ", h("a", { href: zaloUrl, target: "_blank", rel: "noopener", style: "font-weight:700" }, "Nhắn Zalo " + (B.teacher || "thầy") + " (" + KT.phoneFmt(B.phone) + ") →")) : null,
           h("div", { class: "acts", style: "justify-content:center;margin-top:12px" },
             h("button", { class: "btn", type: "button", onclick: () => renderLogin() }, "Quay lại Đăng nhập"))));
         return;
-      } catch (ex) { err.textContent = ex.message || String(ex); err.classList.remove("hidden"); }
+      } catch (ex) { err.textContent = ex.message || String(ex); err.classList.remove("hidden"); ts.reset(); }
       btn.disabled = false;
     } },
       h("h1", {}, "Quên SBD / Mã PIN"),
-      h("p", { class: "sub" }, "Nhập Số điện thoại đã đăng ký (hoặc SBD / Họ tên). Hệ thống sẽ hiện lại Số báo danh và báo thầy đặt lại mã PIN mới cho em — không cần tạo tài khoản mới!"),
+      h("p", { class: "sub" }, "Nhập Số điện thoại đã đăng ký (hoặc SBD / Họ tên). Nếu nhập đúng SĐT, hệ thống hiện lại Số báo danh; thầy sẽ đặt lại mã PIN mới cho em — không cần tạo tài khoản mới!"),
       h("label", { for: "fpIdent" }, "Số điện thoại, SBD hoặc Họ tên"), ident,
       h("label", { for: "fpNote" }, "Lớp / Lời nhắn thêm cho thầy (tuỳ chọn)"), note,
-      err, btn,
+      ts.box, err, btn,
       h("p", { class: "reg-link" }, h("button", { type: "button", class: "linkbtn", onclick: () => renderLogin() }, "← Quay lại Đăng nhập")));
     authOpen(form);
     ident.focus({ preventScroll: true });
