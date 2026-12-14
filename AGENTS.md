@@ -19,6 +19,7 @@ Trả lời và viết chữ trên giao diện bằng **tiếng Việt**, giọn
   - `core.js`: gọi Supabase (`KT.api`), modal, `KT.typeset` cho KaTeX và các macro TeX riêng.
   - `student.js`: ứng dụng học sinh. Khung đăng nhập nổi gồm `authOpen`, `renderLogin`, `renderRegister`.
   - `teacher.js`, `shop.js`: trang giáo viên, ví điểm và nạp điểm.
+  - Mã QR (thẻ đăng nhập học sinh) tạo ngay trong trình duyệt bằng `assets/vendor/qrcode-generator-2.0.4.js` (MIT), tải khi cần qua `loadQr()` trong `student.js`. Không dùng dịch vụ tạo QR bên ngoài (lộ SBD, bị CSP chặn).
   - `essay.js`: tự luận. `omr*.js`: phiếu tô. `exam-pdf.js`, `tex-import.js`: xuất PDF và nhập đề TeX.
   - `courses.js`, `curriculum.js`: khoá học và chương trình. `game*.js`: trò chơi (`gamedata.js` sinh từ công cụ ngoài repo).
   - `geolab-*.js`, `geolab.css`: AI-GeoLab. `calc.js`, `luyen-chu.js`, `bangphu.*`: các tiện ích.

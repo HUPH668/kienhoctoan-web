@@ -323,11 +323,41 @@
   }
 
   /* ---------------- thẻ SBD & QR đăng nhập (tải ảnh PNG về điện thoại) ---------------- */
+  // Tạo mã QR ngay trong trình duyệt (không gửi SBD cho dịch vụ ngoài). Thư viện qrcode-generator 2.0.4 (MIT),
+  // chép nguyên vào assets/vendor/, chỉ tải khi học sinh mở thẻ. Trả về Promise<window.qrcode | null>.
+  let qrLibP = null;
+  const loadQr = () => qrLibP || (qrLibP = new Promise((ok) => {
+    if (window.qrcode) return ok(window.qrcode);
+    const s = document.createElement("script");
+    s.src = "/assets/vendor/qrcode-generator-2.0.4.js";
+    s.onload = () => ok(window.qrcode || null);
+    s.onerror = () => { qrLibP = null; ok(null); };
+    document.head.append(s);
+  }));
+  // vẽ mã QR (đã make()) vào ctx tại (x, y), cạnh size px, có viền trắng 4 ô theo chuẩn QR
+  function drawQr(ctx, qr, x, y, size) {
+    const n = qr.getModuleCount(), quiet = 4, cell = size / (n + quiet * 2);
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(x, y, size, size);
+    ctx.fillStyle = "#0f172a";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      if (qr.isDark(r, c)) ctx.fillRect(Math.floor(x + (c + quiet) * cell), Math.floor(y + (r + quiet) * cell), Math.ceil(cell), Math.ceil(cell));
+    }
+  }
   function showLoginCardModal(info) {
     if (!info || !info.code) return;
     const loginUrl = "https://kienhoctoan.vn/?dn=1&sbd=" + encodeURIComponent(info.code);
-    const qrSrc = "https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=6&data=" + encodeURIComponent(loginUrl);
-    const dlPng = () => {
+    let qr = null;
+    const qrCv = h("canvas", { width: 280, height: 280, role: "img", "aria-label": "QR đăng nhập " + info.code, style: "width:140px;height:140px;border-radius:10px;border:1px solid #e2e8f0;background:#fff;display:block;margin:0 auto" });
+    const qrNote = h("div", { style: "font-size:11.5px;color:#64748b;margin-top:4px;max-width:150px" }, "Quét QR mở sẵn SBD");
+    const qrReady = loadQr().then((lib) => {
+      try {
+        if (!lib) throw new Error("no lib");
+        const q = lib(0, "M"); q.addData(loginUrl); q.make();
+        qr = q; drawQr(qrCv.getContext("2d"), q, 0, 0, 280);
+      } catch (_) { qrCv.remove(); qrNote.textContent = "Không tạo được QR, em dùng SBD để đăng nhập nhé."; }
+    });
+    const dlPng = async () => {
+      await qrReady;
       const cv = document.createElement("canvas");
       cv.width = 760; cv.height = 420;
       const ctx = cv.getContext("2d");
@@ -350,17 +380,11 @@
       if (info.phone) ctx.fillText("SĐT đăng ký: " + info.phone + " (có thể dùng SĐT để đăng nhập)", 48, 304);
       ctx.fillStyle = "#64748b"; ctx.font = "500 14px system-ui,sans-serif";
       ctx.fillText("Quét mã QR hoặc vào kienhoctoan.vn để đăng nhập. Đừng tạo tài khoản mới nếu quên PIN!", 48, 368);
-      const finish = () => {
-        const a = document.createElement("a");
-        a.href = cv.toDataURL("image/png");
-        a.download = "the-dang-nhap-" + info.code + ".png";
-        a.click();
-      };
-      const qrImg = new Image();
-      qrImg.crossOrigin = "anonymous";
-      qrImg.onload = () => { ctx.drawImage(qrImg, 520, 110, 180, 180); ctx.fillStyle = "#64748b"; ctx.font = "600 13px system-ui,sans-serif"; ctx.fillText("Quét QR đăng nhập nhanh", 530, 312); finish(); };
-      qrImg.onerror = finish;
-      qrImg.src = qrSrc;
+      if (qr) { drawQr(ctx, qr, 520, 110, 180); ctx.fillStyle = "#64748b"; ctx.font = "600 13px system-ui,sans-serif"; ctx.fillText("Quét QR đăng nhập nhanh", 530, 312); }
+      const a = document.createElement("a");
+      a.href = cv.toDataURL("image/png");
+      a.download = "the-dang-nhap-" + info.code + ".png";
+      a.click();
     };
     const cl = KT.modal([
       h("h3", {}, "Thẻ đăng nhập học sinh"),
@@ -373,8 +397,7 @@
           info.phone ? h("div", { style: "font-size:13.5px;color:#334155" }, "SĐT đăng nhập: ", h("b", {}, info.phone)) : null,
           h("div", { style: "font-size:12.5px;color:#64748b;margin-top:6px" }, "Em lưu ảnh thẻ này vào điện thoại để không quên SBD và không phải tạo tài khoản mới nhé.")),
         h("div", { style: "text-align:center;flex:none" },
-          h("img", { src: qrSrc, alt: "QR đăng nhập " + info.code, width: 140, height: 140, style: "border-radius:10px;border:1px solid #e2e8f0;background:#fff;padding:4px" }),
-          h("div", { style: "font-size:11.5px;color:#64748b;margin-top:4px" }, "Quét QR mở sẵn SBD"))),
+          qrCv, qrNote)),
       h("div", { class: "acts" },
         h("button", { type: "button", class: "btn acc", onclick: dlPng }, "Lưu ảnh thẻ (.png)"),
         h("button", { type: "button", class: "btn ghost", onclick: () => cl() }, "Đóng")),
