@@ -3198,6 +3198,35 @@ body.bd-teach .top{visibility:hidden}
 .crs-chb .co-bar i{background:var(--brand)}
 .crs-cha{display:flex;gap:8px;flex:none;align-items:center}
 
+/* Bài tập đề xuất & Đề thi đề xuất dạng danh sách hàng ngang dễ theo dõi */
+.crs-sec .cards,
+.crs-sec .tgrid{display:flex;flex-direction:column;gap:10px}
+.crs-sec .cards > .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,auto);grid-auto-flow:dense;align-items:center;gap:4px 20px;padding:15px 18px;border-radius:14px}
+.crs-sec .cards > .card > .tag{grid-column:1;justify-self:start;margin-bottom:2px}
+.crs-sec .cards > .card > h3{grid-column:1;margin:0;font-size:16px}
+.crs-sec .cards > .card > p{grid-column:1;margin:2px 0 0;font-size:13.5px}
+.crs-sec .cards > .card > select{grid-column:2;grid-row:1 / 3;margin:0;max-width:340px;width:100%}
+.crs-sec .cards > .card > .row{grid-column:2;grid-row:3;margin:6px 0 0;justify-content:flex-end;flex-wrap:wrap}
+.crs-sec .cards > .card:not(:has(> select)) > .row{grid-row:1 / 4;margin:0}
+.crs-sec .cards > .card > .row .btn{width:auto;flex:0 0 auto}
+
+.crs-sec .tcard.ppcard{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 18px;padding:14px 18px;border-radius:14px}
+.crs-sec .tcard.ppcard > .tc-top{grid-column:1;margin:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.crs-sec .tcard.ppcard > h3{grid-column:1;margin:2px 0 0;font-size:15.5px;line-height:1.35}
+.crs-sec .tcard.ppcard > .pc-meta{grid-column:1;margin:2px 0 0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.crs-sec .tcard.ppcard > .pc-meta span{display:inline;margin:0}
+.crs-sec .tcard.ppcard > .tc-score{grid-column:1;margin:2px 0 0}
+.crs-sec .tcard.ppcard > .tc-act{grid-column:2;grid-row:1 / 6;margin:0;padding:0;border:0;display:flex;align-items:center;gap:8px}
+.crs-sec .tcard.ppcard > .tc-act .btn{width:auto;white-space:nowrap}
+@media (max-width:760px){
+  .crs-sec .cards > .card,
+  .crs-sec .tcard.ppcard{grid-template-columns:1fr;gap:8px}
+  .crs-sec .cards > .card > select,
+  .crs-sec .cards > .card > .row,
+  .crs-sec .cards > .card:not(:has(> select)) > .row,
+  .crs-sec .tcard.ppcard > .tc-act{grid-column:1;grid-row:auto;justify-content:flex-start;max-width:none}
+}
+
 /* Quản lí khoá học bên trang Giáo viên */
 .tc-grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
 .tc-side{padding:12px!important;max-height:76vh;overflow-y:auto;display:flex;flex-direction:column;gap:14px}

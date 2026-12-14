@@ -903,10 +903,10 @@
     const headAct = previewOnly ? h("button", { type: "button", class: "btn ghost sm", onclick: () => go("learn") }, "Xem tất cả đề →") : null;
     box.append(
       secHead(previewOnly ? "Đề thi đề xuất cho khoá này" : "Kho đề thi · " + c.title,
-        previewOnly ? "Đề thi phù hợp trực tiếp với khoá " + c.title + ". Bấm làm ngay có chấm điểm và lời giải chi tiết." : "Chỉ hiển thị đề thi thuộc khoá " + c.title + " em đang chọn.", headAct),
-      previewOnly ? null : bar,
-      list
+        previewOnly ? "Đề thi phù hợp trực tiếp với khoá " + c.title + ". Bấm làm ngay có chấm điểm và lời giải chi tiết." : "Chỉ hiển thị đề thi thuộc khoá " + c.title + " em đang chọn.", headAct)
     );
+    if (!previewOnly) box.append(bar);
+    box.append(list);
 
     const draw = () => {
       const all = coursePaperCache[c.id] || [];
