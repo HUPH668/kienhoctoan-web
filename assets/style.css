@@ -3178,21 +3178,25 @@ body.bd-teach .top{visibility:hidden}
 .cl-hero-a{display:flex;gap:8px;flex-wrap:wrap}
 
 .crs-sec{display:flex;flex-direction:column;gap:10px;margin-top:6px}
-.crs-mods{list-style:none;padding:0;margin:0;display:grid;gap:10px}
-.crs-mod{display:flex;align-items:flex-start;gap:14px;padding:15px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
-.crs-mno{width:36px;height:36px;border-radius:10px;background:var(--brand-soft);color:var(--brand);font-weight:800;font-size:14px;display:grid;place-items:center;flex:none}
+.crs-mods{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
+.crs-mod{display:flex;align-items:center;gap:16px;padding:15px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line);transition:border-color .15s,box-shadow .15s}
+.crs-mod:hover{border-color:color-mix(in srgb,var(--brand) 45%,var(--line));box-shadow:0 6px 18px -12px rgba(45,27,105,.22)}
+.crs-mno{width:38px;height:38px;border-radius:10px;background:var(--brand-soft);color:var(--brand);font-weight:800;font-size:14px;display:grid;place-items:center;flex:none}
 .crs-mb{flex:1;min-width:0}
-.crs-mb b{display:block;font-size:15.5px;color:var(--ink);margin-bottom:4px}
+.crs-mb b{display:block;font-size:15.5px;color:var(--ink);margin-bottom:4px;line-height:1.35}
 .crs-mb p{margin:0 0 10px;font-size:13.8px;color:var(--muted);line-height:1.5}
 .crs-macts{display:flex;gap:8px;flex-wrap:wrap}
 
-.crs-chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px}
-.crs-ch{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:13px;background:var(--surface);border:1px solid var(--line)}
-.crs-chno{width:36px;height:36px;border-radius:10px;background:var(--brand-soft);color:var(--brand);font-weight:800;font-size:13.5px;display:grid;place-items:center;flex:none}
-.crs-chb{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.crs-chb b{font-size:14.2px;line-height:1.3;color:var(--ink)}
-.crs-chb small{font-size:12.5px;color:var(--muted)}
-.crs-cha{display:flex;gap:6px;flex:none}
+.crs-chs{display:flex;flex-direction:column;gap:10px}
+.crs-ch{display:flex;align-items:center;gap:16px;padding:14px 18px;border-radius:14px;background:var(--surface);border:1px solid var(--line);transition:border-color .15s,box-shadow .15s}
+.crs-ch:hover{border-color:color-mix(in srgb,var(--brand) 45%,var(--line));box-shadow:0 6px 18px -12px rgba(45,27,105,.22)}
+.crs-chno{width:40px;height:40px;border-radius:11px;background:var(--brand-soft);color:var(--brand);font-weight:800;font-size:14px;display:grid;place-items:center;flex:none}
+.crs-chb{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.crs-chb b{font-size:15.2px;line-height:1.35;color:var(--ink)}
+.crs-chb small{font-size:13px;color:var(--muted)}
+.crs-chb .co-bar{height:6px;max-width:240px;background:var(--surface-2);border:1px solid var(--line)}
+.crs-chb .co-bar i{background:var(--brand)}
+.crs-cha{display:flex;gap:8px;flex:none;align-items:center}
 
 /* Quản lí khoá học bên trang Giáo viên */
 .tc-grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
