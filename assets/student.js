@@ -1158,6 +1158,61 @@
     return box;
   }
 
+  /* ----- Lan toả web: mời bạn học cùng, chia sẻ đề, cài web lên điện thoại như ứng dụng ----- */
+  let installEvt = null;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; });
+  window.addEventListener("appinstalled", () => { store.set("kt_installed", 1); });
+  const isStandalone = () => (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+  const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  async function shareLink(o) {
+    const url = o.url, text = o.text || "";
+    if (navigator.share && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) {
+      try { await navigator.share({ title: o.title, text, url }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    const box = h("input", { type: "text", value: url, readonly: true, class: "shr-in", "aria-label": "Đường dẫn" });
+    const close = KT.modal([h("h3", {}, o.heading || "Chia sẻ"), text ? h("p", { class: "sub" }, text) : null, box,
+      h("div", { class: "acts" },
+        h("a", { class: "btn ghost", href: "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url), target: "_blank", rel: "noopener" }, "Facebook"),
+        h("button", { type: "button", class: "btn acc", onclick: async () => {
+          try { await navigator.clipboard.writeText(text ? text + " " + url : url); KT.toast("Đã chép link, em dán vào Zalo hoặc Messenger để gửi bạn nhé", "ok"); close(); }
+          catch { box.select(); KT.toast("Em bấm giữ vào ô link để chép"); }
+        } }, "Chép link"))]);
+  }
+  const inviteFriends = () => shareLink({ heading: "Mời bạn học cùng", title: "Kiến Học Toán",
+    text: "Mình đang luyện Toán trên Kiến Học Toán: đề có đáp án, làm xong chấm điểm ngay. Vào thử nhé!", url: "https://kienhoctoan.vn/?nguon=ban-be" });
+  async function installApp() {
+    if (installEvt) {
+      const ev = installEvt; installEvt = null; ev.prompt();
+      const r = await ev.userChoice.catch(() => null);
+      if (r && r.outcome === "accepted") { store.set("kt_installed", 1); KT.toast("Đã cài Kiến Học Toán lên máy 🎉", "ok"); renderHome(); }
+      return;
+    }
+    const steps = isIOS()
+      ? ["Mở kienhoctoan.vn bằng Safari.", "Bấm nút Chia sẻ (ô vuông có mũi tên lên) ở cạnh dưới màn hình.", "Kéo xuống, chọn “Thêm vào MH chính”, rồi bấm Thêm."]
+      : ["Mở kienhoctoan.vn bằng Chrome.", "Bấm nút ⋮ (ba chấm) ở góc trên bên phải.", "Chọn “Thêm vào màn hình chính” hoặc “Cài đặt ứng dụng”, rồi bấm Cài đặt."];
+    const close = KT.modal([h("h3", {}, "Cài Kiến Học Toán lên điện thoại"), h("p", { class: "sub" }, "Biểu tượng nằm ngay trên màn hình, mở một chạm như ứng dụng, không cần gõ tìm web."),
+      h("ol", { class: "inst-ol" }, steps.map((x) => h("li", {}, x))),
+      h("div", { class: "acts" }, h("button", { type: "button", class: "btn acc", onclick: () => { store.set("kt_inst_hide", Date.now()); close(); } }, "Đã hiểu"))]);
+  }
+  // nhắc nhẹ sau vài lần mở: cài lên máy + mời bạn (ẩn 14 ngày nếu em bấm "Để sau")
+  function growthNote() {
+    try {
+      if (!sessionStorage.getItem("kt_open_counted")) { sessionStorage.setItem("kt_open_counted", "1"); store.set("kt_opens", (store.get("kt_opens", 0) || 0) + 1); }
+    } catch { /* bỏ qua nếu trình duyệt chặn sessionStorage */ }
+    const hideAt = store.get("kt_grow_hide", 0);
+    if ((store.get("kt_opens", 0) || 0) < 3 || (hideAt && Date.now() - hideAt < 14 * 864e5)) return null;
+    const canInstall = !isStandalone() && !store.get("kt_installed", 0);
+    const el = h("div", { class: "grow-note" },
+      h("span", { class: "grow-ic", "aria-hidden": "true" }, canInstall ? "📲" : "🤝"),
+      h("div", {}, h("b", {}, canInstall ? "Cài Kiến Học Toán lên điện thoại" : "Học cùng bạn sẽ vui hơn"),
+        h("small", {}, canInstall ? "Mở một chạm như ứng dụng, không cần tìm web mỗi lần học." : "Gửi link cho bạn cùng lớp để cùng làm nhiệm vụ mỗi ngày.")),
+      h("div", { class: "grow-acts" },
+        canInstall ? h("button", { type: "button", class: "btn sm acc", onclick: installApp }, "Cài ngay") : null,
+        h("button", { type: "button", class: "btn sm" + (canInstall ? "" : " acc"), onclick: inviteFriends }, "Mời bạn"),
+        h("button", { type: "button", class: "btn sm ghost", onclick: () => { store.set("kt_grow_hide", Date.now()); el.remove(); } }, "Để sau")));
+    return el;
+  }
+
   /* ----- Quả cầu nhiệm vụ: việc thầy giao trước, rồi nhiệm vụ hôm nay, sổ câu sai, rồi kế hoạch tuần do hệ thống tự đề xuất ----- */
   const GC = { asg: ["Thầy giao", "📘", "#4f46e5"], rem: ["Bắt buộc", "🔥", "#d97706"], essay: ["Thầy giao", "✍", "#4f46e5"], doing: ["Đang làm dở", "↻", "#0284c7"],
     mis: ["Nhiệm vụ hôm nay", "★", "#5b3fd0"], rev: ["Sổ câu sai", "📌", "#e11d48"], weak: ["Kế hoạch tuần", "⚡", "#ea580c"], next: ["Kế hoạch tuần", "📗", "#0d9488"],
@@ -1301,7 +1356,9 @@
       tomorrow: td ? td.tasks.map((t) => planTask(t, P.g).short) : null,
       extra: { label: "Muốn học thêm? Vào kho đề", go: () => go("learn") },
       roadmap: weekRoadmap(P),
-      dock: [window.KHCalc && (!c || !c.grade || c.grade >= 6) ? { label: "🧮 fx-580", go: () => window.KHCalc.open() } : null].filter(Boolean),
+      dock: [window.KHCalc && (!c || !c.grade || c.grade >= 6) ? { label: "🧮 fx-580", go: () => window.KHCalc.open() } : null,
+        { label: "📤 Mời bạn", go: inviteFriends },
+        !isStandalone() && !store.get("kt_installed", 0) ? { label: "📲 Cài lên điện thoại", go: installApp } : null].filter(Boolean),
     });
   }
   function viewHome(w) {
@@ -1310,6 +1367,7 @@
 
     // 1–2. Quả cầu nhiệm vụ: chào + tiến độ hôm nay + mọi việc cần làm xếp theo ưu tiên (assets/task-globe.js)
     if (KT.taskGlobe) w.append(taskGlobe(st, mine, c));
+    const gn = growthNote(); if (gn) w.append(gn);
     else w.append(h("header", { class: "lms-top" }, h("div", { class: "lms-top-l" }, h("h1", {}, greet() + " ", h("em", {}, firstName())))));
     w.append(liveSlot(liveProm));
 
@@ -2833,6 +2891,8 @@
     w.append(h("div", { class: "review-t", style: "margin-top:22px" }, h("h2", { style: "margin:0;font-size:22px" }, p.title), h("span", { class: "sp" }),
       h("button", { class: "btn ghost sm", onclick: renderHome }, "Về trang chủ"),
       lastCtx && lastCtx.bp && lastCtx.bp.paper ? h("button", { class: "btn ghost sm", onclick: () => go("learn") }, "Chọn đề khác") : null,
+      lastCtx && lastCtx.bp && /^[0-9a-f]{12}$/.test(String(lastCtx.bp.paper || "")) ? h("button", { class: "btn ghost sm", onclick: () => shareLink({ heading: "Mời bạn làm đề này", title: p.title,
+        text: "Mình vừa làm đề “" + p.title + "” được " + fmt(+p.score) + " điểm. Bạn thử làm xem được mấy điểm nhé!", url: "https://kienhoctoan.vn/de/de-" + lastCtx.bp.paper }) }, "📤 Mời bạn làm đề này") : null,
       lastCtx && lastCtx.bp && lastCtx.bp.paper ? h("button", { class: "btn sm", onclick: async (e) => {
         e.currentTarget.disabled = true; const bp = lastCtx.bp; delete paperCache[bp.grade];
         if (noCredit()) { e.target.disabled = false; return creditOut(); }

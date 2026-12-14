@@ -3382,3 +3382,13 @@ button.tg-chip:hover{border-color:var(--brand)}
   .tg-l.top{max-width:190px;font-size:13.5px}
   .wk-day{grid-template-columns:52px 1fr}
 }
+
+/* ---------- Mời bạn / cài lên điện thoại ---------- */
+.grow-note{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:-8px 0 22px;padding:12px 16px;border-radius:16px;background:var(--surface);border:1px dashed var(--brand);box-shadow:var(--shadow)}
+.grow-note>div:nth-child(2){flex:1;min-width:200px}
+.grow-note b{display:block;font-size:14.5px}
+.grow-note small{color:var(--ink-3);font-size:13px}
+.grow-ic{font-size:24px}
+.grow-acts{display:flex;gap:6px;flex-wrap:wrap}
+.shr-in{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);font:inherit;margin:6px 0 4px}
+.inst-ol{margin:8px 0 4px;padding-left:22px;line-height:1.7}

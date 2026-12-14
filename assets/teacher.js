@@ -3163,7 +3163,7 @@
           h("div", {}, h("b", {}, r.name), " · SBD ", h("code", { class: "mono", style: "font-weight:800;color:var(--brand)" }, r.code),
             r.class_name ? " · " + r.class_name : (r.grade ? " · Khối " + r.grade : "")),
           h("div", { class: "sub", style: "font-size:12.5px;margin-top:2px" },
-            (r.phone ? "SĐT: " + r.phone + " · " : "") + (r.note ? "Ghi chú: " + r.note + " · " : "") + ago(r.created_at))),
+            (r.phone ? "SĐT: " + r.phone + " · " : "") + (r.note ? "Ghi chú: " + r.note + " · " : "") + (r.created_at ? "Gửi lúc " + new Date(r.created_at).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : ""))),
         h("div", { style: "display:flex;align-items:center;gap:6px;flex-wrap:wrap" },
           pinIn,
           h("button", { type: "button", class: "btn sm", onclick: async () => {

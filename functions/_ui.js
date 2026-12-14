@@ -167,6 +167,8 @@ ${noindex ? '<meta name="robots" content="noindex,follow">' : ""}
 <meta name="theme-color" content="#4527a0">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/assets/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/bevietnampro-700.woff" as="font" type="font/woff" crossorigin>
 ${katex ? '<link rel="stylesheet" href="/assets/katex/katex.min.css">' : ""}
 <link rel="stylesheet" href="/assets/style.css">

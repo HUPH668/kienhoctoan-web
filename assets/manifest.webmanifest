@@ -1,0 +1,16 @@
+{
+  "name": "Kiến Học Toán",
+  "short_name": "Kiến Học Toán",
+  "description": "Học Toán 1–12: kho đề có đáp án, thi thử chấm điểm ngay, nhiệm vụ mỗi ngày.",
+  "lang": "vi",
+  "start_url": "/?nguon=app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7f5ff",
+  "theme_color": "#4527a0",
+  "icons": [
+    { "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
