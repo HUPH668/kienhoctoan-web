@@ -3365,9 +3365,10 @@
   else {
     // đến từ trang công khai: /?thi=<mã đề> (thi thử đề), /?giai=<mã đề> (xem lời giải tự luận), /?dk=1 (đăng ký), /?dn=1 (đăng nhập)
     const qp = new URLSearchParams(location.search);
+    if (qp.get("sbd")) store.set("kt_reg_code", qp.get("sbd").trim());
     if (/^[0-9a-f]{12}$/.test(qp.get("thi") || "")) { try { sessionStorage.setItem("kt_thi", qp.get("thi")); } catch (e) { } }
     if (/^[0-9a-f]{12}$/.test(qp.get("giai") || "")) { try { sessionStorage.setItem("kt_giai", qp.get("giai")); } catch (e) { } }
-    if (qp.has("thi") || qp.has("giai") || qp.has("dk") || qp.has("dn")) history.replaceState(null, "", location.pathname + location.hash);
+    if (qp.has("thi") || qp.has("giai") || qp.has("dk") || qp.has("dn") || qp.has("sbd")) history.replaceState(null, "", location.pathname + location.hash);
     if (sess) renderHome().then(runPending);
     else if (qp.has("dk")) renderRegister();
     else if (qp.get("dn") === "gv") renderLogin(null, "teacher");
