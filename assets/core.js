@@ -242,6 +242,14 @@
   /* Bảng LaTeX còn sót trong HTML câu (\begin{tabular}...) -> <table class="tb"> (giống texTables trong functions/_lib.js) */
   function texTables(s) {
     s = String(s == null ? "" : s);
+    // danh sách LaTeX còn sót (\begin{enumEX}[a)]{2} … \item … \end{enumEX}) -> <ol>; \item đã thành <li> ở công cụ đồng bộ
+    if (/\\(begin|end)\{(enumEX|listEX|enumerate|itemize)\}/.test(s)) {
+      s = s.replace(/\\begin\{(enumEX|listEX|enumerate|itemize)\}\s*(?:\[([^\]]*)\])?\s*(?:\{(\d+)\})?(?:\s*<br\s*\/?>)*/g, (m, env, f, n) => {
+        const t = env === "itemize" ? "disc" : !f ? "a" : /A/.test(f) ? "A" : /I/.test(f) ? "I" : /i/.test(f) ? "i" : /\d/.test(f) ? "1" : "a";
+        const cols = +n > 1 ? ` style="columns:${+n};column-gap:2.5em"` : "";
+        return t === "disc" ? `<ul class="tl"${cols}>` : `<ol class="tl" type="${t}"${cols}>`;
+      }).replace(/(?:<br\s*\/?>\s*)*\\end\{(enumEX|listEX|enumerate|itemize)\}/g, (m, env) => (env === "itemize" ? "</ul>" : "</ol>"));
+    }
     if (!/\\begin\{(tabular|tabularx|longtable)/.test(s)) return s;
     const grp = (t, i) => { // nhóm {...} cân bằng bắt đầu tại i (bỏ khoảng trắng) -> [nội dung, vị trí sau }]
       while (t[i] === " " || t[i] === "\n") i++;
@@ -317,9 +325,10 @@
   }
   KT.texTables = texTables;
   KT.typeset = (el, figs) => {
-    if (el && /\\begin\{(tabular|longtable)/.test(el.innerHTML)) {
-      // chỉ thay khối nhỏ nhất chứa trọn bảng để không đụng tới nút/ô chọn đáp án bên cạnh
-      const c = [el, ...el.querySelectorAll("*")].filter((n) => /\\begin\{(tabular|longtable)/.test(n.innerHTML) && /\\end\{(tabular|longtable)/.test(n.innerHTML));
+    const TX = "tabular|longtable|enumEX|listEX|enumerate|itemize";
+    if (el && new RegExp("\\\\begin\\{(" + TX + ")").test(el.innerHTML)) {
+      // chỉ thay khối nhỏ nhất chứa trọn bảng/danh sách để không đụng tới nút/ô chọn đáp án bên cạnh
+      const c = [el, ...el.querySelectorAll("*")].filter((n) => new RegExp("\\\\begin\\{(" + TX + ")").test(n.innerHTML) && new RegExp("\\\\end\\{(" + TX + ")").test(n.innerHTML));
       c.filter((n) => !c.some((m) => m !== n && n.contains(m))).forEach((n) => { n.innerHTML = texTables(n.innerHTML); });
     }
     el.querySelectorAll("img[data-fig]").forEach((img) => {

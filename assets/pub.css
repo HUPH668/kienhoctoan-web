@@ -929,3 +929,17 @@ body.auth-open{overflow:hidden}
   .dq-part{break-after:avoid;page-break-after:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .dq,.dq-pg{break-inside:avoid;page-break-inside:avoid}
 }
+
+/* danh sách LaTeX trong câu hỏi (enumEX/listEX -> ol.tl, xem texTables) */
+ol.tl,ul.tl{margin:6px 0;padding-left:30px}
+ol.tl{list-style:lower-alpha}
+ol.tl[type="1"]{list-style:decimal}
+ol.tl[type="A" s]{list-style:upper-alpha}
+ol.tl[type="i" s]{list-style:lower-roman}
+ol.tl[type="I" s]{list-style:upper-roman}
+ul.tl{list-style:disc}
+ol.tl>li::marker{content:counter(list-item,lower-alpha) ")\a0\a0"}
+ol.tl[type="1"]>li::marker{content:counter(list-item) ".\a0\a0"}
+ol.tl[type="A" s]>li::marker{content:counter(list-item,upper-alpha) ")\a0\a0"}
+ol.tl[type="i" s]>li::marker,ol.tl[type="I" s]>li::marker{content:normal}
+.tl>li{margin:3px 0;break-inside:avoid;display:list-item}
