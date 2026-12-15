@@ -993,3 +993,11 @@ ol.tl[type="1"]>li::marker{content:counter(list-item) ".\a0\a0"}
 ol.tl[type="A" s]>li::marker{content:counter(list-item,upper-alpha) ")\a0\a0"}
 ol.tl[type="i" s]>li::marker,ol.tl[type="I" s]>li::marker{content:normal}
 .tl>li{margin:3px 0;break-inside:avoid;display:list-item}
+
+/* thanh LỚP 1–12 dưới đầu trang (đồng bộ với trang chủ) */
+.hd-gb{background:linear-gradient(90deg,#3b1f9a 0%,#4527a0 50%,#6a4be0 100%)}
+.hd-gb .w{display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none}
+.hd-gb .w::-webkit-scrollbar{display:none}
+.hd-gb a{flex:none;padding:8px 11px;font-size:12px;font-weight:800;letter-spacing:.01em;color:rgba(255,255,255,.92)!important;text-decoration:none;border-radius:8px 8px 0 0;white-space:nowrap;transition:background-color .18s}
+.hd-gb a:hover,.hd-gb a[aria-current]{background:rgba(255,255,255,.2);color:#fff!important}
+.hd-gb a.y{color:#FDE047!important}

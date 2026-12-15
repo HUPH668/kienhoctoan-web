@@ -1,0 +1,327 @@
+/* Trang chủ theo mẫu "màu sinh học 24h" — chỉ áp cho .portal.homex (trang chủ khi chưa đăng nhập).
+   Màu đổi theo 5 khung giờ qua thuộc tính data-chrono trên .homex (máy chủ đặt sẵn theo giờ VN, assets/home.js cập nhật theo giờ máy). */
+.homex, .homex[data-chrono="day"] {
+  --card:#FFFFFF; --head:#0F172A; color-scheme:light;
+  --bg:#F3F8FE; --au1:rgba(14,165,233,.16); --au2:rgba(79,70,229,.12); --au3:rgba(20,184,166,.12);
+  --glass:rgba(255,255,255,.80); --glass-strong:rgba(255,255,255,.96); --glass-soft:rgba(235,244,253,.88);
+  --bd:rgba(15,23,42,.09); --bd-spec:rgba(255,255,255,.9); --bd-strong:rgba(15,23,42,.16);
+  --tx:#0F172A; --tx-m:#475569; --tx-s:#64748B; --primary:#0284C7; --on-primary:#fff; --acc:#4F46E5; --acc2:#0D9488;
+  --gbar:linear-gradient(90deg,#0369A1 0%,#0284C7 50%,#4F46E5 100%); --gbar-on:rgba(255,255,255,.24);
+  --mega:rgba(11,32,66,.97); --mega-card:rgba(255,255,255,.08); --mega-bd:rgba(255,255,255,.14);
+  --wire:rgba(2,132,199,.24); --sym:rgba(79,70,229,.20); --glow:rgba(14,165,233,.18);
+  --s1:0 2px 12px rgba(15,23,42,.06); --s2:0 16px 38px -12px rgba(15,23,42,.11); --s3:0 28px 64px -16px rgba(15,23,42,.18);
+}
+.homex[data-chrono="dawn"] {
+  --card:#FFFEFA; --head:#172033; color-scheme:light;
+  --bg:#FDFBF6; --au1:rgba(245,158,11,.18); --au2:rgba(234,88,12,.12); --au3:rgba(79,70,229,.10);
+  --glass:rgba(255,253,248,.84); --glass-strong:rgba(255,254,250,.96); --glass-soft:rgba(250,241,225,.88);
+  --bd:rgba(23,32,51,.09); --bd-spec:rgba(255,255,255,.92); --bd-strong:rgba(23,32,51,.17);
+  --tx:#172033; --tx-m:#5C4633; --tx-s:#7C634B; --primary:#D97706; --on-primary:#fff; --acc:#4338CA; --acc2:#EA580C;
+  --gbar:linear-gradient(90deg,#B45309 0%,#D97706 52%,#4338CA 100%); --gbar-on:rgba(255,255,255,.24);
+  --mega:rgba(78,38,14,.97); --mega-card:rgba(255,255,255,.09); --mega-bd:rgba(255,255,255,.16);
+  --wire:rgba(217,119,6,.24); --sym:rgba(67,56,202,.20); --glow:rgba(245,158,11,.18);
+  --s1:0 2px 12px rgba(23,32,51,.06); --s2:0 16px 38px -12px rgba(23,32,51,.11); --s3:0 28px 64px -16px rgba(23,32,51,.18);
+}
+.homex[data-chrono="sunset"] {
+  --card:#FFFCFD; --head:#1E1B38; color-scheme:light;
+  --bg:#FDF5F8; --au1:rgba(244,63,94,.15); --au2:rgba(139,92,246,.14); --au3:rgba(245,158,11,.12);
+  --glass:rgba(255,250,252,.84); --glass-strong:rgba(255,252,253,.96); --glass-soft:rgba(250,236,242,.88);
+  --bd:rgba(30,27,56,.10); --bd-spec:rgba(255,255,255,.92); --bd-strong:rgba(30,27,56,.18);
+  --tx:#1E1B38; --tx-m:#61496E; --tx-s:#826A90; --primary:#E11D48; --on-primary:#fff; --acc:#7C3AED; --acc2:#D97706;
+  --gbar:linear-gradient(90deg,#BE123C 0%,#E11D48 50%,#7C3AED 100%); --gbar-on:rgba(255,255,255,.24);
+  --mega:rgba(66,16,46,.97); --mega-card:rgba(255,255,255,.08); --mega-bd:rgba(255,255,255,.15);
+  --wire:rgba(225,29,72,.22); --sym:rgba(124,58,237,.22); --glow:rgba(225,29,72,.16);
+  --s1:0 2px 12px rgba(30,27,56,.06); --s2:0 16px 38px -12px rgba(30,27,56,.12); --s3:0 28px 64px -16px rgba(30,27,56,.18);
+}
+.homex[data-chrono="evening"] {
+  --card:#1A2148; --head:#F8FAFC; color-scheme:dark;
+  --bg:#10162F; --au1:rgba(139,92,246,.26); --au2:rgba(245,158,11,.15); --au3:rgba(34,211,238,.14);
+  --glass:rgba(24,31,66,.78); --glass-strong:rgba(28,36,76,.96); --glass-soft:rgba(39,49,100,.84);
+  --bd:rgba(248,250,252,.12); --bd-spec:rgba(255,255,255,.18); --bd-strong:rgba(248,250,252,.22);
+  --tx:#F8FAFC; --tx-m:#CBD5E1; --tx-s:#94A3B8; --primary:#A78BFA; --on-primary:#0F172A; --acc:#FBBF24; --acc2:#22D3EE;
+  --gbar:linear-gradient(90deg,#312E81 0%,#4F46E5 55%,#B45309 100%); --gbar-on:rgba(255,255,255,.22);
+  --mega:rgba(18,24,56,.98); --mega-card:rgba(255,255,255,.07); --mega-bd:rgba(255,255,255,.14);
+  --wire:rgba(167,139,250,.34); --sym:rgba(251,191,36,.26); --glow:rgba(167,139,250,.22);
+  --s1:0 2px 14px rgba(0,0,0,.35); --s2:0 16px 40px -10px rgba(0,0,0,.54); --s3:0 28px 64px -12px rgba(0,0,0,.72);
+}
+.homex[data-chrono="night"] {
+  --card:#0F1730; --head:#E2E8F0; color-scheme:dark;
+  --bg:#070B18; --au1:rgba(34,211,238,.18); --au2:rgba(129,140,248,.22); --au3:rgba(16,185,129,.13);
+  --glass:rgba(14,20,42,.80); --glass-strong:rgba(17,25,52,.96); --glass-soft:rgba(26,36,72,.84);
+  --bd:rgba(148,163,184,.13); --bd-spec:rgba(255,255,255,.15); --bd-strong:rgba(148,163,184,.24);
+  --tx:#E2E8F0; --tx-m:#94A3B8; --tx-s:#8391A7; --primary:#22D3EE; --on-primary:#06212E; --acc:#818CF8; --acc2:#34D399;
+  --gbar:linear-gradient(90deg,#0E7490 0%,#1E40AF 52%,#4338CA 100%); --gbar-on:rgba(255,255,255,.22);
+  --mega:rgba(9,15,36,.98); --mega-card:rgba(255,255,255,.06); --mega-bd:rgba(255,255,255,.13);
+  --wire:rgba(34,211,238,.30); --sym:rgba(129,140,248,.26); --glow:rgba(34,211,238,.20);
+  --s1:0 2px 14px rgba(0,0,0,.44); --s2:0 16px 40px -10px rgba(0,0,0,.64); --s3:0 28px 64px -12px rgba(0,0,0,.82);
+}
+
+
+/* ---------- các trang công khai khác: đổi biến màu của pub.css theo khung giờ ---------- */
+body.homex, .portal.homex {
+  --ink:var(--tx); --ink-2:var(--tx-m); --ink-3:var(--tx-s);
+  --surface:var(--card); --surface-2:var(--glass-soft);
+  --line:var(--bd); --line-2:var(--bd-strong);
+  --blue:var(--primary); --blue-2:var(--acc); --blue-soft:var(--glass-soft);
+  --navy:var(--head); --navy-2:var(--head);
+  --brand:var(--primary); --brand-2:var(--acc); --brand-soft:var(--glass-soft); --brand-deep:var(--head);
+  --ring:0 0 0 3px var(--glow);
+}
+body.homex { font-family:var(--font) }
+body.homex > main { flex:1 }
+
+/* ---------- nền & khung ---------- */
+.portal.homex, body.homex { flex:none; width:100%; box-sizing:border-box; min-height:100vh; color:var(--tx); background-color:var(--bg);
+  background-image:radial-gradient(circle at 14% 10%,var(--au1) 0%,transparent 45%),radial-gradient(circle at 86% 18%,var(--au2) 0%,transparent 46%),radial-gradient(circle at 50% 88%,var(--au3) 0%,transparent 48%);
+  background-attachment:fixed; transition:background-color .8s ease,color .8s ease }
+:where(.homex) a { text-decoration:none }
+.portal.homex a { color:inherit }
+body.homex .hm-hd a, body.homex .hm-ft a { color:inherit }
+:where(.homex) button { font:inherit; color:inherit; cursor:pointer; border:0; background:none; padding:0 }
+.homex .pw { padding:0; max-width:none }
+.hm-w { width:100%; max-width:1260px; margin:0 auto; padding:0 20px; box-sizing:border-box }
+.hm-mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace }
+.hm-row { display:flex; align-items:center; gap:8px }
+.hm-wrap { flex-wrap:wrap }
+.hm-full { width:100% }
+.hm-glass { background:var(--glass); -webkit-backdrop-filter:blur(22px); backdrop-filter:blur(22px); border:1px solid var(--bd); box-shadow:var(--s2),inset 0 1px 0 var(--bd-spec); transition:background-color .8s ease,border-color .8s ease }
+.hm-bp { display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:10px 18px; border-radius:13px; background:linear-gradient(135deg,var(--primary),var(--acc)); color:var(--on-primary)!important; font-size:13px; font-weight:700; box-shadow:var(--s1),inset 0 1px 0 rgba(255,255,255,.28); transition:transform .2s ease,filter .2s ease; white-space:nowrap }
+.hm-bp:hover { transform:translateY(-1.5px); filter:brightness(1.06) }
+.hm-bg { display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:8px 13px; border-radius:12px; background:var(--glass-soft); border:1px solid var(--bd)!important; color:var(--tx)!important; font-size:12.5px; font-weight:600; transition:all .2s ease; white-space:nowrap }
+.hm-bg:hover { border-color:var(--primary)!important; color:var(--primary)!important }
+.hm-chip { display:inline-flex; align-items:center; gap:6px; padding:6px 13px; border-radius:999px; background:var(--glass-soft); border:1px solid var(--bd)!important; color:var(--tx-m)!important; font-size:12.5px; font-weight:600; white-space:nowrap; transition:all .2s ease }
+.hm-chip.sm { padding:4px 10px; font-size:12px }
+.hm-chip:hover, .hm-chip.on { background:var(--primary); border-color:var(--primary)!important; color:var(--on-primary)!important }
+.hm-sq { width:34px; height:34px; border-radius:10px; background:var(--glass-strong); border:1px solid var(--bd-strong)!important; font-weight:700; display:inline-flex; align-items:center; justify-content:center; transition:all .18s ease }
+.hm-sq:hover { border-color:var(--primary)!important; color:var(--primary) }
+.hm-dot { width:7px; height:7px; border-radius:50%; background:#10B981; box-shadow:0 0 0 3px rgba(16,185,129,.24); flex:none }
+.hm-dot.man, .hm-status.paused .hm-dot { background:#F59E0B; box-shadow:0 0 0 3px rgba(245,158,11,.24) }
+.homex :focus-visible { outline:2px solid var(--primary); outline-offset:2px }
+
+/* ---------- đầu trang ---------- */
+.hm-hd { position:sticky; top:0; z-index:50; background:var(--glass-strong); -webkit-backdrop-filter:blur(22px); backdrop-filter:blur(22px); border-bottom:1px solid var(--bd); transition:background-color .8s ease }
+.hm-t1 { height:64px; display:flex; align-items:center; gap:12px }
+.hm-brand { display:flex; align-items:center; gap:10px; flex:none }
+.hm-brand svg { width:38px; height:38px; border-radius:12px; box-shadow:0 0 18px var(--glow) }
+.hm-brand b { display:block; font-weight:800; font-size:15.5px; line-height:1.15; letter-spacing:-.02em; color:var(--tx) }
+.hm-brand small { display:block; font-size:10.5px; color:var(--tx-s); font-weight:600 }
+.hm-hs { position:relative; flex:1; max-width:390px; display:flex; align-items:center; gap:8px; padding:0 14px; height:38px; border-radius:999px; background:var(--glass-soft); border:1.5px solid var(--bd-strong); color:var(--tx-s); transition:border-color .2s,box-shadow .2s }
+.hm-hs:focus-within { border-color:var(--primary); box-shadow:0 0 0 3px var(--glow) }
+.hm-hs svg { width:17px; height:17px; flex:none }
+.hm-hs input, .hm-sf input { flex:1; min-width:0; border:0; background:transparent; outline:0; font:inherit; font-size:13.5px; color:var(--tx) }
+.hm-hs input::placeholder, .hm-sf input::placeholder { color:var(--tx-s) }
+.hm-qn { display:flex; gap:2px; margin-left:auto }
+.hm-qn a { padding:7px 10px; border-radius:10px; font-size:13px; font-weight:700; color:var(--tx-m)!important }
+.hm-qn a:hover, .hm-qn a[aria-current] { background:var(--glass-soft); color:var(--primary)!important }
+.hm-acc { display:flex; gap:6px; flex:none }
+.hm-acc a { padding:8px 13px }
+.hm-cw { position:relative; flex:none }
+.hm-cp { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px; background:var(--glass-strong)!important; border:1px solid var(--bd-strong)!important; box-shadow:var(--s1); font-size:12px; font-weight:700; color:var(--tx)!important }
+.hm-cp:hover { border-color:var(--primary)!important }
+.hm-pop { position:absolute; top:calc(100% + 10px); right:0; width:350px; max-width:calc(100vw - 24px); border-radius:22px; background:var(--glass-strong); -webkit-backdrop-filter:blur(26px); backdrop-filter:blur(26px); border:1px solid var(--bd-strong); box-shadow:var(--s3); padding:16px; z-index:80; color:var(--tx) }
+.hm-pophd { display:flex; justify-content:space-between; gap:8px; margin-bottom:8px }
+.hm-pophd b { font-size:13px; display:block } .hm-pophd small { font-size:11px; color:var(--tx-s) }
+.hm-badge { align-self:flex-start; font-size:10.5px; font-weight:700; padding:3px 9px; border-radius:999px; background:rgba(16,185,129,.16); color:#10B981; white-space:nowrap }
+.hm-badge.man { background:rgba(245,158,11,.18); color:#D97706 }
+.hm-arc { padding:8px 10px 6px; border-radius:14px; background:var(--glass-soft); border:1px solid var(--bd); margin-bottom:10px }
+.hm-arc svg { width:100%; height:66px; display:block; overflow:visible }
+.hm-read { font-size:11.5px; font-weight:700; margin:2px 0 6px }
+.hm-arc input { width:100%; accent-color:var(--primary); cursor:pointer }
+.hm-presets { display:flex; flex-direction:column; gap:5px }
+.hm-preset { width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px!important; border-radius:11px; background:var(--glass-soft)!important; border:1px solid transparent!important; text-align:left }
+.hm-preset:hover { border-color:var(--bd-strong)!important }
+.hm-preset.on { border-color:var(--primary)!important; background:var(--glass-strong)!important }
+.hm-preset b { font-size:12px; display:block } .hm-preset small { font-size:10.5px; color:var(--tx-s); font-family:ui-monospace,monospace }
+.hm-sw { display:flex; gap:4px } .hm-sw i { width:10px; height:10px; border-radius:50%; border:1px solid rgba(255,255,255,.45) }
+.hm-pop .hm-full { margin-top:9px }
+
+/* thanh LỚP 1–12 + menu lớn */
+.hm-gb { position:relative; background:var(--gbar); color:#fff; transition:background .8s ease }
+.hm-gbs { display:flex; align-items:center; gap:2px; overflow-x:auto; scrollbar-width:none; padding:0 20px; max-width:1260px; margin:0 auto; box-sizing:border-box }
+.hm-gbs::-webkit-scrollbar { display:none }
+.hm-gt { flex:none; padding:10px 11px; font-size:12px; font-weight:800; letter-spacing:.01em; color:rgba(255,255,255,.92)!important; border-radius:8px 8px 0 0; white-space:nowrap; transition:background-color .18s }
+.hm-gt:hover, .hm-gt.on, .hm-gt[aria-current] { background:var(--gbar-on); color:#fff!important }
+.hm-gt.y { color:#FDE047!important }
+.hm-mega { position:absolute; left:0; right:0; top:100%; background:var(--mega); -webkit-backdrop-filter:blur(26px); backdrop-filter:blur(26px); color:#F8FAFC; border-bottom:1px solid var(--mega-bd); box-shadow:0 28px 60px -12px rgba(0,0,0,.55); z-index:60 }
+.hm-mi { max-width:1260px; margin:0 auto; padding:20px 20px 22px; box-sizing:border-box }
+.hm-mtop { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-bottom:14px; margin-bottom:16px; border-bottom:1px solid var(--mega-bd) }
+.hm-mt { display:flex; align-items:center; gap:10px } .hm-mt b { font-size:15px; display:block } .hm-mt small { font-size:11.5px; opacity:.78 }
+.hm-mall { font-size:12.5px; font-weight:800; color:#FDE68A!important; white-space:nowrap }
+.hm-mgrid { display:grid; grid-template-columns:1.1fr 1.1fr 1fr; gap:22px }
+.hm-mct { font-size:12px; font-weight:800; letter-spacing:.03em; color:#FDE68A; margin-bottom:10px }
+.hm-ml { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 10px; border-radius:10px; font-size:13px; color:rgba(248,250,252,.92)!important; transition:background-color .16s,transform .16s }
+.hm-ml span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.hm-ml em { font-style:normal; font-size:11.5px; opacity:.7; flex:none }
+.hm-ml:hover { background:rgba(255,255,255,.13); transform:translateX(3px) }
+.hm-mnone { font-size:12.5px; opacity:.7; margin:4px 10px }
+.hm-mcard { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-radius:12px; background:var(--mega-card); border:1px solid var(--mega-bd); margin-bottom:8px; transition:all .18s }
+.hm-mcard:hover { background:rgba(255,255,255,.16); border-color:rgba(253,224,71,.55) }
+.hm-mcard b { display:block; font-size:13px; color:#fff } .hm-mcard b.y { color:#FDE047 } .hm-mcard small { font-size:11px; opacity:.78 }
+.hm-mtools { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px }
+.hm-mtools a { padding:5px 11px; border-radius:999px; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.2); font-size:12px; font-weight:600 }
+.hm-gsq { width:30px; height:30px; border-radius:9px; color:#fff; font-weight:800; font-size:13px; display:inline-flex; flex-direction:column; align-items:center; justify-content:center; flex:none; line-height:1 }
+
+/* ---------- hero ---------- */
+.hm-hero { position:relative; padding:38px 0 32px; overflow:hidden }
+.hm-cv { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0 }
+.hm-hg { position:relative; z-index:2; display:grid; grid-template-columns:1.45fr 1fr; gap:32px; align-items:center }
+.hm-hb { display:inline-flex; align-items:center; gap:8px; padding:6px 14px; border-radius:999px; background:var(--glass); border:1px solid var(--bd); box-shadow:var(--s1); font-size:12.5px; font-weight:700; color:var(--tx-m); margin-bottom:14px }
+.hm-h1 { margin:0 0 16px; font-size:clamp(28px,3.6vw,44px); font-weight:800; line-height:1.15; letter-spacing:-.025em; color:var(--tx) }
+.hm-gt-txt { background:linear-gradient(120deg,var(--primary),var(--acc),var(--acc2)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent }
+.hm-sf { position:relative; display:flex; align-items:center; gap:8px; padding:6px 6px 6px 16px; border-radius:16px; background:var(--glass-strong); border:1.5px solid var(--bd-strong); box-shadow:var(--s2); max-width:600px; margin-bottom:14px; color:var(--tx-s); transition:border-color .2s,box-shadow .2s }
+.hm-sf:focus-within { border-color:var(--primary); box-shadow:0 0 0 4px var(--glow) }
+.hm-sf svg { width:18px; height:18px; flex:none }
+.hm-sf input { font-size:14.5px; padding:8px 0 }
+.hm-hot { display:flex; flex-wrap:wrap; align-items:center; gap:7px; max-width:620px }
+.hm-hot > span { font-size:12.5px; font-weight:700; color:var(--tx-s) }
+.hm-spw { perspective:1100px }
+.hm-sp { position:relative; border-radius:26px; padding:26px; background:linear-gradient(135deg,#1E1B4B 0%,#312E81 48%,#0F766E 100%); color:#fff; border:1px solid rgba(255,255,255,.26); box-shadow:0 28px 60px -16px rgba(15,23,42,.45),inset 0 1px 0 rgba(255,255,255,.35); overflow:hidden; transform-style:preserve-3d; transition:transform .16s ease-out; --sx:50%; --sy:30% }
+.hm-sheen { position:absolute; inset:0; pointer-events:none; background:radial-gradient(300px circle at var(--sx) var(--sy),rgba(255,255,255,.22),transparent 65%) }
+.hm-spg { position:absolute; right:-8px; bottom:-6px; width:220px; height:110px; opacity:.3; pointer-events:none }
+.hm-spc { position:relative; z-index:2; display:flex; flex-direction:column; gap:12px }
+.hm-sph, .hm-spf { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap }
+.hm-sptag { font-size:10.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.22) }
+.hm-spd { font-size:11.5px; color:#FDE68A; font-weight:700 }
+.hm-sp h2 { margin:0; font-size:23px; font-weight:800; line-height:1.22; color:#fff }
+.hm-sp p { margin:0; font-size:13.5px; color:rgba(255,255,255,.9); line-height:1.55 }
+.hm-spcta { display:inline-flex; align-items:center; gap:8px; padding:11px 18px; border-radius:13px; background:linear-gradient(135deg,#F59E0B,#EA580C); color:#fff!important; font-size:13px; font-weight:800; box-shadow:0 12px 24px -6px rgba(234,88,12,.55); transition:transform .2s,filter .2s }
+.hm-spcta:hover { transform:translateY(-2px); filter:brightness(1.07) }
+.homex .bn-sec { margin-top:0 }
+
+/* ---------- tiêu đề mục ---------- */
+.hm-sec { padding:30px 0 }
+.hm-sh { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:14px; margin-bottom:18px }
+.hm-shr { display:flex; flex-wrap:wrap; align-items:center; gap:10px }
+.hm-st { margin:0 0 4px; font-size:clamp(22px,2.4vw,28px); font-weight:800; letter-spacing:-.02em; color:var(--tx) }
+.hm-ss { margin:0; font-size:14px; color:var(--tx-m); max-width:62ch }
+.hm-pills { display:inline-flex; flex-wrap:wrap; gap:4px; padding:4px; border-radius:14px; background:var(--glass-soft); border:1px solid var(--bd) }
+.hm-pills button { padding:7px 13px; border-radius:10px; font-size:12.5px; font-weight:700; color:var(--tx-m) }
+.hm-pills button.on { background:var(--glass-strong); color:var(--tx); box-shadow:var(--s1) }
+.hm-status { display:inline-flex; align-items:center; gap:7px; padding:6px 13px; border-radius:999px; background:var(--glass-soft); border:1px solid var(--bd); font-size:12px; font-weight:700; color:var(--tx-m) }
+
+/* ---------- sân khấu 3D ---------- */
+.hm-stage { position:relative; border-radius:26px; padding:22px 20px 18px; overflow:hidden }
+.hm-ov { position:relative; height:364px; perspective:1400px; -webkit-user-select:none; user-select:none; cursor:grab; touch-action:pan-y }
+.hm-ov:active { cursor:grabbing }
+.hm-oc { position:absolute; left:50%; top:50%; width:404px; max-width:84vw; box-sizing:border-box; border-radius:24px; padding:22px; color:#fff; border:1px solid rgba(255,255,255,.3); box-shadow:0 24px 50px -14px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.35); transform:translate(-50%,-50%); transition:transform .65s cubic-bezier(.22,1,.36,1),opacity .52s ease,box-shadow .35s ease; overflow:hidden; display:flex; flex-direction:column; gap:13px }
+.hm-oc.ctr { box-shadow:0 28px 62px -12px rgba(0,0,0,.48),0 0 0 2px rgba(255,255,255,.5),inset 0 1px 0 rgba(255,255,255,.55) }
+.hm-oc.flash { box-shadow:0 0 0 3px #FDE047,0 0 46px rgba(253,224,71,.6),0 28px 62px -12px rgba(0,0,0,.48) }
+.hm-oc:not(.ctr) { cursor:pointer }
+.hm-oc:not(.ctr) a { pointer-events:none }
+.hm-ocd { position:absolute; right:-16px; top:-16px; width:140px; height:140px; opacity:.16; pointer-events:none }
+.hm-och { position:relative; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap }
+.hm-ocb { font-size:11.5px; font-weight:800; padding:4px 10px; border-radius:999px; background:rgba(0,0,0,.26) }
+.hm-oct { font-size:11px; font-weight:700; padding:4px 9px; border-radius:999px; background:rgba(255,255,255,.2) }
+.hm-ocx { position:relative }
+.hm-ocx h3 { margin:0 0 6px; font-size:18px; font-weight:800; line-height:1.3; color:#fff }
+.hm-ocx h3 a { color:#fff!important }
+.hm-ocx p { margin:0; font-size:13px; color:rgba(255,255,255,.88); line-height:1.45; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:2.9em }
+.hm-ocm { position:relative; display:grid; grid-template-columns:repeat(3,1fr); gap:8px }
+.hm-ocm div { padding:7px 6px; border-radius:12px; background:rgba(0,0,0,.22); border:1px solid rgba(255,255,255,.16); text-align:center }
+.hm-ocm b { display:block; font-size:13px; font-weight:800 } .hm-ocm small { font-size:10.5px; opacity:.84 }
+.hm-oca { position:relative; display:flex; gap:8px }
+.hm-ocl, .hm-ocg { flex:1; text-align:center; padding:9px 12px; border-radius:11px; font-size:13px; font-weight:800; transition:transform .15s,background-color .15s }
+.hm-ocl { background:#fff; color:#0F172A!important } .hm-ocl:hover { transform:translateY(-1px) }
+.hm-ocg { background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.32); color:#fff!important; font-weight:700 } .hm-ocg:hover { background:rgba(255,255,255,.28) }
+.hm-ocp { position:absolute; left:0; right:0; bottom:0; height:4px; background:rgba(255,255,255,.18); display:none }
+.hm-oc.ctr .hm-ocp { display:block }
+.hm-ocp i { display:block; height:100%; width:0; background:linear-gradient(90deg,rgba(255,255,255,.85),#FDE047) }
+.hm-octl { margin-top:14px; padding-top:14px; border-top:1px solid var(--bd); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px }
+.hm-dots { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center }
+.hm-dots button { height:9px; width:9px; border-radius:999px; background:var(--bd-strong); transition:all .28s; padding:0 }
+.hm-dots button.on { width:28px; background:var(--primary) }
+.hm-burst { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:30 }
+/* không có JS: các thẻ xếp lưới cho dễ đọc */
+.hm-ov:not(.js) { height:auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px; perspective:none; cursor:default }
+.hm-ov:not(.js) .hm-oc { position:relative; left:auto; top:auto; transform:none; width:auto; max-width:none }
+.hm-ov:not(.js) .hm-oc a { pointer-events:auto }
+
+/* ---------- dải đề mới tự cuộn ---------- */
+.hm-wk { display:inline-flex; align-items:center; gap:6px; padding:4px 11px; border-radius:999px; background:rgba(16,185,129,.15); color:#10B981; font-size:12px; font-weight:800; white-space:nowrap }
+.hm-wk i { width:6px; height:6px; border-radius:50%; background:#10B981 }
+.hm-more { padding:7px 10px; font-size:13px; font-weight:800; color:var(--primary)!important; white-space:nowrap }
+.hm-wbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px }
+.hm-saved { font-size:12.5px; color:var(--tx-s); font-weight:600 } .hm-saved b { color:var(--primary) }
+.hm-mq { position:relative; border-radius:22px; padding:18px 0; overflow:hidden }
+.hm-mqv { overflow:hidden; width:100%; cursor:grab; -webkit-user-select:none; user-select:none; -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 5%,#000 95%,transparent 100%); mask-image:linear-gradient(90deg,transparent 0%,#000 5%,#000 95%,transparent 100%) }
+.hm-mqv:not(.js) { overflow-x:auto; -webkit-mask-image:none; mask-image:none }
+.hm-mqv:active { cursor:grabbing }
+.hm-mqt { display:flex; align-items:stretch; gap:14px; width:max-content; will-change:transform; padding:4px 16px }
+.hm-ec { position:relative; width:308px; flex:none; box-sizing:border-box; padding:14px 16px; border-radius:18px; background:var(--glass-strong); border:1px solid var(--bd); box-shadow:var(--s1); display:flex; align-items:center; gap:12px; transition:transform .22s,border-color .22s,box-shadow .22s }
+.hm-ec:hover { transform:translateY(-3px); border-color:var(--primary); box-shadow:var(--s2) }
+.hm-ec .hm-gsq { width:48px; height:48px; border-radius:14px; font-size:19px; box-shadow:0 8px 18px -6px rgba(0,0,0,.3) }
+.hm-gsq small { font-size:8.5px; font-weight:800; opacity:.88; letter-spacing:.04em; margin-bottom:2px }
+.hm-ecm { min-width:0; flex:1; display:flex; flex-direction:column; gap:4px }
+.hm-ecl { font-size:14px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--tx)!important }
+.hm-ecl::after { content:""; position:absolute; inset:0; border-radius:18px }
+.hm-ect { display:flex; align-items:center; gap:6px }
+.hm-tm { font-size:11px; font-weight:700; padding:2px 7px; border-radius:999px; background:var(--glass-soft); color:var(--primary); white-space:nowrap }
+.hm-tn { font-size:10.5px; font-weight:800; padding:2px 7px; border-radius:999px; background:rgba(16,185,129,.16); color:#10B981 }
+.hm-ecx { font-size:11.5px; color:var(--tx-s); white-space:nowrap }
+.hm-ecr { display:flex; flex-direction:column; align-items:center; gap:6px; flex:none }
+.hm-bm { position:relative; z-index:2; width:28px; height:28px; border-radius:8px; background:var(--glass-soft)!important; font-size:14px; color:var(--tx-s)!important; display:inline-flex; align-items:center; justify-content:center }
+.hm-bm.on, .hm-bm:hover { color:#F59E0B!important; background:rgba(245,158,11,.16)!important }
+.hm-arr { width:28px; height:28px; border-radius:8px; background:var(--glass-soft); color:var(--primary); font-size:13px; font-weight:800; display:inline-flex; align-items:center; justify-content:center }
+.hm-ec.off { display:none }
+
+/* ---------- chân trang ---------- */
+.hm-ft { margin-top:36px; padding:40px 0 24px; background:var(--glass); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); border-top:1px solid var(--bd); color:var(--tx) }
+.hm-fg { display:grid; grid-template-columns:1.4fr 1.1fr 1fr; gap:26px }
+.hm-ft .hm-brand { margin-bottom:10px }
+.hm-ft p, .hm-fc, .hm-fl { font-size:13px; color:var(--tx-m); margin:0 0 10px; line-height:1.6 }
+.hm-fc, .hm-fl { list-style:none; padding:0; display:flex; flex-direction:column; gap:4px }
+.hm-fc a { color:var(--primary)!important; font-weight:700 }
+.hm-fl a:hover { color:var(--primary)!important }
+.hm-ft h4 { margin:0 0 10px; font-size:14px; font-weight:800; color:var(--tx) }
+.hm-fb { margin-top:24px; padding-top:16px; border-top:1px solid var(--bd); display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; font-size:12px; color:var(--tx-s) }
+
+/* gợi ý tìm kiếm (pub.js) trong nền tối */
+.homex .sg { color:#1d1840 }
+
+/* ---------- màn hình nhỏ ---------- */
+@media (max-width:1100px) { .hm-qn { display:none } }
+@media (max-width:1040px) {
+  .hm-hg { grid-template-columns:1fr }
+  .hm-mgrid { grid-template-columns:1fr 1fr; gap:16px }
+  .hm-fg { grid-template-columns:1fr 1fr }
+}
+@media (max-width:760px) {
+  .hm-hs { display:none }
+  .hm-cw { margin-left:auto }
+  .hm-hsm { display:none!important }
+  .hm-brand small { display:none }
+  .hm-mgrid, .hm-fg { grid-template-columns:1fr }
+  .hm-mi { max-height:70vh; overflow-y:auto }
+  .hm-ov { height:400px }
+  .hm-ec { width:280px }
+  .hm-hero { padding-top:24px }
+  .hm-sp { padding:22px }
+}
+@media (max-width:420px) {
+  .hm-w { padding:0 14px }
+  .hm-t1 { gap:8px }
+  .hm-brand b { font-size:14.5px }
+  .hm-acc a { padding:7px 11px }
+  .hm-sf { padding-left:12px }
+  .hm-sf .hm-bp { padding:9px 12px }
+  .hm-stage { padding:16px 10px 14px }
+  .hm-octl .hm-bp { width:100% }
+}
+@media (prefers-reduced-motion:reduce) {
+  .hm-oc, .hm-sp, .portal.homex { transition:none }
+}
+
+/* ---------- buổi tối / ban đêm: các khối mang tính "giấy" (đề thi, bảng vẽ, phiếu rèn chữ, nhãn loại đề) giữ nền sáng ---------- */
+.homex:is([data-chrono="evening"],[data-chrono="night"]) :is(.sheet,.bd,.pv-pill,.ut-board,.lw-canvas,.lw-in-big,.lw-ta,.sg) {
+  --ink:#1d1934; --ink-2:#4a4566; --ink-3:#77728f; --surface:#fff; --surface-2:#f2f0f9; --line:#e4e0f0; --line-2:#cfc9e3;
+  --navy:#2f1a73; --navy-2:#23125e; --blue:#4527a0; --blue-2:#5b3fd0; --blue-soft:#ebe6fb;
+  --brand:#4527a0; --brand-2:#5b3fd0; --brand-soft:#ebe6fb; --brand-deep:#2f1a73; color-scheme:light;
+}
+.homex:is([data-chrono="evening"],[data-chrono="night"]) .sheet { color:var(--ink) }
+.homex:is([data-chrono="evening"],[data-chrono="night"]) :is(.ab-stats,.ab-showcase,.ab-band,.ab-ct,.ut-callout) { background:var(--surface) }
+.homex:is([data-chrono="evening"],[data-chrono="night"]) .ab-founder { background:linear-gradient(135deg,var(--surface) 0%,var(--glass-soft) 100%) }
+html:has(> body.homex) { background:#F3F8FE }
+html:has(> body.homex[data-chrono="dawn"]) { background:#FDFBF6 }
+html:has(> body.homex[data-chrono="sunset"]) { background:#FDF5F8 }
+html:has(> body.homex[data-chrono="evening"]) { background:#10162F }
+html:has(> body.homex[data-chrono="night"]) { background:#070B18 }

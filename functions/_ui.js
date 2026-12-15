@@ -1,5 +1,6 @@
 // Giao diện công khai "nhà sách Toán học": đầu trang, chân trang, bìa tài liệu, thẻ sách, thư viện có bộ lọc.
 // Mọi số liệu lấy từ dữ liệu thật (pub_papers); không có lượt xem / lượt tải vì hệ thống chưa ghi nhận.
+import { chromeHeader, chromeFooter, phaseNow, phaseId } from "./_home.js";
 import { BRAND, GRADES, gradeLevel, KIND, KIND_ORDER, SCOPE_LABEL, esc, paperInfo, paperPath, fold, fmtDate, byNewest, html, bust } from "./_lib.js";
 
 /* ---------------- biểu tượng ---------------- */
@@ -115,9 +116,10 @@ export function siteHeader(active) {
   <div class="hd-acc"><a class="b-gh" href="/?dn=1" data-auth="dn">${I.user}<span>Đăng nhập</span></a><a class="b-pr sm" href="/?dk=1" data-auth="dk">Đăng ký</a></div>
   <button type="button" class="hd-mb" aria-expanded="false" aria-controls="hdNav" aria-label="Mở menu">${I.menu}</button>
 </div>
+<nav class="hd-gb" aria-label="Chọn khối lớp 1 đến 12"><div class="w"><a href="/" aria-label="Trang chủ">🏠</a>${GRADES.map((g) => `<a href="/de/lop-${g}"${cur(g)}>LỚP ${g}</a>`).join("")}<a href="/thu-vien"${cur("lib")}>ĐỀ THI</a><a class="y" href="/tien-ich"${cur("tools")}>TIỆN ÍCH ✦</a></div></nav>
 </header>`;
 }
-export function siteFooter(opt = {}) {
+export function siteFab() {
   const phFmt = BRAND.phone.replace(/(\d{4})(\d{3})(\d{3})/, "$1 $2 $3");
   const icZalo = `<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 4C10.27 4 4 9.73 4 16.8c0 3.74 1.77 7.1 4.6 9.42-.14 1.77-.85 3.63-1.56 4.76-.2.32.09.72.46.63 2.4-.57 4.92-1.56 6.48-2.36 1.28.28 2.63.43 4.02.43 7.73 0 14-5.73 14-12.88C32 9.73 25.73 4 18 4z" fill="#fff"/><text x="18" y="20.6" text-anchor="middle" fill="#0068ff" font-family="system-ui,Segoe UI,Arial,sans-serif" font-weight="900" font-size="10.2" letter-spacing="-.3">Zalo</text></svg>`;
   const icMsg = `<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 4.5C10.4 4.5 4.5 10.06 4.5 17.2c0 3.87 1.74 7.34 4.5 9.68v4.12c0 .56.6.92 1.09.65l3.7-2.04c1.32.37 2.74.57 4.21.57 7.6 0 13.5-5.56 13.5-12.98C31.5 10.06 25.6 4.5 18 4.5zm1.42 17.42l-3.44-3.67-6.68 3.67 7.34-7.8 3.52 3.67 6.6-3.67-7.34 7.8z" fill="#fff"/></svg>`;
@@ -125,6 +127,10 @@ export function siteFooter(opt = {}) {
   <a class="ct-btn ct-zalo" href="https://zalo.me/${BRAND.phone}" target="_blank" rel="noopener" aria-label="Nhắn Zalo ${esc(BRAND.teacher)}"><span class="ct-tip">Nhắn Zalo · ${phFmt}</span>${icZalo}</a>
   <a class="ct-btn ct-msg" href="${esc(BRAND.messenger)}" target="_blank" rel="noopener" aria-label="Nhắn Messenger ${esc(BRAND.teacher)}"><span class="ct-tip">Nhắn Messenger</span>${icMsg}</a>
 </aside>`;
+  return fab;
+}
+export function siteFooter() {
+  const phFmt = BRAND.phone.replace(/(\d{4})(\d{3})(\d{3})/, "$1 $2 $3");
   const L = (a) => a.map(([h, t]) => `<a href="${h}">${t}</a>`).join("");
   const de = L([["/thu-vien?cap=th", "Tiểu học"], ...[6, 7, 8, 9, 10, 11, 12].map((g) => [`/de/lop-${g}`, `Toán ${g}`]), ["/de/tuyen-sinh-lop-6", "Vào lớp 6"], ["/de/lop-9/tuyen-sinh-lop-10", "Vào lớp 10"], ["/de/lop-12/thi-thu-tn-thpt", "Thi thử TN THPT"]]);
   const ti = L([["/thu-vien", "Thư viện"], ["/gioi-thieu", "Giới thiệu"], ["/ai-geolab", "AI-GeoLab"], ["/tien-ich/may-tinh-khoa-hoc", "Máy tính fx-580VN X"], ["/tien-ich/bang-phu-ve-hinh", "Bảng phụ vẽ hình"], ["/tien-ich/tao-phieu-ren-chu", "Phiếu rèn chữ"]]);
@@ -132,7 +138,7 @@ export function siteFooter(opt = {}) {
   <div class="ft-b"><a class="hd-logo" href="/">${LOGO}<span><b>${esc(BRAND.name)}</b><small>${esc(BRAND.teacher)}</small></span></a>
   <p class="ft-ph"><a href="tel:${BRAND.phone}">${I.phone}<span>${phFmt}</span></a><a href="https://zalo.me/${BRAND.phone}" target="_blank" rel="noopener">Zalo</a></p></div>
   <div class="ft-l"><nav aria-label="Đề thi"><b>Đề thi</b>${de}</nav><nav aria-label="Tiện ích"><b>Tiện ích</b>${ti}</nav></div>
-</div><div class="w ft-bt"><span>© ${new Date().getUTCFullYear()} ${esc(BRAND.name)} · Đề thi thuộc về các trường ra đề, được biên soạn lại để học sinh luyện tập.</span><span class="ft-acc"><a href="/?dk=1" data-auth="dk">Tạo tài khoản</a><a href="/?dn=1" data-auth="dn">Đăng nhập</a><a href="/?dn=gv" data-auth="gv">Giáo viên</a></span></div></footer>${fab}`;
+</div><div class="w ft-bt"><span>© ${new Date().getUTCFullYear()} ${esc(BRAND.name)} · Đề thi thuộc về các trường ra đề, được biên soạn lại để học sinh luyện tập.</span><span class="ft-acc"><a href="/?dk=1" data-auth="dk">Tạo tài khoản</a><a href="/?dn=1" data-auth="dn">Đăng nhập</a><a href="/?dn=gv" data-auth="gv">Giáo viên</a></span></div></footer>${siteFab()}`;
 }
 
 /* ---------------- khung trang ---------------- */
@@ -145,6 +151,7 @@ const KATEX_MACROS = JSON.stringify({
 export function page(o) { return bust(page0(o)); }
 function page0({ title, desc, path, origin, body, jsonld, noindex, image, katex, calc, pdf, luyenChu, geolab, active }) {
   const url = origin + path;
+  const ph = phaseNow();
   return `<!doctype html>
 <html lang="vi">
 <head>
@@ -163,7 +170,7 @@ ${noindex ? '<meta name="robots" content="noindex,follow">' : ""}
 <meta property="og:locale" content="vi_VN">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#4527a0">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="light dark">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/assets/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
@@ -171,15 +178,17 @@ ${noindex ? '<meta name="robots" content="noindex,follow">' : ""}
 ${katex ? '<link rel="stylesheet" href="/assets/katex/katex.min.css">' : ""}
 <link rel="stylesheet" href="/assets/style.css">
 <link rel="stylesheet" href="/assets/pub.css">
+<link rel="stylesheet" href="/assets/home.css">
 ${geolab ? '<link rel="stylesheet" href="/assets/geolab.css">' : ""}
 ${(jsonld || []).map((j) => `<script type="application/ld+json">${JSON.stringify(j).replace(/</g, "\\u003c")}</script>`).join("\n")}
 </head>
-<body class="pub">
+<body class="pub homex" data-chrono="${phaseId(ph)}">
 <a class="skip" href="#main">Bỏ qua, tới nội dung</a>
-${siteHeader(active)}
+${chromeHeader(active, ph)}
 <main id="main">${body}</main>
-${siteFooter()}
+${chromeFooter()}${siteFab()}
 <script src="/assets/pub.js" defer></script>
+<script src="/assets/home.js" defer></script>
 ${calc ? `<script src="/assets/calc.js" defer></script>
 ` : ""}
 ${katex ? `<script src="/assets/katex/katex.min.js" defer></script><script src="/assets/katex/auto-render.min.js" defer></script>
