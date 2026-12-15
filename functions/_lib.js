@@ -130,7 +130,23 @@ function unitOf(t) {
   return "";
 }
 // tiêu đề SEO: "Đề cuối kì 1 Toán 8 năm học 2025–2026 – THCS An Nhơn"
+// nhớ kết quả theo từng đề (danh sách đề nằm trong bộ nhớ isolate, gọi lại hàng nghìn lần mỗi trang -> tránh vượt giới hạn CPU)
+const infoMemo = new WeakMap();
 export function paperInfo(p) {
+  if (p && typeof p === "object") {
+    const m = infoMemo.get(p);
+    if (m && m.t === p.title && m.k === p.kind && m.g === p.g) return m.v;
+    const v = Array.isArray(p._i) && p._i.length === 4 ? infoFrom(p, p._i) : paperInfo0(p);
+    infoMemo.set(p, { t: p.title, k: p.kind, g: p.g, v });
+    return v;
+  }
+  return paperInfo0(p);
+}
+function infoFrom(p, a) {
+  const k = KIND[p.kind] || KIND.KHAC;
+  return { seo: a[0], school: a[1], year: a[2], kindName: k[0], kindLong: k[1], orig: a[3] === 0 ? String(p.title || "").replace(/\s+/g, " ").trim() : a[3] };
+}
+function paperInfo0(p) {
   const t = String(p.title || "").replace(/\s+/g, " ").replace(/\s*--\s*/g, " - ").trim();
   const year = (t.match(/(20\d\d)\s*[-–]+\s*(20\d\d)/) || [])[0];
   let school = unitOf(t);
@@ -140,9 +156,17 @@ export function paperInfo(p) {
   const head = `${k[0] === "Đề khác" ? "Đề kiểm tra" : (["TNTHPT", "DGNL", "TS6", "TS10", "HSG"].includes(p.kind) ? k[1] : "Đề " + k[0].toLowerCase())} Toán ${p.g}`;
   const yr = year ? year.replace(/\s*[-–]+\s*/, "–") : "";
   const seo = school ? `${head}${yr ? " năm học " + yr : ""} – ${school}` : `${head} – ${titleCase(t)}`;
-  return { seo: seo.slice(0, 120), school, year: yr, kindName: k[0], kindLong: k[1], orig: titleCase(t) };
+  const orig = titleCase(t);
+  return { seo: seo.slice(0, 120), school, year: yr, kindName: k[0], kindLong: k[1], orig, t0: String(p.title || "").replace(/\s+/g, " ").trim() };
 }
-export const paperPath = (p) => `/de/${slugify(paperInfo(p).seo)}-${p.id}`;
+const pathMemo = new WeakMap();
+export const paperPath = (p) => {
+  const info = paperInfo(p);
+  if (p && typeof p === "object") { const m = pathMemo.get(p); if (m && m.i === info && m.id === p.id) return m.v; }
+  const v = `/de/${slugify(info.seo)}-${p.id}`;
+  if (p && typeof p === "object") pathMemo.set(p, { i: info, id: p.id, v });
+  return v;
+};
 
 const fmtDate = (d) => { const x = new Date(d); return isNaN(x) ? "" : `${String(x.getUTCDate()).padStart(2, "0")}/${String(x.getUTCMonth() + 1).padStart(2, "0")}/${x.getUTCFullYear()}`; };
 export { fmtDate };
@@ -161,6 +185,7 @@ async function fetchPapers(context, key, cache) {
     try { raw = await rpc(context, "pub_papers", {}); if (Array.isArray(raw)) break; } catch (e) { if (attempt === 1) throw e; }
   }
   const list = (Array.isArray(raw) ? raw : []).filter((p) => !isJunk(p));
+  for (const p of list) if (p && typeof p === "object") { const v = paperInfo0(p); p._i = [v.seo, v.school, v.year, v.orig === v.t0 ? 0 : v.orig]; } // tính sẵn 1 lần, lưu kèm cache
   if (list.length) {
     memAll = list; memAt = Date.now();
     if (cache) { try { await cache.put(key, new Response(JSON.stringify(list), { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${PAPERS_KEEP_S}`, "X-Kht-At": String(memAt) } })); } catch (e) { } }
@@ -174,7 +199,7 @@ function refreshPapers(context, key, cache) {
 export async function allPapers(context) {
   const fresh = () => memAll && memAll.length && Date.now() - memAt < PAPERS_FRESH_MS;
   if (fresh()) return memAll;
-  const key = new Request("https://cache.kienhoctoan.vn/pub_papers_v6");
+  const key = new Request("https://cache.kienhoctoan.vn/pub_papers_v7");
   const cache = globalThis.caches && globalThis.caches.default;
   if (cache) {
     try {
@@ -259,7 +284,7 @@ export function papersInCollection(col, all) {
   }
   return out;
 }
-export const byNewest = (a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")) || (a.id < b.id ? -1 : 1);
+export const byNewest = (a, b) => { const x = String(b.updated_at || ""), y = String(a.updated_at || ""); return x > y ? 1 : x < y ? -1 : (a.id < b.id ? -1 : 1); }; // so sánh chuỗi ISO (nhanh hơn localeCompare)
 export const newest = (list, n, skip) => list.filter((p) => !skip || p.id !== skip).slice().sort(byNewest).slice(0, n);
 
 // Header bảo mật cho mọi trang HTML do Functions tạo ra (file _headers không áp dụng cho Functions).
