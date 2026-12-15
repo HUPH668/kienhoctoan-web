@@ -262,6 +262,16 @@
         return t === "disc" ? `<ul class="tl"${cols}>` : `<ol class="tl" type="${t}"${cols}>`;
       }).replace(/(?:<br\s*\/?>\s*)*\\end\{(enumEX|listEX|enumerate|itemize)\}/g, (m, env) => (env === "itemize" ? "</ul>" : "</ol>"));
     }
+    // minipage/center còn sót -> khối div (minipage hẹp đặt cạnh nhau)
+    if (/\\(begin|end)\{(minipage|center|flushleft|flushright)\}/.test(s)) {
+      s = s.replace(/\\begin\{minipage\}\s*(?:\[[^\]]*\]\s*)*\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}(?:\s*<br\s*\/?>)*/g, (m, w) => {
+        const k = /^\s*([\d.]*)\s*\\(?:linewidth|textwidth|columnwidth|hsize)\s*$/.exec(w);
+        const p = k ? Math.min(100, Math.round((k[1] === "" ? 1 : parseFloat(k[1]) || 1) * 100)) : 100;
+        return `<div class="tmini" style="display:inline-block;vertical-align:top;width:${p >= 95 ? 100 : p}%">`;
+      }).replace(/(?:<br\s*\/?>\s*)*\\end\{minipage\}(?:\s*<br\s*\/?>)*/g, "</div>")
+        .replace(/\\begin\{(center|flushleft|flushright)\}(?:\s*<br\s*\/?>)*/g, (m, e) => `<div style="text-align:${e === "center" ? "center" : e === "flushleft" ? "left" : "right"}">`)
+        .replace(/(?:<br\s*\/?>\s*)*\\end\{(center|flushleft|flushright)\}(?:\s*<br\s*\/?>)*/g, "</div>");
+    }
     if (!/\\begin\{(tabular|tabularx|longtable)/.test(s)) return s;
     const grp = (t, i) => { // nhóm {...} cân bằng bắt đầu tại i (bỏ khoảng trắng) -> [nội dung, vị trí sau }]
       while (t[i] === " " || t[i] === "\n") i++;
