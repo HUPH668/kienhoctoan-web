@@ -166,7 +166,9 @@ ${noindex ? '<meta name="robots" content="noindex,follow">' : ""}
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(url)}">
-<meta property="og:image" content="${esc(origin + (image || "/assets/og.png"))}">
+<meta property="og:image" content="${esc(origin + (image || "/assets/og-home.jpg"))}">${image ? "" : `
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">`}
 <meta property="og:locale" content="vi_VN">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#4527a0">
