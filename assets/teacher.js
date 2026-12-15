@@ -206,7 +206,7 @@
           ["reports", badge("Câu bị báo lỗi", ov.n_reports)],
           ["videos", "Video ôn tập"],
           ["gate", "Video đầu giờ"],
-          ["banners", "Quảng cáo"],
+          ["banners", "Ảnh trang chủ"],
         ]],
         ["Quản lí hệ thống", [
           ["classes", badge("Lớp & học sinh", ov.n_pending)],
@@ -1442,7 +1442,7 @@
     let editId = null, imgData = "";
     const fileIn = h("input", { id: "bnFile", type: "file", accept: "image/*" });
     const urlIn = h("input", { id: "bnUrl", type: "url", placeholder: "Hoặc dán link ảnh https://… (không bắt buộc nếu đã chọn file)" });
-    const titleIn = h("input", { id: "bnTitle", maxlength: 120, placeholder: "VD: Khai giảng lớp Toán 12 luyện thi THPT" });
+    const titleIn = h("input", { id: "bnTitle", maxlength: 120, placeholder: "VD: Sách \"Bứt phá Toán 9 vào 10\" của thầy Hùng" });
     const linkIn = h("input", { id: "bnLink", maxlength: 300, placeholder: "VD: https://… hoặc /tien-ich hoặc tel:0938829686 (không bắt buộc)" });
     const sortIn = h("input", { id: "bnSort", type: "number", value: "0", min: "-99", max: "999" });
     const actIn = h("input", { id: "bnAct", type: "checkbox", checked: true });
@@ -1450,7 +1450,7 @@
     const prevEl = h("div", { class: "bn-adm-prev hidden" });
     const cancelBtn = h("button", { type: "button", class: "btn ghost hidden", onclick: () => resetForm() }, "Huỷ sửa");
     const saveBtn = h("button", { type: "button", class: "btn" }, "Thêm banner");
-    const formTitle = h("h3", {}, "Thêm hình ảnh quảng cáo (hiện phía trên mục tìm kiếm trang chủ)");
+    const formTitle = h("h3", {}, "Thêm ảnh trang chủ (trung tâm, sách, lớp học…)");
 
     function showPrev(src, info) {
       prevEl.innerHTML = "";
@@ -1461,7 +1461,7 @@
     }
     function resetForm() {
       editId = null; imgData = ""; fileIn.value = ""; urlIn.value = ""; titleIn.value = ""; linkIn.value = ""; sortIn.value = "0"; actIn.checked = true;
-      formTitle.textContent = "Thêm hình ảnh quảng cáo (hiện phía trên mục tìm kiếm trang chủ)";
+      formTitle.textContent = "Thêm ảnh trang chủ (trung tâm, sách, lớp học…)";
       saveBtn.textContent = "Thêm banner"; cancelBtn.classList.add("hidden"); showPrev("", "");
     }
     async function compressBanner(file) {
@@ -1471,7 +1471,7 @@
         el2.onerror = () => rej(new Error("Không đọc được tệp ảnh."));
         el2.src = u;
       });
-      const maxW = 1600, maxH = 600;
+      const maxW = 1400, maxH = 1050;
       const k = Math.min(1, maxW / im.width, maxH / im.height);
       const c = document.createElement("canvas");
       c.width = Math.max(1, Math.round(im.width * k));
@@ -1515,12 +1515,12 @@
     };
 
     el.append(h("div", { class: "panel" }, formTitle,
-      h("p", { class: "sub" }, "Ảnh sẽ hiển thị ngay phía trên khung tìm kiếm đề ở trang chủ kienhoctoan.vn (nếu có nhiều ảnh đang bật sẽ tự chạy trình chiếu). Khuyên dùng ảnh ngang tỉ lệ khoảng 4:1 đến 5:1 (ví dụ 1200 × 260 px)."),
+      h("p", { class: "sub" }, "Ảnh hiển thị ở dải ảnh ngay dưới phần tìm kiếm của trang chủ kienhoctoan.vn (3 ảnh mỗi hàng trên máy tính, tự trượt). Nên dùng ảnh thật: trung tâm, lớp học, sách thầy đã viết, giấy khen học sinh… Ảnh ngang tỉ lệ 4:3 đẹp nhất; ảnh dọc (bìa sách) vẫn hiện trọn, phần thừa là nền mờ cùng màu. Dòng \"Mô tả\" sẽ hiện thành chú thích dưới ảnh."),
       h("div", { class: "form" },
         h("div", {}, h("label", { for: "bnFile" }, "Chọn ảnh từ máy"), fileIn),
         h("div", {}, h("label", { for: "bnSort" }, "Thứ tự (nhỏ hiện trước)"), sortIn),
         h("div", { class: "full" }, h("label", { for: "bnUrl" }, "Hoặc dán link ảnh"), urlIn),
-        h("div", {}, h("label", { for: "bnTitle" }, "Mô tả / tên banner (không bắt buộc)"), titleIn),
+        h("div", {}, h("label", { for: "bnTitle" }, "Chú thích dưới ảnh (không bắt buộc)"), titleIn),
         h("div", {}, h("label", { for: "bnLink" }, "Link khi bấm vào ảnh (không bắt buộc)"), linkIn),
         h("div", { class: "full" }, h("label", { class: "chk" }, actIn, "Hiển thị ngay trên trang chủ")),
         h("div", { class: "full", style: "display:flex;gap:8px;flex-wrap:wrap" }, saveBtn, cancelBtn)),

@@ -136,6 +136,26 @@
     spot.addEventListener("pointerleave", () => { spot.style.transform = ""; });
   }
 
+  /* dải ảnh trung tâm / sách (ảnh thầy tải lên ở mục Ảnh trang chủ): tự trượt 4 giây/ảnh */
+  const gal = $("#hmGal");
+  if (gal) {
+    const tr = $('[data-g="track"]', gal);
+    let gh = false;
+    const step = () => { const f = $(".hm-gf", tr); return f ? f.getBoundingClientRect().width + 16 : 300; };
+    const move = (d) => {
+      const max = tr.scrollWidth - tr.clientWidth - 4;
+      if (d > 0 && tr.scrollLeft >= max) tr.scrollTo({ left: 0 });
+      else if (d < 0 && tr.scrollLeft <= 4) tr.scrollTo({ left: max });
+      else tr.scrollBy({ left: d * step() });
+    };
+    $$("[data-g=prev],[data-g=next]", gal).forEach((b) => b.addEventListener("click", () => move(b.dataset.g === "next" ? 1 : -1)));
+    gal.addEventListener("mouseenter", () => { gh = true; });
+    gal.addEventListener("mouseleave", () => { gh = false; });
+    tr.addEventListener("touchstart", () => { gh = true; }, { passive: true });
+    tr.addEventListener("touchend", () => { setTimeout(() => { gh = false; }, 4000); });
+    if (!reduce) setInterval(() => { if (!gh && !document.hidden && tr.scrollWidth > tr.clientWidth + 8) move(1); }, 4000);
+  }
+
   /* ---------------- 4. sân khấu thẻ 3D tự xoay ---------------- */
   const feat = $("#hmFeat");
   const O = { idx: 0, filt: "all", auto: !reduce, hov: false, drag: false, shuf: false, el: 0, last: performance.now(), flash: false };

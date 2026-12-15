@@ -325,3 +325,20 @@ html:has(> body.homex[data-chrono="dawn"]) { background:#FDFBF6 }
 html:has(> body.homex[data-chrono="sunset"]) { background:#FDF5F8 }
 html:has(> body.homex[data-chrono="evening"]) { background:#10162F }
 html:has(> body.homex[data-chrono="night"]) { background:#070B18 }
+
+/* ---------- dải ảnh trung tâm / sách (ảnh thầy tải lên ở trang giáo viên) ---------- */
+.hm-gal { padding:6px 0 10px }
+.hm-gw { position:relative }
+.hm-gt2 { display:flex; gap:16px; overflow-x:auto; scroll-snap-type:x mandatory; scroll-behavior:smooth; scrollbar-width:none; padding:4px 2px 10px }
+.hm-gt2::-webkit-scrollbar { display:none }
+.hm-gf { position:relative; flex:0 0 calc((100% - 32px) / 3); aspect-ratio:4/3; margin:0; border-radius:20px; overflow:hidden; background:#0b1020; scroll-snap-align:start; border:1px solid var(--bd); box-shadow:var(--s2) }
+.hm-gf a { display:block; height:100%; color:#fff!important }
+.hm-gfb { position:absolute; inset:-30px; background-size:cover; background-position:center; filter:blur(22px) brightness(.62) saturate(1.2) }
+.hm-gf img { position:relative; display:block; width:100%; height:100%; object-fit:contain; transition:transform .5s ease }
+.hm-gf:hover img { transform:scale(1.03) }
+.hm-gf figcaption { position:absolute; left:0; right:0; bottom:0; padding:40px 16px 14px; background:linear-gradient(180deg,transparent,rgba(5,8,20,.82)); color:#fff; font-size:14.5px; font-weight:800; line-height:1.35; text-shadow:0 1px 3px rgba(0,0,0,.5) }
+.hm-gn { position:absolute; top:calc(50% - 5px); transform:translateY(-50%); z-index:3; width:40px; height:40px; border-radius:50%; background:var(--glass-strong)!important; border:1px solid var(--bd-strong)!important; color:var(--tx)!important; font-size:22px!important; font-weight:700; display:grid; place-items:center; box-shadow:var(--s2) }
+.hm-gn:hover { border-color:var(--primary)!important; color:var(--primary)!important }
+.hm-gn.prev { left:-14px } .hm-gn.next { right:-14px }
+@media (max-width:900px) { .hm-gf { flex-basis:calc((100% - 16px) / 2) } }
+@media (max-width:600px) { .hm-gf { flex-basis:84% } .hm-gn { display:none } }

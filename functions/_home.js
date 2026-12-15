@@ -111,6 +111,19 @@ function header(all, ph, active) {
 }
 
 /* ---------------- hero ---------------- */
+function gallery(list) {
+  // ảnh thầy tải lên ở trang giáo viên › Ảnh trang chủ (trung tâm, lớp học, sách đã viết…): dải ảnh ngang tự trượt
+  if (!list || !list.length) return "";
+  const tiles = list.map((b, i) => {
+    const alt = esc(b.title || "Hình ảnh Trung tâm Kiến Học Toán");
+    const ext = /^https?:\/\//i.test(b.link);
+    const pic = `<span class="hm-gfb" style="background-image:url('${esc(b.img).replace(/'/g, "%27")}')" aria-hidden="true"></span><img src="${esc(b.img)}" alt="${alt}"${i > 2 ? ' loading="lazy"' : ""} decoding="async">${b.title ? `<figcaption>${esc(b.title)}</figcaption>` : ""}`;
+    return `<figure class="hm-gf">${b.link ? `<a href="${esc(b.link)}"${ext ? ' target="_blank" rel="noopener"' : ""}>${pic}</a>` : pic}</figure>`;
+  }).join("");
+  const nav = list.length > 1 ? `<button type="button" class="hm-gn prev" data-g="prev" aria-label="Ảnh trước">‹</button><button type="button" class="hm-gn next" data-g="next" aria-label="Ảnh tiếp theo">›</button>` : "";
+  return `<section class="hm-gal" aria-label="Hình ảnh Trung tâm Kiến Học Toán"><div class="hm-w"><div class="hm-gw" id="hmGal"><div class="hm-gt2" data-g="track">${tiles}</div>${nav}</div></div></section>`;
+}
+
 function hero(all, ph) {
   const combos = [];
   GRADES.forEach((g) => ["CHK1", "GHK1", "GHK2", "CHK2", "TS6", "TS10", "TNTHPT", "DGNL", "HSG"].forEach((k) => {
@@ -237,8 +250,8 @@ export const phaseId = (ph) => PHASES[ph][0];
 export const chromeHeader = (active, ph = phaseNow()) => header(null, ph, active);
 export const chromeFooter = () => footer();
 
-export function homeParts(all, cols, nowMs = Date.now()) {
+export function homeParts(all, cols, photos, nowMs = Date.now()) {
   const now = new Date(nowMs);
   const ph = phaseNow(nowMs);
-  return { phase: PHASES[ph][0], head: header(all, ph, "home"), hero: hero(all, ph), body: featured(cols, all) + weekly(all, now), foot: footer() };
+  return { phase: PHASES[ph][0], head: header(all, ph, "home"), hero: hero(all, ph) + gallery(photos), body: featured(cols, all) + weekly(all, now), foot: footer() };
 }
