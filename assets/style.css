@@ -3448,3 +3448,8 @@ ol.tl[type="1"]>li::marker{content:counter(list-item) ".\a0\a0"}
 ol.tl[type="A" s]>li::marker{content:counter(list-item,upper-alpha) ")\a0\a0"}
 ol.tl[type="i" s]>li::marker,ol.tl[type="I" s]>li::marker{content:normal}
 .tl>li{margin:3px 0;break-inside:avoid;display:list-item}
+
+/* logo mới (lục giác + chữ K): khung tối đã nằm trong SVG */
+.mark, .logo .mark, body.page-auth .mark { background:none; box-shadow:none }
+.mark svg { width:100%; height:100%; display:block }
+svg.kht-logo { border-radius:22%; overflow:hidden }

@@ -342,3 +342,4 @@ html:has(> body.homex[data-chrono="night"]) { background:#070B18 }
 .hm-gn.prev { left:-14px } .hm-gn.next { right:-14px }
 @media (max-width:900px) { .hm-gf { flex-basis:calc((100% - 16px) / 2) } }
 @media (max-width:600px) { .hm-gf { flex-basis:84% } .hm-gn { display:none } }
+svg.kht-logo { border-radius:22%; overflow:hidden }

@@ -610,7 +610,7 @@
   /* ---------------- thương hiệu ---------------- */
   KT.BRAND = { name: CFG.SCHOOL || "Kiến Học Toán", teacher: CFG.TEACHER || "", phone: String(CFG.PHONE || "").replace(/\D/g, "") };
   KT.phoneFmt = (p) => String(p || "").replace(/^(\d{4})(\d{3})(\d{3})$/, "$1 $2 $3");
-  KT.MARK_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 22.5l4.2-2.6 5.6 10.6L27.6 9H34" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  KT.MARK_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true" class="kht-logo" style="border-radius:22%;overflow:hidden"><image href="' + location.origin + '/assets/logo-mark.webp" width="100" height="100"/></svg>';
   KT.PHONE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" fill="currentColor"/></svg>';
   KT.brandPanel = (who) => {
     const B = KT.BRAND;

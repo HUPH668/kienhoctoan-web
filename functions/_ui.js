@@ -4,8 +4,8 @@ import { chromeHeader, chromeFooter, phaseNow, phaseId } from "./_home.js";
 import { BRAND, GRADES, gradeLevel, KIND, KIND_ORDER, SCOPE_LABEL, esc, paperInfo, paperPath, fold, fmtDate, byNewest, html, bust } from "./_lib.js";
 
 /* ---------------- biểu tượng ---------------- */
-export const LOGO = `<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="ktg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a4be0"/><stop offset=".55" stop-color="#4527a0"/><stop offset="1" stop-color="#2f1a73"/></linearGradient></defs><rect width="40" height="40" rx="10" fill="url(#ktg)"/><path d="M7 22.5l4.2-2.6 5.6 10.6L27.6 9H34" fill="none" stroke="#ffd23f" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const MARK = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 22.5l4.2-2.6 5.6 10.6L27.6 9H34" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+export const LOGO = `<svg viewBox="0 0 100 100" aria-hidden="true" class="kht-logo"><image href="/assets/logo-mark.webp" width="100" height="100"/></svg>`;
+const MARK = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M11 8v24M11 22.5L28 8M18 17l11 15" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 export const I = {
   search: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
   user: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20.5c1.6-3.6 4.5-5.2 8-5.2s6.4 1.6 8 5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
@@ -166,7 +166,7 @@ ${noindex ? '<meta name="robots" content="noindex,follow">' : ""}
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(url)}">
-<meta property="og:image" content="${esc(origin + (image || "/assets/og-home.jpg"))}">${image ? "" : `
+<meta property="og:image" content="${esc(origin + (image || "/assets/og-kht.jpg"))}">${image ? "" : `
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">`}
 <meta property="og:locale" content="vi_VN">
