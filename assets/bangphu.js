@@ -1561,6 +1561,8 @@ function lightSm(q){if(q.length<4)return q;const r=rsmp(q,1.6);return gsm(gsm(r,
 
 /* ---------- ĐỒNG BỘ VỚI LỚP HỌC (web Kiến Học Toán) ---------- */
 const HOST=window.__bpHost||null;
+// hình từ máy khác (bảng lớp) có thể do người khác gửi: bỏ kí tự HTML ở tên/biểu thức vì Bảng đại số và lời nhắc ghép chúng vào innerHTML
+function __bpClean(d){for(const k of ['n','nm','pn','ex','t','kd'])if(typeof d[k]==='string')d[k]=d[k].replace(/[<>&"]/g,'');if(d.col!=null&&!/^#[0-9a-fA-F]{3,8}$/.test(String(d.col)))d.col='#111827';return d}
 function __syFix(s){if(!SY)return s;try{const d=JSON.parse(s),pk=Pg().key;const keep=d.o.filter(o=>!SY.foreign(pk,o.id));const ids=new Set(keep.map(o=>o.id));
   d.o=keep.concat(Pg().objs.filter(o=>SY.foreign(pk,o.id)&&!SY.gone(pk,o.id)&&!ids.has(o.id)));return JSON.stringify(d)}catch(e){return s}}
 function __syDeny(id){if(!SY||SY.canWrite()||['sel','pan','laser'].includes(id))return false;say('🔒 Bảng đang khoá: em xem và kéo thử hình trên máy mình. Khi thầy/cô cho phép, em viết, vẽ được lên bảng chung.');return true}
@@ -1595,7 +1597,7 @@ if(HOST){
       if(it.del){mirror.delete(k);goneS.add(k);if(p){const i=p.objs.findIndex(o=>o.id===it.id);if(i>=0){if(sel===it.id)sel=null;p.objs.splice(i,1)}}continue}
       goneS.delete(k);
       if(!p){p=Object.assign(newPage(),{key:it.pg});if(!T)p.nid=BIG();pages.push(p)}
-      if(!it.d||typeof it.d!=='object'||!it.d.t)continue;it.d.id=it.id;const j=JSON.stringify(it.d);mirror.set(k,{j,own:it.own});
+      if(!it.d||typeof it.d!=='object'||!it.d.t)continue;if(typeof it.id!=='number'&&!/^[\w.-]{1,40}$/.test(String(it.id)))continue;__bpClean(it.d);it.d.id=it.id;const j=JSON.stringify(it.d);mirror.set(k,{j,own:it.own});
       const o=p.objs.find(q=>q.id===it.id);
       if(o){if(JSON.stringify(o)!==j){for(const key of Object.keys(o))delete o[key];Object.assign(o,JSON.parse(j))}}
       else p.objs.push(JSON.parse(j));
