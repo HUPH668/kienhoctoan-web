@@ -117,7 +117,7 @@ function gallery(list) {
   const tiles = list.map((b, i) => {
     const alt = esc(b.title || "Hình ảnh Trung tâm Kiến Học Toán");
     const ext = /^https?:\/\//i.test(b.link);
-    const pic = `<span class="hm-gfb" style="background-image:url('${esc(b.img).replace(/'/g, "%27")}')" aria-hidden="true"></span><img src="${esc(b.img)}" alt="${alt}"${i > 2 ? ' loading="lazy"' : ""} decoding="async">${b.title ? `<figcaption>${esc(b.title)}</figcaption>` : ""}`;
+    const pic = `<span class="hm-gfb" style="background-image:url('${esc(String(b.img).replace(/'/g, "%27"))}')" aria-hidden="true"></span><img src="${esc(b.img)}" alt="${alt}"${i > 2 ? ' loading="lazy"' : ""} decoding="async">${b.title ? `<figcaption>${esc(b.title)}</figcaption>` : ""}`;
     return `<figure class="hm-gf">${b.link ? `<a href="${esc(b.link)}"${ext ? ' target="_blank" rel="noopener"' : ""}>${pic}</a>` : pic}</figure>`;
   }).join("");
   const nav = list.length > 1 ? `<button type="button" class="hm-gn prev" data-g="prev" aria-label="Ảnh trước">‹</button><button type="button" class="hm-gn next" data-g="next" aria-label="Ảnh tiếp theo">›</button>` : "";
