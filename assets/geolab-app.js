@@ -59,6 +59,11 @@
     });
   }
 
+  // Ảnh chụp hình học (data:image/png;base64,…) do học sinh gửi: chỉ dùng khi đúng dạng, không thì bỏ (chống chèn HTML).
+  function safeSnap(s) {
+    return typeof s === "string" && /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(s) ? s : "";
+  }
+
   function mdInline(s) {
     return esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*]+)\*/g, "<i>$1</i>").replace(/\n/g, "<br>");
   }
@@ -343,7 +348,7 @@
         + '<div class="noprint" style="text-align:right;margin-bottom:10px"><button type="button" id="glPrintBtn" style="padding:8px 16px;background:#4527a0;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer">In / Lưu thành PDF</button></div>'
         + '<h1>NHẬT KÍ KHÁM PHÁ HÌNH HỌC — AI-GEOLAB</h1>'
         + '<div class="meta">Học sinh: <b>' + esc(sess.name || "Giáo viên xem thử") + '</b> (' + esc(sess.className || "—") + ' · Mã NC: <b>' + esc(sess.anonCode || "PREVIEW") + '</b>) · Bài ' + topic.order + ': <b>' + esc(topic.title) + '</b> · Mức AI cao nhất: <b>Mức ' + (p.max_ai_level || 0) + '/5</b> · Ngày: ' + new Date().toLocaleDateString("vi-VN") + '</div>'
-        + (j.snapshot_data ? '<h2>Sản phẩm hình học động</h2><img src="' + j.snapshot_data + '" alt="Sản phẩm khám phá">' : "")
+        + (safeSnap(j.snapshot_data) ? '<h2>Sản phẩm hình học động</h2><img src="' + esc(safeSnap(j.snapshot_data)) + '" alt="Sản phẩm khám phá">' : "")
         + (measRows ? '<h2>Bảng số đo thực nghiệm (' + p.measurements.length + ' lần)</h2><table><thead><tr><th>#</th><th>Hình</th><th>Độ dài cạnh</th><th>Số đo góc</th><th>Đường chéo</th></tr></thead><tbody>' + measRows + '</tbody></table>' : "")
         + '<h2>Nội dung Nhật kí khám phá</h2>'
         + (function () {
@@ -399,7 +404,12 @@
       const r = await fetch("/api/geolab-ai", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
       });
-      if (!r.ok) throw new Error("API " + r.status);
+      if (!r.ok) {
+        const e = await r.json().catch(function () { return {}; });
+        const err = new Error(e.error || ("API " + r.status));
+        err.server = !!e.error;   // lời nhắn từ máy chủ (vd. hết lượt hỏi) thì hiện nguyên văn
+        throw err;
+      }
       const data = await r.json();
       p.ai_requests = (p.ai_requests || 0) + 1;
       p.max_ai_level = Math.max(p.max_ai_level || 0, data.scaffoldingLevel || curAiLevel);
@@ -1386,7 +1396,7 @@
         const btn = ov.querySelector("#glAiSend"), sp = btn.querySelector("span");
         btn.disabled = true; if (sp) sp.textContent = "Đang gợi ý…";
         try { await askAi(txt); renderAiDrawer(); }
-        catch (ex) { alert("Không kết nối được AI: " + ex.message); btn.disabled = false; if (sp) sp.textContent = "Gửi"; }
+        catch (ex) { alert(ex.server ? ex.message : "Không kết nối được AI: " + ex.message); btn.disabled = false; if (sp) sp.textContent = "Gửi"; }
       }
       ov.querySelector("#glAiForm").onsubmit = function (e) { e.preventDefault(); const inp = ov.querySelector("#glAiIn"), txt = inp.value.trim(); inp.value = ""; sendAi(txt); };
       ov.querySelectorAll("[data-qprompt]").forEach(function (b) { b.onclick = function () { sendAi(b.dataset.qprompt); }; });

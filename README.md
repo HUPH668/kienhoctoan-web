@@ -105,7 +105,7 @@ Mở http://localhost:8788. Wrangler chạy cả trang tĩnh lẫn `functions/`.
 |---|---|---|
 | Đăng ký học sinh online | `TURNSTILE_SECRET`, `REG_DB_KEY` | Đăng ký online báo "đang bảo trì" |
 | IndexNow | `INDEXNOW_SECRET` | `POST /api/indexnow` trả 503 |
-| AI-GeoLab | `GEOLAB_PASSCODE`, `GEOLAB_TEACHER_PASSCODE`, `GEOLAB_SESSION_SECRET`, `GEOLAB_DB_KEY`, `GEOLAB_DB_TEACHER_KEY` | `/ai-geolab` từ chối đăng nhập |
+| AI-GeoLab | `GEOLAB_PASSCODE`, `GEOLAB_TEACHER_PASSCODE`, `GEOLAB_SESSION_SECRET`, `GEOLAB_DB_KEY`, `GEOLAB_DB_TEACHER_KEY`, `TURNSTILE_SECRET` | `/ai-geolab` từ chối đăng nhập |
 | AI-GeoLab (tuỳ chọn) | `GEOLAB_AI_MODE`, `GEOLAB_IPS_CLASSES` | Dùng mặc định |
 | Trợ lý AI (tuỳ chọn) | `AI_PROVIDER`, `AI_API_KEY` (hoặc `GEMINI_API_KEY` / `OPENAI_API_KEY`), `AI_MODEL`, `AI_BASE_URL` | Dùng bộ trả lời có sẵn |
 | Chung (tuỳ chọn) | `SUPABASE_URL`, `SUPABASE_KEY`, `SITE_ORIGIN` | Dùng giá trị trong `functions/_lib.js` / địa chỉ đang mở |
@@ -145,7 +145,7 @@ git push origin main
 - Macro TeX khai báo ở hai nơi (`assets/core.js` và `functions/_ui.js`): thêm macro thì sửa cả hai.
 - Không dựng số liệu giả (lượt xem, lượt tải), không làm nút bấm không có chức năng.
 - Không viết script thẳng trong HTML (`<script>…</script>`, `onclick="…"`): đặt code trong `assets/*.js`. Thư viện ngoài để trong `assets/vendor/`.
-- **CSP** (đang ở chế độ Report-Only, chỉ báo không chặn): dùng host ngoài mới thì thêm vào `CSP` trong `functions/_lib.js` **và** dòng `Content-Security-Policy-Report-Only` trong `_headers` (phải giống hệt).
+- **CSP** (chặn thật): dùng host ngoài mới (ảnh, video, API…) thì thêm vào `CSP` trong `functions/_lib.js` **và** dòng `Content-Security-Policy` trong `_headers` (phải giống hệt), nếu không nội dung đó sẽ bị chặn.
 
 Đầy đủ: [AGENTS.md](AGENTS.md).
 

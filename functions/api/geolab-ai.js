@@ -5,7 +5,7 @@
 // - Tên mô hình mặc định có thể đã cũ: hãy đặt AI_MODEL trong .env và GHI RÕ tên + phiên bản mô hình trong bài báo.
 // - Có bộ điều phối sư phạm độc lập + kho tri thức Chương Tứ giác Toán 8 (GDPT 2018 KNTT) + fallback sư phạm đầy đủ khi chưa gắn API key.
 
-import { isGeolabUnlocked } from "../_geolab-auth.js";
+import { getGeolabSession } from "../_geolab-auth.js";
 
 const JSON_HDR = {
   "Content-Type": "application/json; charset=utf-8",
@@ -390,6 +390,40 @@ async function callExternalProvider(env, systemPrompt, userPrompt) {
   return { provider: `openai:${model}`, text: txt };
 }
 
+// Giới hạn số lượt hỏi theo từng lần đăng nhập (chặn gọi AI hàng loạt gây tốn tiền API).
+// Không giới hạn theo IP vì cả lớp thường dùng chung một IP. Đăng nhập lại để có lượt mới thì phải qua Turnstile.
+// Đếm bằng Cache API của Cloudflare (theo từng trung tâm dữ liệu) + bộ nhớ của isolate, lấy số lớn hơn.
+// Không tuyệt đối chính xác (hai request cùng lúc có thể cùng đọc một số), đủ để chặn lạm dụng.
+const RL_PER_MIN = 6;        // tối đa 6 lượt / phút
+const RL_PER_SESSION = 120;  // tối đa 120 lượt / lần đăng nhập (phiên sống 12 giờ)
+const MAX_BODY = 65536;      // thân request tối đa 64 KB
+const rlMem = new Map();
+async function bump(key, ttlSec) {
+  const now = Date.now();
+  if (rlMem.size > 5000) for (const [k, v] of rlMem) if (v.exp < now) rlMem.delete(k);
+  const m = rlMem.get(key);
+  const memN = (m && m.exp > now ? m.n : 0) + 1;
+  rlMem.set(key, { n: memN, exp: now + ttlSec * 1000 });
+  let cacheN = 0;
+  const cache = globalThis.caches && globalThis.caches.default;
+  if (cache) {
+    const req = new Request("https://cache.kienhoctoan.vn/rl/geolab-ai/" + encodeURIComponent(key));
+    try { const hit = await cache.match(req); if (hit) cacheN = Number(await hit.text()) || 0; } catch { /* bỏ qua */ }
+    cacheN++;
+    try { await cache.put(req, new Response(String(Math.max(cacheN, memN)), { headers: { "Cache-Control": `max-age=${ttlSec}` } })); } catch { /* bỏ qua */ }
+  }
+  return Math.max(memN, cacheN);
+}
+async function rateLimited(sess) {
+  const id = sess.sid || String(sess.pid || "x");
+  const perMin = await bump(`${id}:m:${Math.floor(Date.now() / 60000)}`, 120);
+  if (perMin > RL_PER_MIN) return { msg: "Em hỏi hơi nhanh rồi. Em thử tự quan sát thêm, khoảng 1 phút nữa hỏi lại nhé.", retry: 60 };
+  // lượt bị chặn vì hỏi nhanh không bị trừ vào tổng lượt của phiên
+  const perSess = await bump(`${id}:s`, 43200);
+  if (perSess > RL_PER_SESSION) return { msg: "Em đã dùng hết lượt hỏi Trợ lý AI cho lần đăng nhập này. Em tự khám phá tiếp nhé, hoặc báo thầy/cô nếu cần thêm lượt.", retry: 3600 };
+  return null;
+}
+
 // Đánh giá sơ bộ Rubric 8 tiêu chí (có giải thích minh bạch, giáo viên có quyền điều chỉnh)
 function evaluatePreliminaryRubric(body) {
   const j = body.journal || {};
@@ -434,11 +468,24 @@ function evaluatePreliminaryRubric(body) {
 }
 
 export async function onRequestPost(context) {
-  if (!(await isGeolabUnlocked(context))) {
+  const sess = await getGeolabSession(context);
+  if (!sess) {
     return new Response(JSON.stringify({ error: "Cần nhập mật khẩu truy cập tại /ai-geolab để sử dụng Trợ lý AI-GeoLab." }), { status: 401, headers: JSON_HDR });
   }
+  const limited = await rateLimited(sess);
+  if (limited) {
+    return new Response(JSON.stringify({ error: limited.msg }), { status: 429, headers: { ...JSON_HDR, "Retry-After": String(limited.retry) } });
+  }
+  if (Number(context.request.headers.get("content-length") || 0) > MAX_BODY) {
+    return new Response(JSON.stringify({ error: "Dữ liệu gửi lên quá lớn." }), { status: 413, headers: JSON_HDR });
+  }
   let body = {};
-  try { body = await context.request.json(); } catch (e) {
+  try {
+    const raw = await context.request.text();
+    if (raw.length > MAX_BODY) return new Response(JSON.stringify({ error: "Dữ liệu gửi lên quá lớn." }), { status: 413, headers: JSON_HDR });
+    body = JSON.parse(raw);
+    if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("not object");
+  } catch (e) {
     return new Response(JSON.stringify({ error: "Dữ liệu gửi lên không hợp lệ." }), { status: 400, headers: JSON_HDR });
   }
 

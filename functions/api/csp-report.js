@@ -1,4 +1,4 @@
-// POST /api/csp-report: trình duyệt gửi báo cáo khi trang vi phạm CSP (B5, đang ở chế độ Report-Only).
+// POST /api/csp-report: trình duyệt gửi báo cáo khi trang vi phạm CSP (B5, chặn thật từ 2026-12-16: mỗi báo cáo là một thứ ĐÃ BỊ CHẶN trên trang).
 // Không lưu gì: chỉ ghi MỘT dòng ngắn vào log của Cloudflare (xem: npx wrangler pages deployment tail).
 // Không ghi query string, token hay nội dung người dùng: chỉ directive, host/đường dẫn bị chặn, đường dẫn trang, file + dòng gây lỗi.
 // Báo cáo từ tiện ích trình duyệt (chrome-extension://…) thì bỏ qua.

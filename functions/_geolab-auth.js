@@ -20,7 +20,8 @@ export function getDbKey(context, role = "student") {
 // Trả về danh sách vấn đề cấu hình (rỗng = đủ). Chỉ ghi log phía máy chủ, không hiện cho người dùng.
 export function geolabConfigProblems(context) {
   const out = [];
-  for (const n of ["GEOLAB_PASSCODE", "GEOLAB_TEACHER_PASSCODE", "GEOLAB_SESSION_SECRET", "GEOLAB_DB_KEY", "GEOLAB_DB_TEACHER_KEY"]) {
+  // TURNSTILE_SECRET: trang đăng nhập có ô xác minh Turnstile để chặn dò khoá truy cập (brute-force)
+  for (const n of ["GEOLAB_PASSCODE", "GEOLAB_TEACHER_PASSCODE", "GEOLAB_SESSION_SECRET", "GEOLAB_DB_KEY", "GEOLAB_DB_TEACHER_KEY", "TURNSTILE_SECRET"]) {
     if (!envStr(context, n)) out.push("thiếu " + n);
   }
   const sec = getSessionSecret(context);
@@ -101,6 +102,7 @@ export async function getGeolabSession(context) {
     const data = JSON.parse(fromBase64Url(payloadB64));
     if (!data || !data.role || (data.exp && Date.now() > data.exp)) return null;
     if (data.role !== "student" && data.role !== "teacher") return null;
+    data.sid = sig.slice(0, 32);   // mã riêng của lần đăng nhập này (dùng để giới hạn số lượt hỏi AI), không gửi ra trình duyệt
     return data;
   } catch (e) {
     return null;

@@ -12,6 +12,11 @@
     });
   }
 
+  // Ảnh chụp hình học (data:image/png;base64,…) do học sinh gửi: chỉ dùng khi đúng dạng, không thì bỏ (chống chèn HTML).
+  function safeSnap(s) {
+    return typeof s === "string" && /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(s) ? s : "";
+  }
+
   function mean(arr) {
     if (!arr.length) return 0;
     return arr.reduce(function (s, x) { return s + x; }, 0) / arr.length;
@@ -468,7 +473,7 @@
             + '<select id="glModTopic" class="gl-sel">' + tOpts + '</select>'
             + (pr ? '<span class="gl-pill">Đã xong ' + (pr.completed_steps || []).length + ' bước · Mức AI: M' + (pr.max_ai_level || 0) + '</span>' : '<span class="gl-pill soft">Chưa mở bài này</span>')
             + '</div>'
-            + (j && j.snapshot_data ? '<div class="gl-snap-box" style="margin-bottom:12px"><div style="font-size:12px;font-weight:700;margin-bottom:5px">Ảnh sản phẩm hình học học sinh chụp:</div><img src="' + j.snapshot_data + '" alt="Ảnh hình học"></div>' : "")
+            + (j && safeSnap(j.snapshot_data) ? '<div class="gl-snap-box" style="margin-bottom:12px"><div style="font-size:12px;font-weight:700;margin-bottom:5px">Ảnh sản phẩm hình học học sinh chụp:</div><img src="' + esc(safeSnap(j.snapshot_data)) + '" alt="Ảnh hình học"></div>' : "")
             + (j ? '<div style="background:#f8faff;border:1px solid #e2e8f0;border-radius:11px;padding:12px;margin-bottom:12px;font-size:13px;line-height:1.55">'
               + (function () {
                 const pq = (DATA.PREDICT || {})[selTopic], pr = j.prediction;

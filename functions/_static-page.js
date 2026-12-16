@@ -11,7 +11,7 @@ export async function onRequestGet(context) {
     status: res.status,
     headers: {
       ...SEC_HEADERS,
-      ...(new URL(context.request.url).pathname.startsWith("/bangphu") ? { "Content-Security-Policy-Report-Only": CSP_BANGPHU } : {}),
+      ...(new URL(context.request.url).pathname.startsWith("/bangphu") ? { "Content-Security-Policy": CSP_BANGPHU } : {}),
       "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate",
     },
   });

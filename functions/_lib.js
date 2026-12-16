@@ -86,6 +86,17 @@ export async function oldHost(context) {
   if (!(await mainLive())) return null;
   return Response.redirect(MAIN_ORIGIN + u.pathname + u.search, 301);
 }
+// Chống CSRF cho form POST: request phải đến từ chính trang này (cùng origin).
+// Trình duyệt luôn gửi Origin khi POST form; thiếu Origin thì xét Sec-Fetch-Site. Không có cả hai (công cụ dòng lệnh,
+// không phải trình duyệt) thì cho qua, vì CSRF chỉ xảy ra trong trình duyệt của nạn nhân.
+export function sameOrigin(request) {
+  const self = new URL(request.url).origin;
+  const origin = request.headers.get("Origin");
+  if (origin) return origin === self;   // gồm cả "null" (trang sandbox, chuyển hướng lạ) -> từ chối
+  const site = request.headers.get("Sec-Fetch-Site");
+  if (site) return site === "same-origin" || site === "none";
+  return true;
+}
 export function env(context) {
   const e = context.env || {};
   return { url: e.SUPABASE_URL || SB_URL, key: e.SUPABASE_KEY || SB_KEY };
@@ -288,11 +299,14 @@ export const byNewest = (a, b) => { const x = String(b.updated_at || ""), y = St
 export const newest = (list, n, skip) => list.filter((p) => !skip || p.id !== skip).slice().sort(byNewest).slice(0, n);
 
 // Header bảo mật cho mọi trang HTML do Functions tạo ra (file _headers không áp dụng cho Functions).
-// Giữ giống khối "/*" trong _headers.
-// CSP (B5): đang ở chế độ Report-Only: trình duyệt chỉ BÁO vi phạm về /api/csp-report, không chặn gì.
-// Giữ GIỐNG HỆT dòng Content-Security-Policy-Report-Only trong _headers (scripts/check.sh kiểm tra).
-// Thêm host mới (ảnh, video, API…) thì sửa cả hai chỗ. static.cloudflareinsights.com + cloudflareinsights.com: Cloudflare Web Analytics
-// (Cloudflare tự chèn beacon.min.js vào mọi trang HTML, không có trong repo). frame-ancestors không có tác dụng ở Report-Only nên vẫn để ở CSP thật bên dưới.
+// Giữ giống khối "/*" trong _headers (scripts/check.sh bước 9 kiểm tra).
+// CSP (B5): CHẶN THẬT (từ 2026-12-16; trước đó chạy Report-Only). Vi phạm bị chặn và vẫn báo về /api/csp-report
+// (xem: npx wrangler pages deployment tail, dòng bắt đầu bằng "csp ").
+// Giữ GIỐNG HỆT dòng Content-Security-Policy trong _headers (scripts/check.sh kiểm tra).
+// Thêm host mới (ảnh, video, API…) thì sửa cả hai chỗ, nếu không nội dung từ host đó sẽ không hiện.
+// static.cloudflareinsights.com + cloudflareinsights.com: Cloudflare Web Analytics (Cloudflare có thể tự chèn beacon.min.js vào trang HTML).
+// Quay lại chế độ chỉ báo: đổi tên header "Content-Security-Policy" thành "Content-Security-Policy-Report-Only" ở cả hai chỗ
+// (khi đó frame-ancestors mất tác dụng, cần thêm lại dòng "Content-Security-Policy: frame-ancestors 'self'").
 export const CSP = [
   "default-src 'self'",
   "script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com",
@@ -306,6 +320,7 @@ export const CSP = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
+  "frame-ancestors 'self'",
   "report-uri /api/csp-report",
 ].join("; ");
 // Bảng phụ vẽ đồ thị bằng new Function (công thức đã lọc chỉ còn số, x, hàm toán, + - * / ^ ( )) nên cần 'unsafe-eval', chỉ ở /bangphu.
@@ -313,9 +328,11 @@ export const CSP_BANGPHU = CSP.replace("script-src 'self'", "script-src 'self' '
 export const SEC_HEADERS = {
   "Strict-Transport-Security": "max-age=31536000",
   "X-Frame-Options": "SAMEORIGIN",
-  "Content-Security-Policy": "frame-ancestors 'self'",
+  "Content-Security-Policy": CSP,
   "Permissions-Policy": "camera=(self), microphone=(), geolocation=(), payment=()",
-  "Content-Security-Policy-Report-Only": CSP,
+  // trình duyệt không đoán kiểu file (chặn file tải lên bị hiểu thành script/HTML); link ra trang ngoài chỉ gửi tên miền, không gửi đường dẫn đầy đủ
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
 };
 export function html(s, status = 200, maxAge = 600) {
   return new Response(s, { status, headers: { ...SEC_HEADERS, "Content-Type": "text/html; charset=utf-8", "Cache-Control": `public, max-age=${maxAge}` } });

@@ -2,9 +2,10 @@
 // Cổng truy cập 2 vai trò:
 //  - Học sinh: Nhập Họ tên + (Lớp) + khoá học sinh (GEOLAB_PASSCODE) -> vào trực tiếp phòng khám phá, tự động lưu mọi hoạt động về báo cáo Giáo viên.
 //  - Giáo viên: Nhập khoá giáo viên (GEOLAB_TEACHER_PASSCODE) -> vào trực tiếp trang Quản lí & Báo cáo Nghiên cứu (phục vụ viết bài báo / luận án).
-import { siteOrigin, oldHost, breadcrumbLd, BRAND, esc, env, SEC_HEADERS } from "./_lib.js";
+import { siteOrigin, oldHost, breadcrumbLd, BRAND, esc, env, SEC_HEADERS, sameOrigin } from "./_lib.js";
 import { page } from "./_ui.js";
 import { getGeolabSession, verifyPasscode, buildSessionCookie, getDbKey, geolabConfigProblems } from "./_geolab-auth.js";
+import { turnstileOk, turnstileSiteKey } from "./_turnstile.js";
 
 const IC_BACK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const IC_LOCK = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16" r="1.4" fill="currentColor"/></svg>`;
@@ -39,7 +40,7 @@ async function joinParticipant(context, fullName, className) {
   return r.json();
 }
 
-function renderGatePage(origin, opt = {}) {
+function renderGatePage(context, origin, opt = {}) {
   const path = "/ai-geolab";
   const errMsg = opt.errMsg || "";
   const activeRole = opt.role === "teacher" ? "teacher" : "student";
@@ -110,12 +111,16 @@ function renderGatePage(origin, opt = {}) {
         </div>
       </div>
 
+      <!-- Ô xác minh Cloudflare Turnstile (chặn dò khoá truy cập); api.js tự thêm ô ẩn cf-turnstile-response vào form -->
+      <div class="cf-turnstile" data-sitekey="${esc(turnstileSiteKey(context))}" data-language="vi" style="margin-bottom:14px;min-height:65px"></div>
+
       <button type="submit" id="glGateSubmit" class="b-pr" style="width:100%;justify-content:center;padding:12px 16px;font-size:15px">
         ${activeRole === "teacher" ? "Vào trang Quản lí &amp; Nghiên cứu Giáo viên" : "Vào phòng thí nghiệm AI-GeoLab"}
       </button>
     </form>
   </div>
 </section>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <script src="/assets/geolab-gate.js" defer></script>`;
 
   return privateHtml(page({
@@ -183,13 +188,17 @@ export async function onRequestGet(context) {
   const moved = await oldHost(context); if (moved) return moved;
   const origin = siteOrigin(context);
   const sess = await getGeolabSession(context);
-  if (!sess) return renderGatePage(origin);
+  if (!sess) return renderGatePage(context, origin);
   return renderWorkspacePage(origin, sess, context.env || {});
 }
 
 export async function onRequestPost(context) {
   const moved = await oldHost(context); if (moved) return moved;
   const origin = siteOrigin(context);
+  // Chặn CSRF: form đăng nhập / khoá lại chỉ được gửi từ chính trang /ai-geolab
+  if (!sameOrigin(context.request)) {
+    return privateHtml("Yêu cầu không hợp lệ. Em mở lại trang /ai-geolab rồi thử lại nhé.", 403, { "Content-Type": "text/plain; charset=utf-8" });
+  }
   let form;
   try { form = await context.request.formData(); } catch (e) { form = new FormData(); }
 
@@ -210,14 +219,23 @@ export async function onRequestPost(context) {
   const problems = geolabConfigProblems(context);
   if (problems.length) {
     console.error("AI-GeoLab chưa cấu hình đủ: " + problems.join("; "));
-    return renderGatePage(origin, {
+    return renderGatePage(context, origin, {
       role, name, className,
       errMsg: "AI-GeoLab đang tạm khoá vì máy chủ chưa được cấu hình. Em vui lòng báo thầy/cô phụ trách.",
     });
   }
 
+  // Chặn dò khoá truy cập: mỗi lần thử phải qua Turnstile (mã dùng 1 lần, máy chủ kiểm với Cloudflare).
+  // Không giới hạn theo IP vì cả lớp thường dùng chung một IP (wifi trường).
+  if (!(await turnstileOk(context, form.get("cf-turnstile-response")))) {
+    return renderGatePage(context, origin, {
+      role, name, className,
+      errMsg: "Chưa xác minh được em là người thật. Em đợi ô xác minh hiện dấu tích rồi bấm vào lại nhé.",
+    });
+  }
+
   if (!(await verifyPasscode(context, passcode, role))) {
-    return renderGatePage(origin, {
+    return renderGatePage(context, origin, {
       role, name, className,
       errMsg: "Khoá truy cập không đúng. Vui lòng nhập lại khoá do giáo viên cung cấp.",
     });
@@ -233,7 +251,7 @@ export async function onRequestPost(context) {
 
   // Học sinh: bắt buộc nhập họ tên
   if (name.length < 2) {
-    return renderGatePage(origin, {
+    return renderGatePage(context, origin, {
       role: "student", name, className,
       errMsg: "Em vui lòng nhập đầy đủ họ và tên (ít nhất 2 ký tự) trước khi vào phòng thí nghiệm.",
     });
@@ -253,9 +271,11 @@ export async function onRequestPost(context) {
       headers: { "Location": origin + "/ai-geolab", "Set-Cookie": cookie, "Cache-Control": "private, no-store" },
     });
   } catch (err) {
-    return renderGatePage(origin, {
+    // Chi tiết lỗi (nội dung trả về từ Supabase) chỉ ghi log máy chủ, không hiện cho người dùng
+    console.error("ai-geolab join", String((err && err.message) || err).slice(0, 300));
+    return renderGatePage(context, origin, {
       role: "student", name, className,
-      errMsg: "Không thể khởi tạo phiên học sinh lúc này: " + String((err && err.message) || err),
+      errMsg: "Không thể khởi tạo phiên học sinh lúc này. Em thử lại sau ít phút hoặc báo thầy/cô nhé.",
     });
   }
 }

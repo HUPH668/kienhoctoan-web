@@ -106,13 +106,28 @@ for (const f of files) {
 process.exit(bad);
 ' || FAIL=1
 
-step "9. CSP giống nhau ở _headers và functions/_lib.js"
+step "9. Header bảo mật (cả CSP) giống nhau ở _headers (khối /*) và functions/_lib.js (SEC_HEADERS)"
 CSP_OUT=$(node --no-warnings --input-type=module -e '
 const [m, fs] = await Promise.all([import("./functions/_lib.js"), import("node:fs")]);
-const h = fs.readFileSync("_headers", "utf8").match(/Content-Security-Policy-Report-Only:\s*(.+)/);
-if (!h) console.log("  ✗ _headers thiếu dòng Content-Security-Policy-Report-Only");
-else if (h[1].trim() !== m.CSP) console.log("  ✗ CSP trong _headers khác CSP trong functions/_lib.js: sửa cho giống hệt");
-else console.log("OK");' 2>&1)
+const txt = fs.readFileSync("_headers", "utf8");
+const h = txt.match(/^\s+Content-Security-Policy:\s*(.+)$/m);
+const errs = [];
+if (!h) errs.push("  ✗ _headers thiếu dòng Content-Security-Policy");
+else if (h[1].trim() !== m.CSP) errs.push("  ✗ CSP trong _headers khác CSP trong functions/_lib.js: sửa cho giống hệt");
+// khối "/*": các dòng thụt lề ngay sau dòng "/*"
+const block = {};
+let inBlock = false;
+for (const line of txt.split(/\r?\n/)) {
+  if (/^\S/.test(line)) { inBlock = line.trim() === "/*"; continue; }
+  const kv = inBlock && line.match(/^\s+([A-Za-z-]+):\s*(.+)$/);
+  if (kv) block[kv[1]] = kv[2].trim();
+}
+for (const [k, v] of Object.entries(m.SEC_HEADERS)) {
+  if (!(k in block)) errs.push("  ✗ _headers (khối /*) thiếu " + k + " (có trong SEC_HEADERS)");
+  else if (block[k] !== v) errs.push("  ✗ " + k + " trong _headers khác SEC_HEADERS: sửa cho giống hệt");
+}
+for (const k of Object.keys(block)) if (!(k in m.SEC_HEADERS)) errs.push("  ✗ SEC_HEADERS (functions/_lib.js) thiếu " + k + " (có trong _headers khối /*)");
+console.log(errs.length ? errs.join("\n") : "OK");' 2>&1)
 [ "$CSP_OUT" = "OK" ] || { printf '%s\n' "$CSP_OUT" | grep -q '✗' || CSP_OUT="  ✗ Không kiểm tra được CSP: $CSP_OUT"; printf '%s\n' "$CSP_OUT"; FAIL=1; }
 
 step "10. ESLint (rule trong eslint.config.mjs; cảnh báo không chặn)"

@@ -1,5 +1,10 @@
-// Dùng chung cho /api/dang-ky và /api/dang-nhap: kiểm mã Cloudflare Turnstile ở máy chủ,
+// Dùng chung cho /api/dang-ky, /api/dang-nhap, /api/quen-pin và trang đăng nhập /ai-geolab: kiểm mã Cloudflare Turnstile ở máy chủ,
 // và đọc thân request JSON có giới hạn kích thước.
+// Site key công khai (giống TURNSTILE_SITEKEY trong assets/config.js; đổi thì sửa cả hai chỗ).
+// Chạy thử trên máy (localhost) dùng site key thử của Cloudflare, luôn qua, đi cùng secret thử trong .dev.vars.example.
+export const TURNSTILE_SITEKEY = "0x4AAAAAAGqQ572Lr5jbT75O";
+export const turnstileSiteKey = (context) =>
+  /^(localhost|127\.0\.0\.1)$/.test(new URL(context.request.url).hostname) ? "1x00000000000000000000AA" : TURNSTILE_SITEKEY;
 export const JSON_HDR = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
 export const res = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: JSON_HDR });
 

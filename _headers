@@ -8,10 +8,11 @@
 /assets/*
   Cache-Control: public, max-age=0, must-revalidate
 # Bảo mật cho mọi file tĩnh (trang do Functions tạo thì đặt trong functions/_lib.js SEC_HEADERS; giữ hai chỗ giống nhau)
-# Content-Security-Policy-Report-Only phải giống hệt CSP trong functions/_lib.js (scripts/check.sh kiểm tra)
+# Content-Security-Policy (chặn thật) phải giống hệt CSP trong functions/_lib.js (scripts/check.sh kiểm tra)
 /*
   Strict-Transport-Security: max-age=31536000
   X-Frame-Options: SAMEORIGIN
-  Content-Security-Policy: frame-ancestors 'self'
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://img.vietqr.io; font-src 'self' data:; connect-src 'self' https://zzsmzgapalhlnynkxidk.supabase.co https://kienhoctoan.vn https://cloudflareinsights.com; frame-src 'self' blob: https://www.youtube-nocookie.com https://www.tiktok.com https://challenges.cloudflare.com; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; report-uri /api/csp-report
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://img.vietqr.io; font-src 'self' data:; connect-src 'self' https://zzsmzgapalhlnynkxidk.supabase.co https://kienhoctoan.vn https://cloudflareinsights.com; frame-src 'self' blob: https://www.youtube-nocookie.com https://www.tiktok.com https://challenges.cloudflare.com; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; report-uri /api/csp-report
   Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

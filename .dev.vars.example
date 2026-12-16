@@ -20,7 +20,7 @@ REG_DB_KEY=
 # --- IndexNow (/api/indexnow POST): thiếu thì POST trả 503; gọi kèm header X-Indexnow-Secret ---
 INDEXNOW_SECRET=
 
-# --- AI-GeoLab: BẮT BUỘC đủ 5 biến, thiếu biến nào thì trang /ai-geolab từ chối đăng nhập ---
+# --- AI-GeoLab: BẮT BUỘC đủ 5 biến dưới đây và TURNSTILE_SECRET ở trên (trang đăng nhập có ô xác minh), thiếu biến nào thì /ai-geolab từ chối đăng nhập ---
 # Mã học sinh nhập khi vào phòng thí nghiệm
 GEOLAB_PASSCODE=
 # Mã giáo viên (có thể trùng mã học sinh; nên đặt khác nếu muốn chỉ thầy vào được dashboard)
