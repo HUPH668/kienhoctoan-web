@@ -104,7 +104,7 @@ function header(all, ph, active) {
       <button type="button" class="hm-bg hm-full" data-c="reset">↺ Quay về giờ thực tế</button>
     </div>
   </div>
-  <div class="hm-acc"><a class="hm-bg hm-hsm" href="/?dn=1" data-auth="dn">Đăng nhập</a><a class="hm-bp" href="/?dk=1" data-auth="dk">Đăng ký</a></div>
+  <div class="hm-acc"><a class="hm-bg" href="/?dn=1" data-auth="dn">Đăng nhập</a><a class="hm-bp" href="/?dk=1" data-auth="dk">Đăng ký</a></div>
 </div>
 <div class="hm-gb"><nav class="hm-gbs" aria-label="Chọn khối lớp 1 đến 12"><a class="hm-gt" href="/"${on("home")} aria-label="Trang chủ">🏠</a>${tabs}<a class="hm-gt" href="/thu-vien"${on("lib")} data-mega="de" aria-controls="mega-de" aria-expanded="false">ĐỀ THI</a><a class="hm-gt y" href="/tien-ich"${on("tools")}>TIỆN ÍCH ✦</a></nav>${megaG}${megaDe}</div>
 </header>`;

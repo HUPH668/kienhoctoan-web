@@ -285,9 +285,11 @@ body.homex .hm-hd a, body.homex .hm-ft a { color:inherit }
   .hm-mgrid { grid-template-columns:1fr 1fr; gap:16px }
   .hm-fg { grid-template-columns:1fr 1fr }
 }
-@media (max-width:760px) {
+@media (max-width:900px) {
   .hm-hs { display:none }
   .hm-cw { margin-left:auto }
+}
+@media (max-width:760px) {
   .hm-hsm { display:none!important }
   .hm-brand small { display:none }
   .hm-mgrid, .hm-fg { grid-template-columns:1fr }
@@ -301,12 +303,15 @@ body.homex .hm-hd a, body.homex .hm-ft a { color:inherit }
   .hm-w { padding:0 14px }
   .hm-t1 { gap:8px }
   .hm-brand b { font-size:14.5px }
-  .hm-acc a { padding:7px 11px }
+  .hm-acc a { padding:7px 10px }
+  .hm-cp .hm-mono { display:none }
   .hm-sf { padding-left:12px }
   .hm-sf .hm-bp { padding:9px 12px }
   .hm-stage { padding:16px 10px 14px }
   .hm-octl .hm-bp { width:100% }
 }
+@media (max-width:560px) { .hm-acc .hm-bp { display:none } } /* màn hẹp: giữ Đăng nhập (trong đó có nút tạo tài khoản) */
+@media (max-width:340px) { .hm-cw { display:none } .hm-acc { margin-left:auto } }
 @media (prefers-reduced-motion:reduce) {
   .hm-oc, .hm-sp, .portal.homex { transition:none }
 }
