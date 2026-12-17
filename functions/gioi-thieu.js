@@ -89,8 +89,8 @@ export async function onRequestGet(context) {
       <h1>Kiến Học Toán – Đồng hành cùng học sinh Việt Nam chinh phục môn Toán</h1>
       <p>Được sáng lập và biên soạn bởi <b>${esc(BRAND.teacher)}</b>, Kiến Học Toán là nền tảng học tập trực tuyến kết nối kho đề thi chuẩn hoá từ lớp 1 đến lớp 12 với hệ thống luyện thi chấm điểm ngay và bộ tiện ích Toán học thông minh — hoàn toàn miễn phí xem và tải đề.</p>
       <div class="ab-acts">
-        <a class="b-gold bl" href="/thu-vien">Khám phá thư viện đề thi ${I.arrow}</a>
-        <a class="b-ol-l bl" href="/tien-ich">Mở bộ tiện ích học tập</a>
+        <a class="b-gold b-lg" href="/thu-vien">Khám phá thư viện đề thi ${I.arrow}</a>
+        <a class="b-ol-l b-lg" href="/tien-ich">Mở bộ tiện ích học tập</a>
       </div>
     </div>
     <div class="ab-hero-media">

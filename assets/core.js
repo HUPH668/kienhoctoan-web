@@ -188,7 +188,13 @@
         bearer = teacherSess.access_token;
       }
       try {
-        const d = await req("/rest/v1/rpc/" + fn, args || {}, bearer);
+        let d;
+        try { d = await req("/rest/v1/rpc/" + fn, args || {}, bearer); } catch (e) {
+          // 57014 = Postgres huỷ câu lệnh vì quá thời gian (CSDL đang bận). Câu lệnh bị huỷ thì giao dịch đã rollback, gọi lại 1 lần là an toàn.
+          if (!(e.data && e.data.code === "57014")) throw e;
+          await new Promise((r) => setTimeout(r, 800));
+          d = await req("/rest/v1/rpc/" + fn, args || {}, bearer);
+        }
         if (d && typeof d === "object" && !Array.isArray(d) && d.error) throw Object.assign(new Error(d.error), { soft: true, data: d });
         return d;
       } catch (e) {
@@ -369,6 +375,22 @@
       } catch (e) { }
     }
   };
+  // công thức dài trên một dòng không ngắt được: khối chữ nào rộng hơn khung thì gắn class "mx" để khối đó cuộn ngang (CSS .mx).
+  // ResizeObserver đo mỗi khối khi nó hiện ra hoặc đổi cỡ (đổi cỡ cửa sổ, mở lời giải); tải xong phông KaTeX thì đo lại tất cả.
+  if (window.ResizeObserver) {
+    const SEL = ".qtext,.opt .v,.tf .v,details.sol > div";
+    const seen = new WeakSet();
+    const fit = (e) => { if (e.isConnected && e.clientWidth) e.classList.toggle("mx", e.scrollWidth > e.clientWidth + 1); };
+    const ro = new ResizeObserver((list) => list.forEach((x) => { if (x.target.isConnected) fit(x.target); else ro.unobserve(x.target); })); // khối đã gỡ khỏi trang thì thôi theo dõi
+    let queued = false;
+    const scan = () => { queued = false; document.querySelectorAll(SEL).forEach((e) => { if (!seen.has(e)) { seen.add(e); ro.observe(e); } }); };
+    const start = () => {
+      new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(scan); } }).observe(document.body, { childList: true, subtree: true });
+      if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => document.querySelectorAll(SEL).forEach(fit));
+      scan();
+    };
+    if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+  }
 
   /* ---------- modal & thông báo ---------- */
   KT.modal = (content, opts = {}) => {
@@ -622,31 +644,6 @@
   KT.phoneFmt = (p) => String(p || "").replace(/^(\d{4})(\d{3})(\d{3})$/, "$1 $2 $3");
   KT.MARK_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true" class="kht-logo" style="border-radius:22%;overflow:hidden"><image href="' + location.origin + '/assets/logo-mark.webp" width="100" height="100"/></svg>';
   KT.PHONE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" fill="currentColor"/></svg>';
-  KT.brandPanel = (who) => {
-    const B = KT.BRAND;
-    const GLYPHS = ["∫", "Σ", "π", "√x", "f(x)", "Δ", "x²", "∞", "θ", "log", "≥", "∈ℝ"];
-    const sky = h("div", { class: "bp-sky", "aria-hidden": "true" }, GLYPHS.map((g, i) => h("span", { class: "bp-g", style: "--i:" + i }, g)));
-    const stats = h("div", { class: "bp-stats", hidden: true });
-    KT.api.rpc("bank_stats", {}).then((rows) => {
-      if (!Array.isArray(rows) || !rows.length) return;
-      const nq = rows.reduce((s, r) => s + (+r.n || 0), 0);
-      const gs = [...new Set(rows.map((r) => +r.g).filter((g) => g >= 1 && g <= 12))].sort((a, b) => a - b);
-      const ls = new Set(rows.filter((r) => +r.g >= 1).map((r) => r.g + "-" + r.l)).size;
-      const st = (n, l) => h("div", { class: "bp-st" }, h("b", { "data-count": n }, KT.num(n)), h("span", {}, l));
-      stats.append(st(nq, "câu hỏi trong ngân hàng"), st(ls, "bài học có đề luyện"), h("div", { class: "bp-st" }, h("b", {}, gs[0] + "–" + gs[gs.length - 1]), h("span", {}, "khối lớp")));
-      stats.hidden = false;
-      if (KT.ui) KT.ui.count(stats);
-    }).catch(() => { });
-    return h("aside", { class: "brandpanel" }, sky,
-      h("div", { class: "bp-logo" }, h("span", { class: "mark lg", html: KT.MARK_SVG }), h("span", { class: "bp-name" }, B.name)),
-      h("p", { class: "bp-saying" }, "Kiến tha lâu cũng đầy tổ."),
-      h("p", { class: "bp-text" }, who === "teacher"
-        ? "Giao đề, theo dõi lớp làm bài trực tiếp và xem đa giác điểm mạnh – điểm yếu của từng em."
-        : "Mỗi ngày một bài kiểm tra ngắn. Nộp bài xong em biết ngay mình vững phần nào, cần luyện thêm phần nào."), stats,
-      B.teacher || B.phone ? h("div", { class: "bp-contact" },
-        B.teacher ? h("b", {}, B.teacher) : null,
-        B.phone ? h("a", { class: "bp-call", href: "tel:" + B.phone, html: KT.PHONE_SVG + "<span>" + KT.phoneFmt(B.phone) + "</span>" }) : null) : null);
-  };
   // thương hiệu theo trung tâm: KIẾN HỌC TOÁN (id 1) giữ thông tin trong config.js; trung tâm khác dùng tên + SĐT của trung tâm
   const BRAND0 = Object.assign({}, KT.BRAND);
   KT.applyBrand = () => {

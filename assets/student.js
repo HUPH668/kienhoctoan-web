@@ -1486,8 +1486,9 @@
 
     // 1–2. Quả cầu nhiệm vụ: chào + tiến độ hôm nay + mọi việc cần làm xếp theo ưu tiên (assets/task-globe.js)
     if (KT.taskGlobe) w.append(taskGlobe(st, mine, c));
+    // lời chào: quả cầu nhiệm vụ đã có lời chào ở thanh trên, chỉ thêm tiêu đề riêng khi không có quả cầu
     const gn = growthNote(); if (gn) w.append(gn);
-    else w.append(h("header", { class: "lms-top" }, h("div", { class: "lms-top-l" }, h("h1", {}, greet() + " ", h("em", {}, firstName())))));
+    else if (!KT.taskGlobe) w.append(h("header", { class: "lms-top" }, h("div", { class: "lms-top-l" }, h("h1", {}, greet() + " ", h("em", {}, firstName())))));
     w.append(liveSlot(liveProm));
 
     // 3. Thanh chuyển nhanh giữa CÁC KHOÁ EM ĐÃ ĐĂNG KÝ
@@ -2940,7 +2941,7 @@
     cur.items.forEach((it, i) => grid.append(h("button", { type: "button", onclick: () => go(i) }, String(i + 1))));
     const nav = h("aside", { class: "navbox" }, h("h4", {}, "Danh sách câu"), grid,
       h("div", { class: "legend" }, h("span", {}, h("i", { style: "background:var(--brand)" }), "Đã làm"), h("span", {}, h("i", { style: "background:var(--surface-2);border:1px solid var(--line-2)" }), "Chưa làm"), h("span", {}, h("i", { style: "background:var(--accent)" }), "Đánh dấu")),
-      h("p", { class: "sub", style: "margin:8px 0 10px;font-size:12.5px" }, "Mỗi lần chỉ hiện một câu. Em trả lời xong mới sang được câu tiếp theo; có thể quay lại các câu đã làm."),
+      h("p", { class: "sub", style: "margin:8px 0 12px;font-size:12.5px" }, "Mỗi lần chỉ hiện một câu. Em trả lời xong mới sang được câu tiếp theo; có thể quay lại các câu đã làm."),
       h("button", { class: "btn acc", onclick: askSubmit }, "Nộp bài"));
     updNav = () => {
       let done = 0; const r = reach();
@@ -3007,7 +3008,7 @@
     const rank = s >= 9 ? "Xuất sắc" : s >= 8 ? "Giỏi" : s >= 6.5 ? "Khá" : s >= 5 ? "Trung bình" : s >= 3.5 ? "Yếu" : "Kém";
     const nOk = p.items.filter((r) => r.status === "ok").length;
     const dur = Math.round((new Date(p.submitted_at) - new Date(p.started_at)) / 1000);
-    w.append(h("div", { class: "review-t", style: "margin-top:22px" }, h("h2", { style: "margin:0;font-size:22px" }, p.title), h("span", { class: "sp" }),
+    w.append(h("div", { class: "review-t", style: "margin-top:24px" }, h("h2", { style: "margin:0;font-size:22px" }, p.title), h("span", { class: "sp" }),
       h("button", { class: "btn ghost sm", onclick: renderHome }, "Về trang chủ"),
       lastCtx && lastCtx.bp && lastCtx.bp.paper ? h("button", { class: "btn ghost sm", onclick: () => go("learn") }, "Chọn đề khác") : null,
       lastCtx && lastCtx.bp && /^[0-9a-f]{12}$/.test(String(lastCtx.bp.paper || "")) ? h("button", { class: "btn ghost sm", onclick: () => shareLink({ heading: "Mời bạn làm đề này", title: p.title,
@@ -3036,7 +3037,7 @@
       const a = its.reduce((x, it) => x + it.pts[0], 0), b = its.reduce((x, it) => x + it.pts[1], 0);
       kp.append(kpi(fmt(a) + " / " + fmt(b) + " đ", PART[t] + " · " + TYPE_SHORT[t], a / b));
     }
-    kp.append(kpi(Math.floor(dur / 60) + " phút " + (dur % 60) + " giây", "Thời gian làm bài", null));
+    kp.append(kpi(Math.floor(dur / 60) + ":" + String(dur % 60).padStart(2, "0"), "Thời gian làm bài (phút:giây)", null));
     w.append(h("div", { class: "res-top" }, h("div", { class: "score" }, h("div", { class: "big" }, fmt(s), h("small", {}, " /10")), h("div", { class: "lab" }, (sess ? sess.name : "") + " · " + p.kind), h("div", { class: "rank" }, "Xếp loại: " + rank)), kp));
     if (p.xp != null) w.append(xpBlock(p, fresh));
     if (p.remedial_of) w.append(remDoneBlock(p));
@@ -3045,7 +3046,7 @@
     if (lRows.length) {
       w.append(h("div", { class: "section-t" }, "Phân tích theo bài học"));
       const vbox = h("div", {});
-      w.append(h("div", { class: "panel" }, h("p", { class: "muted", style: "margin:0 0 10px" }, "Tỉ lệ điểm em đạt được ở từng bài trong đề này (bài yếu nhất ở trên)."), KT.hbars(lRows), KT.statusLegend(), vbox));
+      w.append(h("div", { class: "panel" }, h("p", { class: "muted", style: "margin:0 0 12px" }, "Tỉ lệ điểm em đạt được ở từng bài trong đề này (bài yếu nhất ở trên)."), KT.hbars(lRows), KT.statusLegend(), vbox));
       const weakKeys = Object.entries(ev.byL).filter(([, v]) => v.m / v.w < 0.8).sort((a, b) => a[1].m / a[1].w - b[1].m / b[1].w).map(([k]) => k);
       loadVids().then((v) => {
         const chips = weakKeys.map((k) => { const list = KT.videosFor(v, [k]); if (!list.length) return null;
@@ -3090,7 +3091,7 @@
         cell(cw, "Chắc chắn nhưng sai", "Hiểu nhầm, cần xem kĩ lời giải", "cw"),
         cell(cnt(0, true), "Đoán mà đúng", "Chưa thực sự vững, nên ôn lại", "guess"),
         cell(cnt(0, false), "Đoán và sai", "Phần em cần học thêm", "bad")));
-      if (withConf.length < p.items.length) w.append(h("p", { class: "foot", style: "padding:6px 0 0;text-align:left" }, (p.items.length - withConf.length) + " câu em chưa chọn mức chắc chắn."));
+      if (withConf.length < p.items.length) w.append(h("p", { class: "foot", style: "padding:8px 0 0;text-align:left" }, (p.items.length - withConf.length) + " câu em chưa chọn mức chắc chắn."));
     }
 
     // đề xuất
@@ -3138,13 +3139,13 @@
     const n = p.items.length, nOk = p.items.filter((r) => r.status === "ok").length, nSkip = p.items.filter((r) => r.status === "skip").length;
     const full = n >= 100, scale = Math.round(nOk * 10);
     const dur = Math.round((new Date(p.submitted_at) - new Date(p.started_at)) / 1000);
-    w.append(h("div", { class: "review-t", style: "margin-top:22px" }, h("h2", { style: "margin:0;font-size:22px" }, p.title), h("span", { class: "sp" }),
+    w.append(h("div", { class: "review-t", style: "margin-top:24px" }, h("h2", { style: "margin:0;font-size:22px" }, p.title), h("span", { class: "sp" }),
       h("button", { class: "btn ghost sm", onclick: renderHome }, "Về trang chủ"),
       lastCtx && lastCtx.bp && lastCtx.bp.exam ? h("button", { class: "btn sm", onclick: () => startDgnl(lastCtx.bp) }, "Làm đề khác") : null));
     if (auto) w.append(h("div", { class: "note" }, "Hết giờ — bài đã được nộp tự động."));
     const kp = h("div", { class: "kpis" });
     KT.DGNL.secs.forEach((S) => { const v = ev.bySec[S.k]; if (v) kp.append(kpi(v.ok + "/" + v.n, S.name, v.ok / v.n)); });
-    kp.append(kpi(Math.floor(dur / 60) + " phút " + (dur % 60) + " giây", "Thời gian làm bài", null));
+    kp.append(kpi(Math.floor(dur / 60) + ":" + String(dur % 60).padStart(2, "0"), "Thời gian làm bài (phút:giây)", null));
     w.append(h("div", { class: "res-top" }, h("div", { class: "score" },
       h("div", { class: "big" }, full ? String(scale) : nOk + "", h("small", {}, full ? " /1200" : " /" + n)),
       h("div", { class: "lab" }, (sess ? sess.name : "") + " · " + p.kind),

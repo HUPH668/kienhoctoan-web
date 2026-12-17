@@ -113,7 +113,7 @@ export function siteHeader(active) {
     <a href="/tien-ich"${cur("tools")}>Tiện ích</a>
   </nav>
   <form class="hd-s" action="/thu-vien" method="get" role="search" data-suggest><label class="sr" for="hdq">Tìm tài liệu</label>${I.search}<input id="hdq" name="q" type="search" placeholder="Tìm đề, tên trường…" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list"></form>
-  <div class="hd-acc"><a class="b-gh" href="/?dn=1" data-auth="dn">${I.user}<span>Đăng nhập</span></a><a class="b-pr sm" href="/?dk=1" data-auth="dk">Đăng ký</a></div>
+  <div class="hd-acc"><a class="b-gh" href="/?dn=1" data-auth="dn">${I.user}<span>Đăng nhập</span></a><a class="b-pr b-sm" href="/?dk=1" data-auth="dk">Đăng ký</a></div>
   <button type="button" class="hd-mb" aria-expanded="false" aria-controls="hdNav" aria-label="Mở menu">${I.menu}</button>
 </div>
 <nav class="hd-gb" aria-label="Chọn khối lớp 1 đến 12"><div class="w"><a href="/" aria-label="Trang chủ">🏠</a>${GRADES.map((g) => `<a href="/de/lop-${g}"${cur(g)}>LỚP ${g}</a>`).join("")}<a href="/thu-vien"${cur("lib")}>ĐỀ THI</a><a class="y" href="/tien-ich"${cur("tools")}>TIỆN ÍCH ✦</a></div></nav>

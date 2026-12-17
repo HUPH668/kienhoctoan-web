@@ -52,7 +52,8 @@ body:not(.in) > header.top,body:not(.in) > .site-foot{display:none}
 .b-gold{background:linear-gradient(135deg,#ffe170,#ffd23f 48%,#f4bd00);color:var(--on-accent)!important;box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 6px 16px -8px rgba(196,140,0,.75)}
 .b-gold:hover{filter:brightness(1.04);transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 10px 22px -10px rgba(196,140,0,.88)}
 .b-ol-l{background:transparent;color:#fff!important;border-color:rgba(255,255,255,.45)}.b-ol-l:hover{border-color:#fff;background:rgba(255,255,255,.1)}
-.sm{padding:8px 14px;font-size:14px}.bl{padding:13px 22px;font-size:16px}
+/* cỡ nút trang công khai: tên có tiền tố b- để không trùng .sm/.bl của app (.btn.sm, .lvbadge.sm, bìa .cv.bl) */
+.b-sm{padding:8px 14px;font-size:14px}.b-lg{padding:13px 22px;font-size:16px}
 
 /* ---------- đầu trang kính mờ động ---------- */
 .hd{position:sticky;top:0;z-index:40;background:var(--glass);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid color-mix(in srgb,var(--line) 75%,transparent);transition:box-shadow .25s var(--ease),border-color .25s,background .25s}

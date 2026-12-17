@@ -156,7 +156,7 @@ function calcView(faqs, fullUrl, title) {
       <p>Giả lập máy tính cầm tay kiểu fx-580VN X hiển thị tự nhiên, hỗ trợ 6 chế độ tính cho Toán 6–12 ngay trên trình duyệt.</p>
       ${shareBar(fullUrl, title, "Chia sẻ công cụ:")}
     </div>
-    <div class="ut-bact"><a class="b-gh sm" href="/tien-ich">${IC_BACK}<span>Tất cả tiện ích</span></a></div>
+    <div class="ut-bact"><a class="b-gh b-sm" href="/tien-ich">${IC_BACK}<span>Tất cả tiện ích</span></a></div>
   </div>
 </div></section>
 <section class="w ut-wrap">
@@ -194,9 +194,9 @@ function boardView(faqs, fullUrl, title) {
       ${shareBar(fullUrl, title, "Chia sẻ công cụ:")}
     </div>
     <div class="ut-bact">
-      <a class="b-gh sm" href="/tien-ich">${IC_BACK}<span>Tất cả tiện ích</span></a>
-      <button type="button" class="b-gh sm" id="utFsBtn">Toàn màn hình</button>
-      <a class="b-pr sm" href="/bangphu.html?solo=1" target="_blank" rel="noopener">Mở tab mới</a>
+      <a class="b-gh b-sm" href="/tien-ich">${IC_BACK}<span>Tất cả tiện ích</span></a>
+      <button type="button" class="b-gh b-sm" id="utFsBtn">Toàn màn hình</button>
+      <a class="b-pr b-sm" href="/bangphu.html?solo=1" target="_blank" rel="noopener">Mở tab mới</a>
     </div>
   </div>
 </div></section>
@@ -225,9 +225,9 @@ function writeView(faqs, fullUrl, title) {
     <h1>Tạo phiếu rèn chữ Tiểu học 4 ô ly (tải PDF)</h1>
   </div>
   <div class="lw-top-r">
-    <a class="b-gh sm" href="/tien-ich">${IC_BACK}<span>Tất cả tiện ích</span></a>
-    <button type="button" class="b-gh sm" data-lw-print>${icPrint}<span>In phiếu</span></button>
-    <button type="button" class="b-gold sm" data-lw-dl>${I.dl}<span>Tải file PDF</span></button>
+    <a class="b-gh b-sm" href="/tien-ich">${IC_BACK}<span>Tất cả tiện ích</span></a>
+    <button type="button" class="b-gh b-sm" data-lw-print>${icPrint}<span>In phiếu</span></button>
+    <button type="button" class="b-gold b-sm" data-lw-dl>${I.dl}<span>Tải file PDF</span></button>
   </div>
 </div></section>
 <section class="w lw-shell">
@@ -349,8 +349,8 @@ function writeView(faqs, fullUrl, title) {
       </div>
 
       <div class="lw-cta-card">
-        <button type="button" class="b-gold bl lw-dl-btn" data-lw-dl>${I.dl}<span>Tải file PDF khổ A4</span></button>
-        <button type="button" class="b-gh bl" data-lw-print>${icPrint}<span>In ngay</span></button>
+        <button type="button" class="b-gold b-lg lw-dl-btn" data-lw-dl>${I.dl}<span>Tải file PDF khổ A4</span></button>
+        <button type="button" class="b-gh b-lg" data-lw-print>${icPrint}<span>In ngay</span></button>
       </div>
     </form>
 
@@ -361,9 +361,9 @@ function writeView(faqs, fullUrl, title) {
           <span class="lw-bar-t" id="lwSummary">1 trang · Chữ đứng nét thanh đậm · Cỡ vừa (Lớp 1) · 5 chữ/dòng</span>
         </div>
         <div class="lw-pager" id="lwPager" hidden>
-          <button type="button" class="b-gh sm" id="lwPrevPage" aria-label="Trang trước">‹</button>
+          <button type="button" class="b-gh b-sm" id="lwPrevPage" aria-label="Trang trước">‹</button>
           <span id="lwPageInfo">Trang 1 / 1</span>
-          <button type="button" class="b-gh sm" id="lwNextPage" aria-label="Trang sau">›</button>
+          <button type="button" class="b-gh b-sm" id="lwNextPage" aria-label="Trang sau">›</button>
         </div>
       </div>
       <div class="lw-paper-wrap">

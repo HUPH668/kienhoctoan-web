@@ -72,7 +72,7 @@
     const root = h("section", { class: "tg", "aria-label": "Nhiệm vụ hôm nay" });
     const total = o.doneToday + n;
     const pct = total ? Math.round((100 * o.doneToday) / total) : 0;
-    root.append(h("header", { class: "tg-top" },
+    root.append(h("header", { class: "tg-hd" },
       h("div", { class: "tg-hi" },
         h("h1", {}, o.greet + " ", h("em", {}, o.name)),
         h("p", {}, o.sub || "", total ? h("span", { class: "tg-prog" },
@@ -80,8 +80,8 @@
           h("b", {}, o.doneToday + "/" + total),
           h("i", { class: "tg-pbar", role: "progressbar", "aria-label": "Nhiệm vụ hôm nay đã xong", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(pct) }, h("i", { style: "width:" + pct + "%" }))) : null)),
       h("div", { class: "tg-stats" },
-        h("span", { class: "tg-chip", title: "Chuỗi ngày học liên tiếp" }, "🔥 ", h("b", {}, String(o.streak || 0)), " ngày"),
-        o.credits != null ? h("button", { type: "button", class: "tg-chip gold", onclick: o.onCredits, title: "Điểm làm bài" }, "⚡ ", h("b", {}, String(o.credits)), " điểm") : null)));
+        h("span", { class: "tg-st", title: "Chuỗi ngày học liên tiếp" }, "🔥 ", h("b", {}, String(o.streak || 0)), " ngày"),
+        o.credits != null ? h("button", { type: "button", class: "tg-st gold", onclick: o.onCredits, title: "Điểm làm bài" }, "⚡ ", h("b", {}, String(o.credits)), " điểm") : null)));
 
     const stage = h("div", { class: "tg-stage" + (n ? "" : " all-done"), tabindex: "0", "aria-label": "Quả cầu nhiệm vụ. Dùng phím mũi tên trái, phải để xoay." });
     const cv = h("canvas", { class: "tg-cv", "aria-hidden": "true" });
@@ -91,7 +91,7 @@
         "aria-label": (t.rank === 0 ? "Ưu tiên số 1: " : "Việc " + (t.rank + 1) + ": ") + t.t + ". Bấm để xem chi tiết" },
         t.rank === 0 ? h("span", { class: "tg-top1" }, "Ưu tiên #1") : null,
         h("span", { class: "tg-ic", "aria-hidden": "true" }, t.icon),
-        h("span", { class: "tg-tt" }, t.short || t.t));
+        h("span", { class: "tg-ttl" }, t.short || t.t));
       el.style.setProperty("--pin", t.color);
       stage.append(el);
       return el;
@@ -141,6 +141,7 @@
       cv.style.width = W + "px"; cv.style.height = H + "px";
       R = Math.min(W * (W < 640 ? 0.34 : 0.25), H * 0.34);
       cx = W / 2; cy = H * 0.47;
+      tasks.forEach((t) => { t._w = 0; });
     }
     const P = (v, k) => ({ x: cx + v[0] * R * (k || 1), y: cy - v[1] * R * (k || 1), z: v[2] });
     function draw() {
@@ -211,7 +212,10 @@
         const e = P(v, 1.16), vis = v[2] >= 0.05;
         const sc = 0.8 + 0.2 * Math.max(0, v[2]);
         const left = e.x < cx - R * 0.15, right = e.x > cx + R * 0.15;
-        el.style.transform = "translate(" + e.x.toFixed(1) + "px," + e.y.toFixed(1) + "px) translate(" + (left ? "-100%" : right ? "0" : "-50%") + "," + (right || left ? "-50%" : e.y < cy ? "-100%" : "0") + ") scale(" + sc.toFixed(3) + ")";
+        // giữ nhãn nằm trọn trong khung (màn hẹp: nhãn ở mép trái/phải không bị cắt). Bề rộng nhãn đo một lần, đo lại khi đổi cỡ khung
+        const lw = t._w || (t._w = el.offsetWidth);
+        const x0 = Math.max(8, Math.min(W - lw - 8, e.x - (left ? lw : right ? 0 : lw / 2)));
+        el.style.transform = "translate(" + x0.toFixed(1) + "px," + e.y.toFixed(1) + "px) translate(0," + (right || left ? "-50%" : e.y < cy ? "-100%" : "0") + ") scale(" + sc.toFixed(3) + ")";
         el.style.opacity = vis ? String(Math.min(1, 0.25 + v[2] * 1.2)) : "0";
         el.style.zIndex = String(Math.round(v[2] * 100) + (i === 0 ? 60 : 0));
         el.style.pointerEvents = vis ? "auto" : "none";

@@ -57,7 +57,7 @@ function renderGatePage(context, origin, opt = {}) {
       <p>Chọn vai trò <b>Học sinh</b> hoặc <b>Giáo viên</b> và nhập khoá truy cập để bắt đầu.</p>
     </div>
     <div class="ut-bact">
-      <a class="b-gh sm" href="/tien-ich">${IC_BACK}<span>Tất cả tiện ích</span></a>
+      <a class="b-gh b-sm" href="/tien-ich">${IC_BACK}<span>Tất cả tiện ích</span></a>
     </div>
   </div>
 </div></section>
@@ -160,10 +160,10 @@ function renderWorkspacePage(origin, sess, cfEnv = {}) {
         : `Xin chào <b>${esc(sess.name)}</b> (${esc(sess.className)} · Mã NC: <code>${esc(sess.anonCode)}</code>) — Kết quả khám phá của em được tự động lưu gửi về giáo viên`}</p>
     </div>
     <div class="gl-top-bar">
-      <a class="b-gh sm" href="/tien-ich">${IC_BACK}<span>Tiện ích</span></a>
+      <a class="b-gh b-sm" href="/tien-ich">${IC_BACK}<span>Tiện ích</span></a>
       <form method="post" action="/ai-geolab" style="margin:0;display:inline">
         <input type="hidden" name="action" value="lock">
-        <button type="submit" class="b-gh sm" title="Đăng xuất / Đổi vai trò">${IC_LOCK}<span>Đổi vai trò / Khoá lại</span></button>
+        <button type="submit" class="b-gh b-sm" title="Đăng xuất / Đổi vai trò">${IC_LOCK}<span>Đổi vai trò / Khoá lại</span></button>
       </form>
     </div>
   </div>

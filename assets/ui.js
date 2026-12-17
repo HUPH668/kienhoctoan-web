@@ -134,16 +134,6 @@
     window.addEventListener("resize", () => { place(false); edge(); });
   }
 
-  /* ---------- khu giới thiệu: các kí hiệu toán trôi theo chuột (thị sai nhẹ) ---------- */
-  document.addEventListener("pointermove", (e) => {
-    if (reduced() || e.pointerType !== "mouse") return;
-    const bp = e.target.closest && e.target.closest(".brandpanel");
-    if (!bp) return;
-    const r = bp.getBoundingClientRect();
-    bp.style.setProperty("--px", ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
-    bp.style.setProperty("--py", ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
-  }, { passive: true });
-
   /* ---------- pháo giấy chúc mừng (lên cấp, xong nhiệm vụ, mở khoá huy hiệu) ---------- */
   function confetti() {
     if (reduced()) return;

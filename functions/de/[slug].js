@@ -151,11 +151,11 @@ async function paperPage(context, origin, id, slug) {
   const utilBox = p.g <= 5
     ? `<aside class="ut-callout" aria-label="Tiện ích hỗ trợ học sinh Tiểu học">
   <div class="ut-callout-t"><b>Tiện ích Tiểu học miễn phí từ Kiến Học Toán</b><span>Tạo phiếu luyện chữ 4 ô ly chuẩn Bộ GD&ĐT (tải PDF in ngay) hoặc khám phá bộ đề ôn thi tuyển sinh vào lớp 6.</span></div>
-  <div class="ut-callout-a"><a class="b-pr sm" href="/tien-ich/tao-phieu-ren-chu">Tạo phiếu rèn chữ PDF</a><a class="b-gh sm" href="/de/tuyen-sinh-lop-6">Tuyển sinh lớp 6</a></div>
+  <div class="ut-callout-a"><a class="b-pr b-sm" href="/tien-ich/tao-phieu-ren-chu">Tạo phiếu rèn chữ PDF</a><a class="b-gh b-sm" href="/de/tuyen-sinh-lop-6">Tuyển sinh lớp 6</a></div>
 </aside>`
     : `<aside class="ut-callout" aria-label="Tiện ích hỗ trợ giải Toán ${p.g}">
   <div class="ut-callout-t"><b>Cần máy tính hay vẽ hình khi làm đề Toán ${p.g}?</b><span>Mở ngay Máy tính khoa học fx-580VN X hoặc Bảng phụ vẽ hình 2D/3D miễn phí ngay trên trình duyệt.</span></div>
-  <div class="ut-callout-a"><a class="b-pr sm" href="/tien-ich/may-tinh-khoa-hoc">Máy tính fx-580VN X</a><a class="b-gh sm" href="/tien-ich/bang-phu-ve-hinh">Bảng phụ 2D/3D</a>${p.g === 8 ? `<a class="b-gh sm" href="/ai-geolab">AI-GeoLab Tứ giác</a>` : ""}</div>
+  <div class="ut-callout-a"><a class="b-pr b-sm" href="/tien-ich/may-tinh-khoa-hoc">Máy tính fx-580VN X</a><a class="b-gh b-sm" href="/tien-ich/bang-phu-ve-hinh">Bảng phụ 2D/3D</a>${p.g === 8 ? `<a class="b-gh b-sm" href="/ai-geolab">AI-GeoLab Tứ giác</a>` : ""}</div>
 </aside>`;
   const kindName = KIND_SHORT[p.kind] || "Đề kiểm tra";
   const dl = [["Khối lớp", `<a href="/de/lop-${p.g}">Toán ${p.g}</a> · ${gradeLevel(p.g)}`], ["Loại đề", `<a href="${kindPath(p.g, p.kind)}">${esc(kindName)}</a>`],
@@ -172,7 +172,7 @@ async function paperPage(context, origin, id, slug) {
       <h1>${esc(sh)}</h1>
       ${info.orig && info.orig !== info.seo && info.orig !== sh ? `<p class="dh-o">${esc(info.orig)}</p>` : ""}
       <dl class="dh-dl">${dl.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
-      <div class="dh-a">${pureEssay ? `<a class="b-pr bl" href="/?giai=${p.id}">Xem lời giải chi tiết</a>` : `<a class="b-pr bl" href="/?thi=${p.id}">Thi thử đề này</a>`}<button type="button" class="b-gold bl pub-dl" data-pdf-btn data-pdf-name="${esc(pdfName)}" data-pdf-label="Tải đề PDF">${I.dl}<span>Tải đề PDF</span></button><a class="b-gh bl" href="#de">Xem trước đề</a></div>
+      <div class="dh-a">${pureEssay ? `<a class="b-pr b-lg" href="/?giai=${p.id}">Xem lời giải chi tiết</a>` : `<a class="b-pr b-lg" href="/?thi=${p.id}">Thi thử đề này</a>`}<button type="button" class="b-gold b-lg pub-dl" data-pdf-btn data-pdf-name="${esc(pdfName)}" data-pdf-label="Tải đề PDF">${I.dl}<span>Tải đề PDF</span></button><a class="b-gh b-lg" href="#de">Xem trước đề</a></div>
       <p class="dh-n">${pureEssay ? "Xem đề và tải file PDF miễn phí. Đăng nhập tài khoản học sinh miễn phí để xem lời giải chi tiết từng câu tự luận." : `${p.price > 1 ? `Đề đặc biệt: lần thi đầu dùng ${p.price} điểm làm bài; tài khoản mới được tặng điểm, học mỗi ngày được thêm điểm. ` : "Miễn phí với tài khoản học sinh. "}Tải đề PDF miễn phí để in hoặc tự làm; đáp án và lời giải chi tiết hiện sau khi nộp bài.`}</p>
       ${shareBar(origin + path, info.seo, "Chia sẻ đề này:")}
     </div>
@@ -180,7 +180,7 @@ async function paperPage(context, origin, id, slug) {
 </div></section>
 <div class="w dt-body">
   <article class="sheet" id="de" aria-label="Nội dung đề">
-    <div class="sheet-bar"><span class="sheet-bar-note">Bản xem trước đầy đủ đề thi (không gồm đáp án)</span><button type="button" class="b-gh sm pub-dl" data-pdf-btn data-pdf-name="${esc(pdfName)}" data-pdf-label="Tải đề PDF">${I.dl}<span>Tải đề PDF</span></button></div>
+    <div class="sheet-bar"><span class="sheet-bar-note">Bản xem trước đầy đủ đề thi (không gồm đáp án)</span><button type="button" class="b-gh b-sm pub-dl" data-pdf-btn data-pdf-name="${esc(pdfName)}" data-pdf-label="Tải đề PDF">${I.dl}<span>Tải đề PDF</span></button></div>
     <header class="sheet-h"><b>${esc(info.orig || info.seo)}</b><span>Môn Toán ${p.g} · Thời gian làm bài: ${p.minutes} phút</span></header>
     ${out}
     <div class="lock" role="note">

@@ -53,6 +53,41 @@ Trả lời và viết chữ trên giao diện bằng **tiếng Việt**, giọn
 - **Không viết script thẳng trong HTML** (kể cả `onclick="…"` trong chuỗi `innerHTML`): `scripts/check.sh` sẽ chặn. Xem mục 7 của "Kiểm tra trước khi commit".
 - Kiểm tra giao diện ở các khổ 1440, 768, 390 và 360 px: không được tràn ngang.
 
+## Spacing (khuyến nghị)
+Chuẩn khoảng cách lấy từ popup đăng nhập/đăng ký (`.auth-dlg` trong `assets/pub.css`). Đây là khuyến nghị, không bắt buộc, và `scripts/check.sh` không kiểm tra. App đang được chuyển dần sang chuẩn này theo từng màn; nhiều chỗ cũ vẫn dùng 6, 10, 14, 18px.
+
+- **Thang:** chỉ dùng 4, 8, 12, 16, 24, 32px cho `gap`, `padding`, `margin`.
+- **Lề trong hộp, thẻ, popup:** 24px trên máy tính, 16px trên điện thoại (popup dùng mốc `@media (max-width:640px)`; màn khác dùng mốc điện thoại sẵn có của file đang sửa).
+- **Thẻ trong lưới** (`.card`, `.tcard`): padding 16px, các thẻ cách nhau 16px. `.panel`: 24px (điện thoại 16px). Lề ngang trang `.wrap`: 24px (điện thoại 16px).
+- **Thẻ dạng dòng trong danh sách** (chương, đề, bài tập trên dashboard): padding 12px 16px, các dòng cách nhau 12px. Tiêu đề mục (`.sec-h`) cách mục trên 32px.
+- **Form:**
+
+  | Chỗ | Giá trị |
+  |---|---|
+  | Tiêu đề → dòng mô tả | 4px |
+  | Nhãn → ô nhập | 4px |
+  | Ô này → ô kế tiếp | 12px |
+  | Hai cột trong một hàng | 12px |
+  | Giữa hai nhóm, trước nút chính | 16px |
+  | Ô nhập (`input`, `select`) | padding 10px 12px, line-height 24px, chữ 16px (dưới 16px thì iPhone tự phóng to khi bấm vào ô) |
+  | Nút chính | padding 12px 16px, line-height 24px |
+  | Nút thường `.btn` (ngoài form) | padding 10px 16px, line-height 24px (cao bằng ô nhập); `.btn.sm`: 8px 12px, line-height 20px; `.btn.lg`: 12px 24px |
+  | Nhãn nhỏ `.tag`, `.pill` | padding 4px 8px, line-height 16px (`.pill` 14px vì có viền) → cao 24px |
+  | Nút đóng (×) | 32×32px, cách góc trên phải đúng bằng lề của hộp |
+  | Hộp ghi chú, báo lỗi trong form | padding 8px 12px, cách trên dưới 8px |
+
+- **Ngoài phạm vi chuẩn:** viền (1px, 1.5px), bo góc, cỡ chữ, cỡ icon, và các chỉnh lệch 1–2px để thẳng hàng. Mấy giá trị này giữ như cũ.
+- **Khi sửa một màn:**
+  - Phần CSS mới hoặc phần đang sửa thì theo thang này.
+  - Không đổi spacing ở phần không liên quan tới việc đang làm, để tránh vỡ giao diện chỗ không ai kiểm tra.
+  - Chuyển cả một màn sang chuẩn thì ghi rõ trong commit ("spacing theo thang 4px") và kiểm tra ở đủ bốn khổ 1440, 768, 390, 360px.
+- **Thứ tự chuyển:**
+  1. Trang đăng nhập toàn màn hình của `/giaovien` (các quy tắc `body.page-auth` trong `assets/style.css`): đã chuyển.
+  2. Dashboard học sinh (`#home`: `.lms`, `.tg-*` quả cầu nhiệm vụ, `.crs-*`, `.cl-hero`, `.sec-h`): đã chuyển. Màn làm bài (`.exam-*`, `.one-*`, `.q`, `.opt`, `.tf`, `.sa`, `.navbox`, `.navgrid`, `.confrow`): đã chuyển. Màn kết quả / xem lại bài (`.res-top`, `.score`, `.xpgain`, `.remcard`, `.hbars`, `.bars`, `.sw-list`, `.confgrid`, `.recs`, `.filters`, `.verdict`, `.keyline`, `.sol`…): đã chuyển. Còn lại: các phần riêng của Luyện đề / Bài thầy giao (`.toolbar`, `.chips`, `.cr-bar`, `.tcard` ngoài `.crs-sec`), khối buổi học trực tiếp (`.lv-*`) và `.grow-note`.
+  3. Thành phần dùng chung toàn app (`.btn`, `.tag`, `.pill`, `.panel`, `.section-t`, `.kpi`, `.review-t`, `.foot`, `.card`, `.tcard`, các ô chọn, lề `.wrap`): đã chuyển.
+  4. Trang giáo viên (`.adm-*`, `.cp-*`, `.es-*`, `.tc-*`… và khoảng cách giữa các `.panel` trong trang giáo viên).
+  5. Tiện ích, GeoLab.
+
 ## Kiểm tra trước khi commit
 Cài một lần trên mỗi máy (cần Node, có sẵn npm):
 ```
