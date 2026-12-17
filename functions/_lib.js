@@ -231,14 +231,24 @@ export async function allPapers(context) {
   return refreshPapers(context, key, cache);
 }
 // danh sách banner quảng cáo trang chủ (nhớ 60 giây để quản trị sửa là thấy sớm)
+// img là đường dẫn /anh-trang-chu/<id>-<v> (functions/anh-trang-chu/[file].js), không nhúng base64 vào HTML.
+// pub_banner_list lỗi (chưa có hàm) thì quay về pub_banners cũ (img là data URL).
 let memBn = null, memBnAt = 0;
+async function fetchBanners(context) {
+  try {
+    const raw = await rpc(context, "pub_banner_list", {});
+    if (Array.isArray(raw)) return raw.filter((b) => b && /^\d+$/.test(String(b.id)) && /^\d+$/.test(String(b.v))).map((b) => ({ ...b, img: "/anh-trang-chu/" + b.id + "-" + b.v }));
+  } catch (e) { }
+  const old = await rpc(context, "pub_banners", {});
+  return Array.isArray(old) ? old : [];
+}
 export async function allBanners(context) {
   if (memBn && Date.now() - memBnAt < 60000) return memBn;
-  const key = new Request("https://cache.kienhoctoan.vn/pub_banners_v1");
+  const key = new Request("https://cache.kienhoctoan.vn/pub_banners_v2");
   const cache = globalThis.caches && globalThis.caches.default;
   if (cache) { try { const hit = await cache.match(key); if (hit) { memBn = await hit.json(); memBnAt = Date.now(); return memBn; } } catch (e) { } }
   try {
-    const raw = await rpc(context, "pub_banners", {});
+    const raw = await fetchBanners(context);
     const list = Array.isArray(raw) ? raw.filter((b) => b && b.img) : [];
     memBn = list; memBnAt = Date.now();
     if (cache) { try { const put = cache.put(key, new Response(JSON.stringify(list), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=60" } })); if (context.waitUntil) context.waitUntil(put); else await put; } catch (e) { } }
