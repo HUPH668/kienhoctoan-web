@@ -1596,6 +1596,7 @@ button.dh-k:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
 .dh-k b{font-size:26px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.1}
 .dh-k span{font-size:12.5px;color:rgba(243,240,255,.72)}
 .dash-head+.tabs{margin-top:14px}
+.adm-main>.dash-head{margin-bottom:18px}
 @media (max-width:900px){.dash-head{grid-template-columns:1fr}.dh-ks{grid-template-columns:repeat(4,1fr)}}
 @media (max-width:560px){.dash-head{padding:18px;border-radius:20px;margin-top:16px}.dh-tx h1{font-size:21px}.dh-ks{grid-template-columns:repeat(2,1fr)}.dh-k b{font-size:22px}}
 
@@ -3067,6 +3068,14 @@ body.bd-teach .top{visibility:hidden}
 .pm-filters{padding:12px 14px!important;margin-bottom:12px!important}
 .pm-frow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .pm-frow select{max-width:190px}
+/* ô lọc của Quản lí đề thi và ô chọn khối ở Ngân hàng câu hỏi: nền theo giao diện (trước đây nền trắng, chữ sáng nên không đọc được ở giao diện tối) */
+.pm-frow select,.pm-frow input[type=search],.section-t select{padding:9px 10px;border-radius:var(--r-s);border:1.5px solid var(--line-2);background:var(--surface-2);color:var(--ink);font:inherit;font-size:14.5px;font-weight:500}
+/* cột tên đề được xuống dòng để các cột Số câu, Trạng thái, Thao tác không bị đẩy ra ngoài khung */
+.tbl td.pm-ttl{white-space:normal;min-width:280px}
+.tbl td.pm-ttl .sub{overflow-wrap:anywhere}
+/* form Giao đề: ô chọn lớp rộng gấp đôi khi form đủ rộng, để tên lớp không bị cắt (ô Bài / chương nằm riêng một hàng ngay dưới) */
+.ga-form{container-type:inline-size}
+@container (min-width:640px){.ga-form .ga-cls{grid-column:span 2}}
 .pm-bulk{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px;margin-bottom:12px;background:var(--brand-soft);border:1.5px solid var(--brand);border-radius:12px}
 .pm-bulk.hidden{display:none}
 .pm-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}

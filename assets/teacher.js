@@ -897,7 +897,7 @@
 
           tbody.append(h("tr", { class: p.active ? "" : "muted" },
             h("td", {}, cb),
-            h("td", {},
+            h("td", { class: "pm-ttl" },
               h("b", {}, p.title),
               p.price > 1 ? h("span", { class: "pill warn", style: "margin-left:6px;font-size:11px" }, p.price + "đ") : null,
               tagsEl,
@@ -3016,7 +3016,7 @@
     f.kind = h("select", { id: "fKind" }, [["lesson", "Theo bài"], ["chapter", "Theo chương"], ["GK1", "Giữa học kì I"], ["HK1", "Cuối học kì I"], ["GK2", "Giữa học kì II"], ["HK2", "Cuối học kì II"],
       ["grade", "Theo khối (cả năm)"], ["paper", "Theo đề có sẵn"], ["ts6", "Ôn thi vào lớp 6"], ["ts10", "Ôn thi vào lớp 10"], ["tn", "Thi thử tốt nghiệp THPT"], ["dgnl_full", "Thi thử ĐGNL ĐHQG-HCM (đủ 120 câu)"], ["dgnl_part", "Luyện ĐGNL theo phần thi"], ["custom", "Tự chọn nhiều bài"], ["tags", "Chọn theo ID câu hỏi"]].map(([v, l]) => h("option", { value: v }, l)));
     f.sub = h("select", { id: "fSub" });
-    const subWrap = h("div", {}, h("label", { for: "fSub" }, "Bài / chương"), f.sub);
+    const subWrap = h("div", { class: "full" }, h("label", { for: "fSub" }, "Bài / chương"), f.sub);
     const pick = h("div", { class: "lesson-pick full hidden" });
     // --- chọn theo ID câu hỏi
     const parseTags = (txt) => [...new Set(String(txt || "").split(/[\s,;]+/).map((x) => x.replace(/[\[\]]/g, "").trim().toUpperCase()).filter(Boolean))];
@@ -3207,8 +3207,8 @@
     f.min.oninput = setClose; f.open.onchange = setClose;
     f.cls.onchange = () => { const c = ov.classes.find((x) => x.id === +f.cls.value); if (c && c.grade && CUR[c.grade]) { f.grade.value = c.grade; fillSub(); } };
     const L = (id, t) => h("label", { for: id }, t);
-    const form = h("div", { class: "form" },
-      h("div", {}, L("fCls", "Lớp"), f.cls), h("div", {}, L("fGrade", "Khối kiến thức"), f.grade), h("div", {}, L("fKind", "Loại đề"), f.kind), subWrap, pick, tagWrap, paperWrap,
+    const form = h("div", { class: "form ga-form" },
+      h("div", { class: "ga-cls" }, L("fCls", "Lớp"), f.cls), h("div", {}, L("fGrade", "Khối kiến thức"), f.grade), h("div", {}, L("fKind", "Loại đề"), f.kind), subWrap, pick, tagWrap, paperWrap,
       h("div", { class: "full" }, L("fTitle", "Tên bài kiểm tra"), f.title),
       h("div", {}, L("fMC", "Số câu nhiều phương án"), f.mc), h("div", {}, L("fTF", "Số câu đúng/sai"), f.tf), h("div", {}, L("fSA", "Số câu trả lời ngắn"), f.sa), h("div", {}, L("fMin", "Thời gian làm (phút)"), f.min),
       avail,
