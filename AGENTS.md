@@ -76,7 +76,7 @@ Chuẩn khoảng cách lấy từ popup đăng nhập/đăng ký (`.auth-dlg` tr
   | Nút đóng (×) | 32×32px, cách góc trên phải đúng bằng lề của hộp |
   | Hộp ghi chú, báo lỗi trong form | padding 8px 12px, cách trên dưới 8px |
 
-- **Ngoài phạm vi chuẩn:** viền (1px, 1.5px), bo góc, cỡ chữ, cỡ icon, và các chỉnh lệch 1–2px để thẳng hàng. Mấy giá trị này giữ như cũ.
+- **Ngoài phạm vi chuẩn:** viền (1px, 1.5px), bo góc (xem mục "Design tokens" bên dưới), cỡ chữ, cỡ icon, và các chỉnh lệch 1–2px để thẳng hàng. Mấy giá trị này giữ như cũ.
 - **Khi sửa một màn:**
   - Phần CSS mới hoặc phần đang sửa thì theo thang này.
   - Không đổi spacing ở phần không liên quan tới việc đang làm, để tránh vỡ giao diện chỗ không ai kiểm tra.
@@ -87,6 +87,52 @@ Chuẩn khoảng cách lấy từ popup đăng nhập/đăng ký (`.auth-dlg` tr
   3. Thành phần dùng chung toàn app (`.btn`, `.tag`, `.pill`, `.panel`, `.section-t`, `.kpi`, `.review-t`, `.foot`, `.card`, `.tcard`, các ô chọn, lề `.wrap`): đã chuyển.
   4. Trang giáo viên (`.adm-*`, `.bd-*`, `.cls-*`, `.fee-*`, `.omr-*`, `.or-*`, `.pm-*`, `.hc-*`, `.tc-*`, `.tg-*` bảng theo dõi lớp, `.lv-t*`, phần chấm tự luận `.es-g*`/`.es-ai*`, `.shop*` của giáo viên, `style:` viết thẳng trong `teacher.js`, khoảng cách giữa các `.panel`): đã chuyển. Các khối dùng chung với app học sinh (`.chips`, `.empty`, `.note`, `.cpk-*`, `.es-*`, `.omr-res-*`, `.tp-*`, `.cr-*`, `.fee-badge`, `.gate-*`): đã chuyển.
   5. Tiện ích, GeoLab.
+
+## Design tokens (khuyến nghị)
+Bo góc và màu khai báo một lần trong `:root` của `assets/style.css`; CSS khác chỉ dùng tên biến. `scripts/check.sh` bước 11 chặn thêm màu hex hoặc bo góc px viết thẳng (xem bước 11). Màu và bo góc của mọi file `assets/*.css` đã chuyển sang token (2026-12-18); chỉ còn các ngoại lệ ghi ở cuối mục này.
+
+- **Bo góc:** thang bội số của 4, cùng dãy với thang spacing. Chỉ dùng các bậc sau, không thêm 20, 28…
+
+  | Biến | Giá trị | Dùng cho |
+  |---|---|---|
+  | `--r-xs` | 4px | tag nhỏ, badge, thanh tiến độ |
+  | `--r-sm` | 8px | chip vuông, ô số trong bảng câu hỏi, tooltip, nút trong nhóm nút |
+  | `--r-md` | 12px | nút `.btn`, ô nhập, select |
+  | `--r-lg` | 16px | card, panel, bảng |
+  | `--r-xl` | 24px | popup, modal, hero, khung game |
+  | `--r-pill` | 999px | chip dạng viên thuốc, nút dài bo tròn, toggle |
+  | `50%` | | avatar, nút icon tròn, chấm trạng thái |
+
+  - `--r` (= `--r-lg`), `--r-s` (= `--r-md`) trong `style.css` và `--rm`, `--rs` trong `pub.css` là tên cũ, vẫn dùng được.
+  - Lồng hộp: bo trong = bo ngoài − padding (khung 12px, padding 4px → nút bên trong 8px). Ví dụ đúng: `.auth-dlg .roles` trong `pub.css`.
+  - Toàn bộ `style.css`, `pub.css`, `home.css`, `game.css`, `geolab.css` đã chuyển sang token (2026-12-18), trừ `.khc-pad` (`52px/44px`, hình bầu dục cố ý). `bangphu.css` chưa chuyển vì không nạp `style.css`. Quy đổi đã dùng: 2–5px → `--r-xs`; 6–9px → `--r-sm`; 10–13px → `--r-md`; 14–15px → `--r-md` (khối cỡ card, kpi, panel thì `--r-lg`); 18–22px → `--r-lg` (popup, modal, hero, sân khấu thì `--r-xl`); 25–30px → `--r-xl`; 99px, 999px → `--r-pill`. CSS mới viết thẳng token, không dùng px.
+- **Màu:** chỉ dùng biến ngữ nghĩa: nền `--bg`, `--surface`, `--surface-2`; chữ `--ink`, `--ink-2`, `--ink-3`; viền `--line`, `--line-2`; thương hiệu `--brand`, `--brand-2`, `--brand-soft`, `--brand-deep`, `--on-brand`; điểm nhấn `--accent`, `--accent-2`, `--accent-soft`, `--on-accent`; trạng thái `--ok`, `--bad`, `--warn` và bản `-soft`.
+  - Màu cố định theo vai trò (không đổi theo theme, khai báo ở `:root` đầu `style.css`): `--on-strong` (`#fff`: chữ, icon, viền focus trên nền đậm cố định như gradient, ảnh, video, hero, toast); `--on-gold` (chữ trên nền vàng/gradient vàng); `--img-bg` (`#fff`: nền sau ảnh, hình vẽ đề, mã QR, luôn trắng kể cả giao diện tối); `--gold-hi` (`#ffe170`, điểm đầu gradient vàng của vạch tab, tiêu đề khu vực, đi với `--accent-2`); `--notif` (đỏ của chấm đếm thông báo, chữ `--on-strong`); `--on-night` (chữ sáng trên nền tím đêm cố định); `--omr-blue`, `--omr-orange` (trùng màu vẽ canvas trong `omr-ui.js`). Màu biểu đồ quản trị: `--chart-*` (`teal`, `blue`, `orange`, `line` đổi theo theme; `red`, `amber`, `green`, `gold`, `violet` cố định). Camera chấm phiếu có bảng màu riêng `--omr-*` khai báo trên `.omr-cam`.
+  - Phần công khai (`pub.css`, `home.css`): trang công khai là `.homex`, đổi màu theo 5 khung giờ (tối ở `evening`, `night`). Nền, chữ, viền dùng biến (`--surface`, `--ink`, `--line`…) để theo khung giờ; không viết `#fff` cho nền khối. Màu cố định của phần công khai (viền rê chuột `--blue-bd*`, giấy `--paper*`, nhãn loại đề `--k-*-bg`, Zalo/Facebook `--br-*`, chữ vàng `--hl-yellow*`) khai báo ở `:root` trong `pub.css`; nếu cần khác ở khung giờ tối thì đổi trong khối `evening`/`night` của `home.css`. Khối "giấy" (đề thi, bảng vẽ, phiếu rèn chữ, nhãn) giữ nền sáng ở mọi khung giờ. Chân trang nền tím đêm dùng `--night-ink`, `--night-ink-2`, `--night-link`, `--night-sub` (`style.css`).
+  - Tiện ích trong app (lớp học live, danh hiệu, sổ tay, bài bắt buộc, trang vở, phím TeX) có bảng màu cố định riêng ở `:root` của `style.css` (`--lv-*`, `--tier-*`, `--medal-*`, `--ds-*`, `--nb-*`, `--must-*`, `--key-*`); máy tính cầm tay khai báo `--kc-*` trên `.khc`. Ô trắng cố định có chữ màu thương hiệu dùng `--brand-on-light`, `--ink-on-light` (không dùng `--brand`, `--ink` vì sáng lên ở giao diện tối). Nền khung video `--video-bg`. Gradient dùng nhiều chỗ: `--grad-acc` (nút vàng), `--grad-gold`, `--grad-gold-deep` (huy hiệu, avatar cấp cao), `--grad-stage-night`. Chữ trắng trên nền đổi theo theme (ví dụ nền `--brand`, `--ok`) thì dùng `--on-brand`, không dùng `--on-strong`.
+  - Chữ tô bằng màu riêng của khoá học / ghim (`--ac`, `--pin`, do giáo viên chọn) viết `color:color-mix(in srgb,var(--ac,var(--brand-2)) var(--accent-text-mix),var(--ink))`. `--accent-text-mix` là 100% ở sáng, 60% ở tối (để đủ tương phản trên nền tối), luôn 100% ở trang công khai. Fallback của `--ac` là biến (`var(--brand-2)`), không viết hex.
+  - Sắc nhạt, hover, nền mờ: `color-mix(in srgb,var(--brand) 12%,transparent)`, không đặt mã hex mới. Như vậy giao diện tối tự đúng.
+  - Cần màu mới thật sự: thêm biến vào cả ba khối `:root` (sáng, `prefers-color-scheme: dark`, `[data-theme="dark"]`) của `style.css`; nếu phần công khai dùng thì thêm vào `body.pub, body:not(.in)` của `pub.css`.
+  - Chữ thường phải đạt tương phản 4.5:1 với nền, chữ lớn và viền/icon của control 3:1, ở cả hai giao diện. Không dùng màu làm dấu hiệu duy nhất (đúng/sai phải có icon hoặc chữ).
+- **Nút:** dùng `.btn` (nút chính), `.btn.ghost` (phụ), `.btn.acc` (điểm nhấn vàng), `.btn.danger` (xoá, huỷ); cỡ `.btn.sm`, `.btn.lg` (padding xem mục Spacing). Không tạo lớp nút mới.
+  - Đủ trạng thái: hover, active, `:focus-visible`, `[disabled]`.
+  - Focus bàn phím: `.btn:focus-visible` là vòng `--brand-2` dày 2.5px, cách nút 3px, theo bo góc của nút. Nút đặt trên nền tối thì đổi `outline-color` sang `var(--accent)` (ví dụ `.mission .btn:focus-visible`). Quy tắc `:focus-visible` chung (bo 6px) không áp cho `.btn`. Trang công khai có vòng riêng, không theo quy tắc này: trong `.homex` (mọi trang công khai) là vòng `--primary` 2px của `home.css`; ngoài `.homex` là vòng `--gold` 3px của `.pub` / `.portal` trong `pub.css`.
+  - Vùng bấm trên điện thoại tối thiểu 44×44px.
+  - Mỗi màn hình chỉ một nút chính `.btn`; các nút khác dùng `ghost`.
+  - Chuyển trang thì dùng `<a class="btn">`, thao tác trên trang thì dùng `<button>`.
+- **Bảng màu riêng:** `game.css` (`--gm-*`), `geolab.css` (`--gl-*`), `bangphu.css` (`--bp-*` cùng các biến cũ `--pri`, `--ink`…) khai báo bảng màu ở `:root` đầu file, tên theo sắc độ (ví dụ `--gl-blue-530`), giá trị cố định, không đổi theo theme. Màu mới cho các phần này thêm vào bảng đó, không viết hex trong quy tắc.
+- **Ngoại lệ được giữ** (baseline của bước 11 đúng bằng số này; thêm ngoại lệ mới phải được thầy đồng ý):
+
+  | File | Chỗ | Lý do |
+  |---|---|---|
+  | `style.css` | `.cards-print div` (`#999`, `#000`, `#fff`), `@media print` `body{background:#fff}` | bản in luôn đen trắng, không theo theme |
+  | `style.css` | `.dh-cen select option{color:#1b1934}` | `<option>` vẽ bằng nền hệ điều hành (trắng), không theo biến |
+  | `style.css` | bo góc `.khc-pad` `52px/44px` | hình bầu dục cố ý của máy tính cầm tay |
+  | `pub.css` | `@media print` (`#fff`, `#111`) | bản in |
+  | `home.css` | 5 nền `html:has(> body.homex…)` | `html` nằm ngoài `.homex` nên không đọc được biến khung giờ |
+
+  Tổng: `style.css` 5 hex + 1 bo góc, `pub.css` 2, `home.css` 5, file khác 0. `bangphu.css` còn 45 bo góc px vì chưa chuyển (xem trên). Ngoài các chỗ này, màu mới luôn thêm vào biến hoặc bảng màu, không viết hex trong quy tắc.
+- **`bangphu.html`** chỉ nạp `assets/bangphu.css` (không có `style.css`), nên không có các biến bo góc và màu lõi ở trên.
 
 ## Kiểm tra trước khi commit
 Cài một lần trên mỗi máy (cần Node, có sẵn npm):
@@ -105,6 +151,7 @@ Script kiểm tra:
 7. Không có script viết thẳng trong trang: `<script>` không có `src` (trừ `type="application/ld+json"` / `"application/json"` là dữ liệu), thuộc tính `onclick=` / `onload=`… trong HTML (kể cả HTML viết trong chuỗi JS), `href="javascript:"`. Lý do: để bật CSP không có `'unsafe-inline'`. Cách làm đúng: code để trong file `assets/*.js` và gắn bằng `addEventListener`; dữ liệu cho JS dùng `<script type="application/json" id="…">` rồi `JSON.parse`; cửa sổ in (`window.open("")` / iframe) thì gọi `w.print()` và gắn nút từ trang mẹ. Thư viện ngoài để trong `assets/vendor/` (không tải từ CDN).
 8. Header bảo mật giống hệt nhau ở `functions/_lib.js` (`SEC_HEADERS`, gồm cả `CSP`) và khối `/*` của `_headers`. Thêm hay sửa header thì sửa cả hai chỗ.
 9. ESLint theo `eslint.config.mjs`: chỉ các rule bắt lỗi thật (biến chưa khai báo, key trùng, code không chạy tới, `eval`…) cộng `no-var`, `prefer-const`, `eqeqeq` (smart), `no-empty` (cho phép `catch {}`). Cảnh báo (`warning`) không chặn commit, lỗi (`error`) thì chặn.
+10. (Bước 11 trong script) CSS không thêm màu hex hoặc bo góc px viết thẳng: `scripts/css-count.mjs` đếm từng file `assets/*.css` (bỏ khai báo biến và chú thích) và so với `scripts/css-baseline.json`. Hex trong `mask-image` không bị đếm (chỉ dùng độ trong). Số đếm tăng thì báo lỗi kèm cách sửa; xem chỗ bị đếm bằng `node scripts/css-count.mjs --list assets/<file>.css`. Số đếm giảm thì chạy `node scripts/css-count.mjs --write` để hạ baseline. **Không tăng baseline** để cho qua, trừ khi thầy đồng ý.
 
 Biến dùng chung giữa các file trong `assets/` (`KT`, `OMR`, `KT_CONFIG`) đã khai báo trong `eslint.config.mjs`. Thêm biến toàn cục dùng chung mới thì khai báo ở đó, đừng tắt `no-undef`.
 `package.json` chỉ để cài ESLint (dùng **npm**, không dùng yarn/pnpm, không tạo thêm lockfile khác). Web vẫn không có bước build.
