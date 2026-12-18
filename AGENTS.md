@@ -85,7 +85,7 @@ Chuẩn khoảng cách lấy từ popup đăng nhập/đăng ký (`.auth-dlg` tr
   1. Trang đăng nhập toàn màn hình của `/giaovien` (các quy tắc `body.page-auth` trong `assets/style.css`): đã chuyển.
   2. Dashboard học sinh (`#home`: `.lms`, `.tg-*` quả cầu nhiệm vụ, `.crs-*`, `.cl-hero`, `.sec-h`): đã chuyển. Màn làm bài (`.exam-*`, `.one-*`, `.q`, `.opt`, `.tf`, `.sa`, `.navbox`, `.navgrid`, `.confrow`): đã chuyển. Màn kết quả / xem lại bài (`.res-top`, `.score`, `.xpgain`, `.remcard`, `.hbars`, `.bars`, `.sw-list`, `.confgrid`, `.recs`, `.filters`, `.verdict`, `.keyline`, `.sol`…): đã chuyển. Còn lại: các phần riêng của Luyện đề / Bài thầy giao (`.toolbar`, `.chips`, `.cr-bar`, `.tcard` ngoài `.crs-sec`), khối buổi học trực tiếp (`.lv-*`) và `.grow-note`.
   3. Thành phần dùng chung toàn app (`.btn`, `.tag`, `.pill`, `.panel`, `.section-t`, `.kpi`, `.review-t`, `.foot`, `.card`, `.tcard`, các ô chọn, lề `.wrap`): đã chuyển.
-  4. Trang giáo viên (`.adm-*`, `.cp-*`, `.es-*`, `.tc-*`… và khoảng cách giữa các `.panel` trong trang giáo viên).
+  4. Trang giáo viên (`.adm-*`, `.bd-*`, `.cls-*`, `.fee-*`, `.omr-*`, `.or-*`, `.pm-*`, `.hc-*`, `.tc-*`, `.tg-*` bảng theo dõi lớp, `.lv-t*`, phần chấm tự luận `.es-g*`/`.es-ai*`, `.shop*` của giáo viên, `style:` viết thẳng trong `teacher.js`, khoảng cách giữa các `.panel`): đã chuyển. Còn lại các khối dùng chung với app học sinh: `.chips`, `.empty`, `.note`, `.cpk-*` (bộ chọn khoá học), `.es-*` phần học sinh, `.omr-res-*`, `.tp-*` (nạp điểm).
   5. Tiện ích, GeoLab.
 
 ## Kiểm tra trước khi commit

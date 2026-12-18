@@ -195,7 +195,7 @@
     const { T, fail } = ctx;
     box.innerHTML = "";
     if (!ex || !ex.n_essay) return;
-    const wrap = h("div", { class: "panel es-panel", style: "margin-top:14px" }, h("p", { class: "sub" }, "Đang tải bài tự luận…"));
+    const wrap = h("div", { class: "panel es-panel", style: "margin-top:16px" }, h("p", { class: "sub" }, "Đang tải bài tự luận…"));
     box.append(wrap);
     let d; try { d = await T("t_essay_list", { p_exam: ex.id, p_class: cls }); } catch (e) { fail(e); return; }
     wrap.innerHTML = "";

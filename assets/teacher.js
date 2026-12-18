@@ -447,14 +447,14 @@
 
     const leftCol = h("div", { class: "adm-stack" },
       h("div", { class: "panel" },
-        h("h3", { style: "margin:0 0 10px" }, "Bài / đề được làm nhiều nhất (" + dashDays + " ngày)"),
+        h("h3", { style: "margin:0 0 12px" }, "Bài / đề được làm nhiều nhất (" + dashDays + " ngày)"),
         topTitles.length
           ? h("div", { class: "adm-list" }, topTitles.map((x) => h("div", { class: "adm-row" },
               h("div", { class: "adm-row-m" }, h("b", {}, x.title), x.grade ? h("small", {}, "Toán " + x.grade + (x.avg_score != null ? " · TB " + fmt(x.avg_score) + " đ" : "")) : null),
               h("span", { class: "pill" }, KT.num(x.n) + " lượt"))))
           : h("p", { class: "sub", style: "margin:0" }, "Chưa có lượt làm bài trong " + dashDays + " ngày qua.")),
       h("div", { class: "panel" },
-        h("h3", { style: "margin:0 0 10px" }, "Trang được xem nhiều nhất (" + dashDays + " ngày)"),
+        h("h3", { style: "margin:0 0 12px" }, "Trang được xem nhiều nhất (" + dashDays + " ngày)"),
         topPages.length
           ? h("div", { class: "adm-list" }, topPages.map((p) => h("div", { class: "adm-row" },
               h("div", { class: "adm-row-m" }, h("b", {}, p.label || p.path), h("small", { class: "mono" }, p.path)),
@@ -476,7 +476,7 @@
                 : h("span", { class: "pill" + (r.score >= 8 ? " ok" : r.score != null && r.score < 5 ? " bad" : "") }, r.score != null ? fmt(r.score) + " đ" : "Đã nộp"))))
           : h("p", { class: "sub", style: "margin:0" }, "Chưa có hoạt động làm bài nào.")),
       h("div", { class: "panel" },
-        h("h3", { style: "margin:0 0 10px" }, "Thao tác nhanh"),
+        h("h3", { style: "margin:0 0 12px" }, "Thao tác nhanh"),
         h("div", { class: "adm-quick" },
           h("button", { type: "button", class: "btn sm", onclick: () => goTab("assign") }, "+ Giao đề mới"),
           h("button", { type: "button", class: "btn ghost sm", onclick: () => goTab("banners") }, "Quản lí quảng cáo"),
@@ -497,7 +497,7 @@
       try { const r = await T("t_admin_teacher_set", Object.assign({ p_user: id, p_action: action }, extra || {})); if (r && r.error) return KT.toast(r.error, "bad");
         KT.toast(msg, "ok"); ov = await T("t_overview"); ov.n_reports = await T("t_reports_count").catch(() => 0); render(); } catch (e) { fail(e); }
     };
-    el.append(h("p", { class: "sub", style: "margin:0 0 14px" }, adm
+    el.append(h("p", { class: "sub", style: "margin:0 0 16px" }, adm
       ? "Quản trị thấy giáo viên của mọi trung tâm. Thầy cô trong cùng trung tâm cùng quản lí mọi lớp, học sinh của trung tâm; chủ trung tâm duyệt giáo viên xin vào trung tâm mình. Ngân hàng câu hỏi, đề, sổ tay, video dùng chung."
       : "Thầy cô trong trung tâm " + ((d.center && d.center.name) || "") + " cùng quản lí mọi lớp và học sinh của trung tâm. Trung tâm khác không xem được dữ liệu của trung tâm mình. Giáo viên mới tự tạo tài khoản ở trang đăng nhập, chọn trung tâm này rồi chờ duyệt ở đây."));
     const cenSel = (val, id) => h("select", { class: "mini", id }, cens.map((c) => h("option", { value: c.id, selected: +c.id === +val }, c.name)));
@@ -511,7 +511,7 @@
         const tt = h("input", { class: "mini", value: p.title || "", placeholder: "Ví dụ: Cô Lan", style: "min-width:110px" });
         const cs = adm ? cenSel(p.center_id) : null;
         body.append(h("tr", {}, h("td", {}, nm), h("td", {}, tt), h("td", {}, p.email), h("td", {}, p.phone ? h("a", { href: "tel:" + p.phone }, p.phone) : "–"), adm ? h("td", {}, cs) : null, h("td", {}, KT.dt(p.at)),
-          h("td", {}, h("div", { style: "display:flex;gap:6px" },
+          h("td", {}, h("div", { style: "display:flex;gap:8px" },
             h("button", { class: "btn sm", onclick: () => act(p.id, "approve", "Đã duyệt " + (nm.value || p.email), { p_name: nm.value, p_title: tt.value, p_center: cs ? +cs.value : null }) }, "Duyệt"),
             h("button", { class: "btn ghost sm", onclick: () => KT.confirm("Từ chối tài khoản?", "Tài khoản <b>" + esc(p.email) + "</b> sẽ không dùng được trang giáo viên.", "Từ chối", () => act(p.id, "reject", "Đã từ chối")) }, "Từ chối")))));
       });
@@ -533,7 +533,7 @@
       h("div", { class: "tg-kpi" }, h("b", {}, String(totalAssign)), h("span", {}, "Tổng bài đã giao"))));
 
     // Danh sách Giáo viên đang dùng dạng thẻ ngang gọn gàng + tìm kiếm & lọc nhanh
-    const list = h("div", { class: "panel", style: "margin-top:14px" });
+    const list = h("div", { class: "panel", style: "margin-top:16px" });
     const qIn = h("input", { type: "search", placeholder: "Tìm tên, email hoặc tên lớp…", style: "flex:1 1 220px;min-width:180px" });
     const stSel = h("select", { style: "max-width:180px" },
       h("option", { value: "all" }, "Mọi trạng thái"),
@@ -585,13 +585,13 @@
 
         const clsChips = clsArr.length
           ? h("div", { class: "tg-chips" }, clsArr.map((c) => h("span", { class: "tg-chip" }, c.name, h("em", {}, c.n + " HS"))))
-          : h("div", { class: "sub", style: "font-size:12.5px;margin-top:6px" }, "Chưa tạo lớp nào");
+          : h("div", { class: "sub", style: "font-size:12.5px;margin-top:8px" }, "Chưa tạo lớp nào");
 
         const actions = t.me || t.role === "admin" ? null : h("div", { class: "tg-acts" },
           h("button", { type: "button", class: "btn ghost sm", onclick: () => {
             const nm = h("input", { value: t.name || "" }), tt = h("input", { value: t.title || "" });
             const close = KT.modal([h("h3", {}, "Sửa thông tin giáo viên"), h("label", {}, "Họ tên"), nm, h("label", {}, "Học sinh gọi là"), tt,
-              h("div", { style: "display:flex;gap:8px;margin-top:14px" }, h("button", { class: "btn", onclick: () => { close(); act(t.id, "edit", "Đã lưu", { p_name: nm.value, p_title: tt.value }); } }, "Lưu"),
+              h("div", { style: "display:flex;gap:8px;margin-top:16px" }, h("button", { class: "btn", onclick: () => { close(); act(t.id, "edit", "Đã lưu", { p_name: nm.value, p_title: tt.value }); } }, "Lưu"),
                 h("button", { class: "btn ghost", onclick: () => close() }, "Huỷ"))]);
           } }, "Sửa"),
           adm ? h("button", { type: "button", class: "btn ghost sm", onclick: () => act(t.id, "owner", isOwner ? "Đã bỏ quyền chủ trung tâm" : "Đã đặt làm chủ trung tâm", { p_owner: !isOwner }) }, isOwner ? "Bỏ chủ TT" : "Đặt chủ TT") : null,
@@ -744,7 +744,7 @@
 
         const close = KT.modal([
           h("h3", {}, "Chỉnh sửa đề thi"),
-          h("div", { class: "sub", style: "margin-bottom:10px" }, "Mã đề: " + p.id + (p.src ? " · Nguồn: " + p.src : "")),
+          h("div", { class: "sub", style: "margin-bottom:12px" }, "Mã đề: " + p.id + (p.src ? " · Nguồn: " + p.src : "")),
           h("div", { class: "form" },
             h("div", { class: "full" }, h("label", {}, "Tiêu đề đề thi"), titleIn),
             h("div", {}, h("label", {}, "Khối lớp"), egSel),
@@ -899,7 +899,7 @@
             h("td", {}, cb),
             h("td", { class: "pm-ttl" },
               h("b", {}, p.title),
-              p.price > 1 ? h("span", { class: "pill warn", style: "margin-left:6px;font-size:11px" }, p.price + "đ") : null,
+              p.price > 1 ? h("span", { class: "pill warn", style: "margin-left:8px;font-size:11px" }, p.price + "đ") : null,
               tagsEl,
               h("div", { class: "sub", style: "font-size:12px" },
                 p.minutes + " phút" + (p.src ? " · " + p.src : ""),
@@ -907,7 +907,7 @@
                 isLive ? h("a", { href: "/de/" + p.id, target: "_blank", rel: "noopener" }, "Xem trên web ↗") : null)),
             h("td", {},
               h("span", { class: "pill" }, "Toán " + p.g),
-              h("div", { class: "sub", style: "font-size:12px;margin-top:3px" }, PAPER_KINDS[p.kind] || p.kind)),
+              h("div", { class: "sub", style: "font-size:12px;margin-top:4px" }, PAPER_KINDS[p.kind] || p.kind)),
             h("td", { class: "num" },
               h("b", {}, String(p.n || 0)),
               missing ? h("div", { style: "color:var(--bad);font-size:11.5px;font-weight:700" }, "Thiếu " + (p.n_src - p.n)) : null,
@@ -989,7 +989,7 @@
           h("div", { class: "bk-meta" }, h("b", {}, "Câu " + (idx + 1)), h("span", { class: "lvl" }, q.t), h("span", { style: "color:var(--ok);font-weight:700" }, keyTxt), q.hasFig ? h("span", { class: "pill warn" }, "Có TikZ/ảnh") : null),
           h("div", { class: "qmini", html: q.q }),
           q.o && q.o.length ? h("ol", { class: "prev-o", type: q.t === "MC" ? "A" : "a" }, q.o.map((o) => h("li", { html: o }))) : null,
-          q.s ? h("div", { class: "sub", style: "margin-top:6px;border-top:1px dashed var(--line);padding-top:6px", html: "<b>Lời giải:</b> " + q.s }) : null));
+          q.s ? h("div", { class: "sub", style: "margin-top:8px;border-top:1px dashed var(--line);padding-top:8px", html: "<b>Lời giải:</b> " + q.s }) : null));
       });
       box.append(wrap);
       const close = KT.modal([box, h("div", { class: "acts" }, h("button", { type: "button", class: "btn", onclick: () => close() }, "Đóng"))], { wide: true });
@@ -1102,10 +1102,10 @@
             h("div", {},
               h("b", {}, (idx + 1) + ". " + item.filename),
               h("span", { class: "pill ok", style: "margin-left:8px" }, item.items.length + " câu (" + [item.counts.MC ? item.counts.MC + " MC" : "", item.counts.TF ? item.counts.TF + " ĐS" : "", item.counts.SA ? item.counts.SA + " TLN" : "", item.counts.TL ? item.counts.TL + " TL" : ""].filter(Boolean).join(" · ") + ")")),
-            h("div", { style: "display:flex;gap:6px" },
+            h("div", { style: "display:flex;gap:8px" },
               h("button", { type: "button", class: "btn ghost sm", disabled: !item.items.length, onclick: () => previewParsed(item) }, "Xem trước"),
               h("button", { type: "button", class: "btn ghost sm", onclick: () => { queue.splice(idx, 1); drawQueue(); } }, "Bỏ"))),
-          warns.length ? h("div", { class: "note warn", style: "margin:8px 0;padding:8px 10px;font-size:13px" }, warns.join(" • ")) : null,
+          warns.length ? h("div", { class: "note warn", style: "margin:8px 0;padding:8px 12px;font-size:13px" }, warns.join(" • ")) : null,
           h("div", { class: "form", style: "margin-top:8px" },
             h("div", { class: "full" }, h("label", {}, "Tiêu đề đề thi"), ti),
             h("div", {}, h("label", {}, "Khối lớp"), gs),
@@ -1117,7 +1117,7 @@
             h("div", { class: "full" },
               h("label", {}, "Chủ đề hot (tự nhận diện + bấm chọn thêm)"),
               tagWrap,
-              h("div", { style: "display:flex;gap:8px;margin-top:6px" },
+              h("div", { style: "display:flex;gap:8px;margin-top:8px" },
                 customT,
                 h("button", { type: "button", class: "btn ghost sm", onclick: addItemTag }, "Thêm"))))));
       });
@@ -1252,12 +1252,12 @@
       pTm = setTimeout(async () => {
         const q = pSearch.value.trim();
         if (q.length < 2) { pRes.innerHTML = ""; return; }
-        pRes.innerHTML = '<div class="sub" style="padding:6px">Đang tìm đề…</div>';
+        pRes.innerHTML = '<div class="sub" style="padding:8px">Đang tìm đề…</div>';
         try {
           const d = await T("t_admin_papers", { p_q: q, p_status: "live", p_limit: 12, p_offset: 0 });
           const items = d.items || [];
           pRes.innerHTML = "";
-          if (!items.length) { pRes.append(h("div", { class: "sub", style: "padding:6px" }, "Không thấy đề nào khớp.")); return; }
+          if (!items.length) { pRes.append(h("div", { class: "sub", style: "padding:8px" }, "Không thấy đề nào khớp.")); return; }
           items.forEach((it) => {
             pinnedMeta[it.id] = it;
             const added = pinnedIds.includes(it.id);
@@ -1319,7 +1319,7 @@
     }, "Tạo bộ đề & hiển thị lên web");
     const cancelBtn = h("button", { type: "button", class: "btn ghost hidden", onclick: resetForm }, "Huỷ sửa");
 
-    const tplRow = h("div", { class: "pm-tagpick", style: "margin-bottom:10px" },
+    const tplRow = h("div", { class: "pm-tagpick", style: "margin-bottom:12px" },
       ...QUICK_TEMPLATES.map((tpl) => h("button", {
         type: "button", class: "pm-tchip",
         onclick: () => {
@@ -1336,7 +1336,7 @@
 
     el.append(h("div", { class: "panel" },
       formTitle,
-      h("p", { class: "sub", style: "margin-bottom:10px" }, "Tạo các chuyên mục / bộ đề nổi bật (VD: Cấu trúc TP.HCM, Đánh giá năng lực, Tuyển sinh lớp 6/10…) hiển thị ngay trên Trang chủ và có đường dẫn SEO riêng dạng /bo-de/…"),
+      h("p", { class: "sub", style: "margin-bottom:12px" }, "Tạo các chuyên mục / bộ đề nổi bật (VD: Cấu trúc TP.HCM, Đánh giá năng lực, Tuyển sinh lớp 6/10…) hiển thị ngay trên Trang chủ và có đường dẫn SEO riêng dạng /bo-de/…"),
       tplRow,
       h("div", { class: "form" },
         h("div", { class: "full" }, h("label", {}, "Tên bộ đề / chủ đề hot"), titleIn),
@@ -1354,7 +1354,7 @@
           pSearch, pRes, pPinned),
         h("label", { class: "chk" }, homeChk, "Hiển thị nổi bật ngay trên Trang chủ"),
         h("label", { class: "chk" }, actChk, "Đang bật (công khai trên web)"),
-        h("div", { class: "full", style: "display:flex;gap:10px;flex-wrap:wrap;margin-top:4px" }, saveBtn, cancelBtn))));
+        h("div", { class: "full", style: "display:flex;gap:12px;flex-wrap:wrap;margin-top:4px" }, saveBtn, cancelBtn))));
 
     // Danh sách các bộ đề đã tạo
     const listWrap = h("div", { class: "panel", style: "margin-top:16px" },
@@ -1373,7 +1373,7 @@
         grid.append(h("div", { class: "hc-adm-card hc-c-" + (c.color || "purple") + (c.active ? "" : " off") },
           h("div", { class: "hc-adm-top" },
             h("span", { class: "hc-adm-bd" }, c.badge || "Chủ đề hot"),
-            h("div", { style: "display:flex;gap:5px;flex-wrap:wrap" },
+            h("div", { style: "display:flex;gap:4px;flex-wrap:wrap" },
               c.show_home ? h("span", { class: "pill ok" }, "Trang chủ") : null,
               c.active ? h("span", { class: "pill ok" }, "Đang bật") : h("span", { class: "pill" }, "Đang ẩn"))),
           h("b", { class: "hc-adm-t" }, c.title),
@@ -1446,7 +1446,7 @@
     const linkIn = h("input", { id: "bnLink", maxlength: 300, placeholder: "VD: https://… hoặc /tien-ich hoặc tel:0938829686 (không bắt buộc)" });
     const sortIn = h("input", { id: "bnSort", type: "number", value: "0", min: "-99", max: "999" });
     const actIn = h("input", { id: "bnAct", type: "checkbox", checked: true });
-    const metaEl = h("div", { class: "sub", style: "margin:6px 0 0;font-size:13px" });
+    const metaEl = h("div", { class: "sub", style: "margin:8px 0 0;font-size:13px" });
     const prevEl = h("div", { class: "bn-adm-prev hidden" });
     const cancelBtn = h("button", { type: "button", class: "btn ghost hidden", onclick: () => resetForm() }, "Huỷ sửa");
     const saveBtn = h("button", { type: "button", class: "btn" }, "Thêm banner");
@@ -1599,11 +1599,11 @@
       h("td", {}, c.owners.length ? c.owners.map((o) => o.name || o.email).join(", ") : c.id === 1 ? "Quản trị" : h("span", { class: "sub" }, "Chưa có")),
       h("td", { class: "mono" }, String(c.n_teachers)), h("td", { class: "mono" }, String(c.n_classes)), h("td", { class: "mono" }, String(c.n_students)),
       h("td", {}, c.active ? h("span", { class: "pill ok" }, "Hoạt động") : h("span", { class: "pill" }, "Tạm dừng")),
-      h("td", {}, h("div", { style: "display:flex;gap:6px" },
+      h("td", {}, h("div", { style: "display:flex;gap:8px" },
         h("button", { class: "btn ghost sm", onclick: () => form(c) }, "Sửa"),
         ov.me.center && ov.me.center.id === c.id ? h("span", { class: "pill" }, "Đang làm việc") : h("button", { class: "btn ghost sm", onclick: async () => {
           try { const r = await T("t_center_switch", { p_center: c.id }); if (r.error) return KT.toast(r.error, "bad"); curClass = null; store.del("kt_t_class"); await load(); KT.toast("Đang làm việc ở " + c.name, "ok"); } catch (e) { fail(e); } } }, "Vào làm việc"))))));
-    el.append(h("div", { class: "panel", style: "margin-top:14px;overflow:auto" }, h("table", { class: "tbl" },
+    el.append(h("div", { class: "panel", style: "margin-top:16px;overflow:auto" }, h("table", { class: "tbl" },
       h("thead", {}, h("tr", {}, ["Trung tâm", "Chủ trung tâm", "Giáo viên", "Lớp", "Học sinh", "Trạng thái", ""].map((x) => h("th", {}, x)))), tb)));
   }
 
@@ -1618,7 +1618,7 @@
     if (liveCur) return liveConsole(el, liveCur);
     el.append(h("div", { class: "review-t" }, h("h2", { style: "margin:0" }, "Lớp học live"), h("span", { class: "sp" }),
       h("button", { class: "btn sm", onclick: () => liveForm(null, () => { el.innerHTML = ""; tabLive(el); }) }, "+ Tạo buổi học")));
-    el.append(h("details", { class: "panel lv-guide", style: "margin-top:14px" }, h("summary", {}, "Cách phát live trên YouTube để chỉ học sinh của thầy xem được"),
+    el.append(h("details", { class: "panel lv-guide", style: "margin-top:16px" }, h("summary", {}, "Cách phát live trên YouTube để chỉ học sinh của thầy xem được"),
       h("ol", {},
         h("li", {}, "YouTube Studio → ", h("b", {}, "Tạo → Phát trực tiếp"), ". Lần đầu bật tính năng phát trực tiếp phải chờ khoảng 24 giờ."),
         h("li", {}, "Chế độ hiển thị chọn ", h("b", {}, "Không công khai"), " — không hiện trên kênh, không tìm thấy trên YouTube."),
@@ -2383,7 +2383,7 @@
       mine.forEach((v) => (byL[v.l] = byL[v.l] || []).push(v));
       const lessons = CUR[g].chapters.flatMap((ch) => ch.lessons), has = lessons.filter((L) => byL[L.no]).length;
       listBox.append(h("div", { class: "section-t" }, "Mục lục sổ tay video · Toán " + g + " — " + has + "/" + lessons.length + " bài đã có video"),
-        h("p", { class: "sub", style: "margin:-4px 0 10px" }, "Dán link TikTok vào ô của bài rồi bấm Gắn. Học sinh xem ở Sổ tay → Video Toán " + g + ", ở thẻ bài học và thư viện video ôn tập."));
+        h("p", { class: "sub", style: "margin:-4px 0 12px" }, "Dán link TikTok vào ô của bài rồi bấm Gắn. Học sinh xem ở Sổ tay → Video Toán " + g + ", ở thẻ bài học và thư viện video ôn tập."));
       const quick = (L) => {
         const inp = h("input", { type: "url", class: "vt-in", placeholder: "Dán link TikTok của bài " + L.no + "…", "aria-label": "Link video bài " + L.no });
         const btn = h("button", { class: "btn sm", onclick: async () => {
@@ -2425,7 +2425,7 @@
     const selS = h("select", { id: "rpS", "aria-label": "Trạng thái", onchange: () => { repStatus = selS.value; el.innerHTML = ""; tabReports(el); } },
       [["open", "Đang chờ kiểm tra"], ["fixed", "Đã sửa đáp án"], ["deleted", "Đã huỷ câu"], ["dismissed", "Đã bỏ qua (đáp án đúng)"]].map(([v, l]) => h("option", { value: v, selected: v === repStatus }, l)));
     el.append(h("div", { class: "filters-row" }, h("div", {}, h("label", { for: "rpS" }, "Trạng thái"), selS)),
-      h("p", { class: "sub", style: "margin:8px 0 14px" }, "Học sinh bấm “Báo lỗi” ở phần xem lại bài. Sửa đáp án thì mọi bài đã làm có câu này được chấm lại ngay; huỷ câu thì câu bị ẩn khỏi ngân hàng và bài đã làm được tính đúng câu đó. Sửa trên web được giữ nguyên khi công cụ đồng bộ đọc lại file .tex — thầy nhớ sửa cả trong file."));
+      h("p", { class: "sub", style: "margin:8px 0 16px" }, "Học sinh bấm “Báo lỗi” ở phần xem lại bài. Sửa đáp án thì mọi bài đã làm có câu này được chấm lại ngay; huỷ câu thì câu bị ẩn khỏi ngân hàng và bài đã làm được tính đúng câu đó. Sửa trên web được giữ nguyên khi công cụ đồng bộ đọc lại file .tex — thầy nhớ sửa cả trong file."));
     const box = h("div", { class: "loading" }, "Đang tải…"); el.append(box);
     let rows;
     try { rows = await T("t_reports", { p_status: repStatus }); } catch (e) { box.remove(); return fail(e); }
@@ -2552,7 +2552,7 @@
       tile(d.best == null ? "—" : fmt(d.best), "Điểm cao nhất"), tile(String(d.remedials.pending) + " / " + d.remedials.done, "Bài bổ sung: chờ / xong", d.remedials.pending ? "warn" : ""),
       tile(String(cf.sure_wrong || 0), "Câu “chắc chắn” mà sai", cf.sure_wrong >= 5 ? "warn" : "", "Em chọn Chắc chắn nhưng làm sai — dấu hiệu hiểu sai kiến thức")));
     const core = (d.scores || []).filter((x) => !/Bài bổ sung|Ôn câu sai|Nhiệm vụ hôm nay/.test(x.kind)).slice().reverse();
-    if (!d.n_attempts) { box.append(h("div", { class: "panel empty", style: "margin-top:14px" }, "Em này chưa nộp bài nào trong năm qua.")); }
+    if (!d.n_attempts) { box.append(h("div", { class: "panel empty", style: "margin-top:16px" }, "Em này chưa nộp bài nào trong năm qua.")); }
     else {
       const pts = core.map((x) => { const dt = new Date(x.at); return { x: dt.getDate() + "/" + (dt.getMonth() + 1), y: +x.score, tip: x.title + "<br>" + KT.dt(x.at) + ": <b>" + fmt(x.score) + " điểm</b>" }; });
       // lịch hoạt động 12 tuần
@@ -2570,17 +2570,17 @@
         h("div", { class: "panel" }, h("h3", {}, "Chuyên cần 12 tuần"), h("p", { class: "muted" }, nDays + " ngày có làm bài. Mỗi ô là một ngày, đậm hơn là làm nhiều bài hơn."),
           h("div", { class: "hm-grid" }, cells), h("div", { class: "hm-lg" }, "Ít ", h("i", { class: "hm" }), h("i", { class: "hm l1" }), h("i", { class: "hm l2" }), h("i", { class: "hm l3" }), " Nhiều"))));
       const agg = KT.aggMastery(d.mastery || []);
-      box.append(h("div", { class: "radars", style: "margin-top:14px" }, KT.radarPanel("Đa giác theo nội dung", "Tỉ lệ đạt theo bài/chương", KT.contentAxes(agg.lessons)),
+      box.append(h("div", { class: "radars", style: "margin-top:16px" }, KT.radarPanel("Đa giác theo nội dung", "Tỉ lệ đạt theo bài/chương", KT.contentAxes(agg.lessons)),
         KT.radarPanel("Theo mức độ & dạng câu", "", KT.skillAxes(agg.levels, agg.types))));
       const ls = agg.lessons.filter((x) => KT.lessonName && x.w > 0).sort((a, b) => a.m - b.m);
-      if (ls.length) box.append(h("div", { class: "panel wide-bars", style: "margin-top:14px" }, h("h3", {}, "Mức nắm vững theo bài học"), h("p", { class: "muted" }, "Bài yếu nhất ở trên."),
+      if (ls.length) box.append(h("div", { class: "panel wide-bars", style: "margin-top:16px" }, h("h3", {}, "Mức nắm vững theo bài học"), h("p", { class: "muted" }, "Bài yếu nhất ở trên."),
         KT.hbars(ls.map((x) => ({ label: KT.lessonName(x.key, true), m: x.m, sub: Math.round(x.w) + " câu" }))), KT.statusLegend()));
       const tb = h("tbody");
       (d.scores || []).slice(0, 60).forEach((x) => tb.append(h("tr", { class: "click", onclick: () => viewAttempt(x.id, null, x.kind) },
         h("td", {}, KT.dt(x.at)), h("td", {}, h("b", {}, x.title), h("div", { class: "sub", style: "font-size:12px" }, x.assigned ? "Bài giao" : x.kind === "Phiếu tô" ? "Bài trên giấy" : x.kind)),
         h("td", { class: "num" }, String(x.n)), h("td", { class: "num" }, h("span", { class: "sc-pill " + (x.score >= 8 ? "ok" : x.score >= 5 ? "warn" : "bad") }, fmt(x.score))),
         h("td", {}, x.leaves || x.copy ? h("span", { class: "sub" }, [x.leaves ? "rời trang " + x.leaves : "", x.copy ? "sao chép " + x.copy : ""].filter(Boolean).join(" · ")) : h("span", { class: "muted" }, "–")))));
-      box.append(h("div", { class: "panel", style: "margin-top:14px" }, h("h3", {}, "Lịch sử bài làm"), h("p", { class: "muted" }, "Bấm một dòng để xem bài làm chi tiết."),
+      box.append(h("div", { class: "panel", style: "margin-top:16px" }, h("h3", {}, "Lịch sử bài làm"), h("p", { class: "muted" }, "Bấm một dòng để xem bài làm chi tiết."),
         h("div", { class: "tbl-wrap" }, h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, ["Nộp lúc", "Bài", "Số câu", "Điểm", "Lưu ý"].map((x) => h("th", {}, x)))), tb))));
     }
     KT.tipify(box);
@@ -2619,10 +2619,10 @@
     box.append(h("div", { class: "kpis st-kpis" }, tile(String(d.n_students), "Học sinh"), tile(String(d.n_attempts), "Bài kiểm tra đã nộp"),
       tile(d.avg == null ? "—" : fmt(d.avg), "Điểm trung bình"), tile(rm.pending + " / " + rm.done, "Bài bổ sung: chờ / đã xong", rm.pending ? "warn" : "")));
     if (!d.n_attempts) {
-      box.append(h("div", { class: "panel empty", style: "margin-top:14px" }, "Lớp chưa có bài kiểm tra nào trong khoảng thời gian này."));
+      box.append(h("div", { class: "panel empty", style: "margin-top:16px" }, "Lớp chưa có bài kiểm tra nào trong khoảng thời gian này."));
       const sl = h("tbody");
       (d.students || []).forEach((r) => sl.append(h("tr", { class: "click", onclick: () => openStudent(r.id) }, h("td", { class: "mono" }, r.code), h("td", {}, h("b", {}, r.name)))));
-      if ((d.students || []).length) box.append(h("div", { class: "panel", style: "margin-top:14px" }, h("h3", {}, "Học sinh của lớp"), h("p", { class: "muted" }, "Bấm tên để mở hồ sơ."),
+      if ((d.students || []).length) box.append(h("div", { class: "panel", style: "margin-top:16px" }, h("h3", {}, "Học sinh của lớp"), h("p", { class: "muted" }, "Bấm tên để mở hồ sơ."),
         h("div", { class: "tbl-wrap" }, h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, ["SBD", "Học sinh"].map((x) => h("th", {}, x)))), sl))));
       return;
     }
@@ -2634,7 +2634,7 @@
     const mlv = { NB: "Nhận biết", TH: "Thông hiểu", VD: "Vận dụng", VDC: "Vận dụng cao" };
     const lvRows = ["NB", "TH", "VD", "VDC"].map((k) => (d.levels || []).find((x) => x.lv === k)).filter(Boolean).map((x) => ({ label: mlv[x.lv], m: +x.m, sub: x.n + " lượt câu" }));
     const tRows = ["MC", "TF", "SA"].map((k) => (d.types || []).find((x) => x.t === k)).filter(Boolean).map((x) => ({ label: TYPES[x.t], m: +x.m, sub: x.n + " lượt câu" }));
-    box.append(h("div", { class: "panel wide-bars", style: "margin-top:14px" }, h("h3", {}, "Mức nắm vững theo bài học"), h("p", { class: "muted" }, "Bài yếu nhất ở trên. “HS yếu” = số học sinh đạt dưới 50% ở bài đó."),
+    box.append(h("div", { class: "panel wide-bars", style: "margin-top:16px" }, h("h3", {}, "Mức nắm vững theo bài học"), h("p", { class: "muted" }, "Bài yếu nhất ở trên. “HS yếu” = số học sinh đạt dưới 50% ở bài đó."),
         KT.hbars(lessons.map((x) => ({ label: KT.lessonName(x.key, true), m: +x.m, sub: x.n + " lượt câu · " + x.ns + " HS" + (x.weak ? " · " + x.weak + " HS yếu" : "") }))), KT.statusLegend()));
     box.append(h("div", { class: "st-grid" },
       h("div", { class: "panel" }, h("h3", {}, "Theo mức độ"), KT.hbars(lvRows)),
@@ -2654,8 +2654,8 @@
       h("td", { class: "weakcell" }, (r.weak || []).filter((x) => !/^0-/.test(x.key)).length ? (r.weak || []).filter((x) => !/^0-/.test(x.key)).map((x) => h("span", { class: "wk", title: KT.lessonName(x.key, true) }, "B" + x.key.split("-")[1] + " · " + pct(x.m) + "%")) : h("span", { class: "muted" }, r.n ? "Không có" : "—")),
       h("td", {}, r.rem_pending ? h("span", { class: "pill warn" }, "Chờ " + r.rem_pending) : null, r.rem_done ? h("span", { class: "pill ok" }, "Xong " + r.rem_done) : null, !r.rem_pending && !r.rem_done ? h("span", { class: "muted" }, "—") : null))));
     tb.append(tbody);
-    box.append(h("div", { class: "panel", style: "margin-top:14px" }, h("div", { class: "review-t", style: "margin:0 0 10px" }, h("h3", { style: "margin:0" }, "Từng học sinh"), h("span", { class: "sub", style: "margin-left:8px" }, "Bấm một dòng để mở hồ sơ"), h("span", { class: "sp" }),
-      h("label", { for: "stS", style: "margin:0 6px 0 0" }, "Sắp xếp"), selS), h("div", { class: "tbl-wrap" }, tb)));
+    box.append(h("div", { class: "panel", style: "margin-top:16px" }, h("div", { class: "review-t", style: "margin:0 0 12px" }, h("h3", { style: "margin:0" }, "Từng học sinh"), h("span", { class: "sub", style: "margin-left:8px" }, "Bấm một dòng để mở hồ sơ"), h("span", { class: "sp" }),
+      h("label", { for: "stS", style: "margin:0 8px 0 0" }, "Sắp xếp"), selS), h("div", { class: "tbl-wrap" }, tb)));
     KT.tipify(box);
   }
 
@@ -2672,16 +2672,16 @@
   function flagBox(fl) {
     if (!fl || !fl.length) return null;
     return h("div", { class: "flagbox" }, h("b", {}, "Dấu hiệu cần kiểm tra lại"), h("ul", {}, fl.map((f) => h("li", {}, f.t))),
-      h("div", { class: "sub", style: "margin-top:6px" }, "Đây chỉ là dấu hiệu, không phải kết luận. Thầy nên hỏi lại em vài câu trong bài để xác nhận."));
+      h("div", { class: "sub", style: "margin-top:8px" }, "Đây chỉ là dấu hiệu, không phải kết luận. Thầy nên hỏi lại em vài câu trong bài để xác nhận."));
   }
   async function flaggedPanel(el) {
-    const box = h("div", { class: "panel", style: "margin-top:18px" }, h("h3", {}, "Bài đáng ngờ 14 ngày qua"), h("div", { class: "loading" }, "Đang tải…"));
+    const box = h("div", { class: "panel", style: "margin-top:16px" }, h("h3", {}, "Bài đáng ngờ 14 ngày qua"), h("div", { class: "loading" }, "Đang tải…"));
     el.append(box);
     let rows;
     try { rows = await T("t_flagged", { p_days: 14 }); } catch (e) { box.lastChild.remove(); box.append(h("div", { class: "empty" }, "Chưa tải được.")); return; }
     box.lastChild.remove();
     if (!rows.length) { box.append(h("div", { class: "empty" }, "Không có bài nào có dấu hiệu bất thường.")); return; }
-    box.append(h("p", { class: "sub", style: "margin:0 0 10px" }, "Gồm cả bài giao và bài các em tự luyện. Bấm vào một dòng để xem bài làm."));
+    box.append(h("p", { class: "sub", style: "margin:0 0 12px" }, "Gồm cả bài giao và bài các em tự luyện. Bấm vào một dòng để xem bài làm."));
     const tb = h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, ["Học sinh", "Lớp", "Bài", "Điểm", "Nộp lúc", "Dấu hiệu"].map((x) => h("th", {}, x)))));
     const tbody = h("tbody");
     rows.slice(0, 60).forEach((r) => tbody.append(h("tr", { class: "click", onclick: () => viewAttempt(r.attempt, r) },
@@ -2693,12 +2693,12 @@
   }
   function tabMonitor(el) {
     if (curAsg) return monitorView(el, curAsg);
-    if (ov.n_pending) el.append(h("div", { class: "bknote", style: "margin-bottom:14px" }, h("span", {}, "Có " + ov.n_pending + " học sinh tự đăng ký đang chờ thầy duyệt."),
+    if (ov.n_pending) el.append(h("div", { class: "bknote", style: "margin-bottom:16px" }, h("span", {}, "Có " + ov.n_pending + " học sinh tự đăng ký đang chờ thầy duyệt."),
       h("button", { class: "btn sm", onclick: () => { tab = "classes"; store.set("kt_t_tab", tab); render(); } }, "Xem và duyệt")));
     const list = ov.assignments || [];
     el.append(h("div", { class: "review-t" }, h("h2", { style: "margin:0" }, "Bài đã giao"), h("span", { class: "sp" }),
       h("button", { class: "btn ghost sm", onclick: load }, "Làm mới"), h("button", { class: "btn sm", onclick: () => { tab = "assign"; render(); } }, "+ Giao đề mới")));
-    if (!list.length) { el.append(h("div", { class: "panel empty", style: "margin-top:14px" }, "Chưa giao bài nào. Vào mục “Giao đề” để bắt đầu.")); flaggedPanel(el); return; }
+    if (!list.length) { el.append(h("div", { class: "panel empty", style: "margin-top:16px" }, "Chưa giao bài nào. Vào mục “Giao đề” để bắt đầu.")); flaggedPanel(el); return; }
     const now = new Date(ov.server_now).getTime();
     const tb = h("table", { class: "tbl" }, h("thead", {}, h("tr", {}, ["Bài", "Lớp", "Thời gian", "Trạng thái", "Đã nộp", "Đang làm", "Điểm TB"].map((x) => h("th", {}, x)))));
     const tbody = h("tbody");
@@ -2711,7 +2711,7 @@
         h("td", { class: "num" }, a.n_done + "/" + a.n_students), h("td", { class: "num" }, String(a.n_doing)), h("td", { class: "num" }, fmt(a.avg))));
     });
     tb.append(tbody);
-    el.append(h("div", { class: "tbl-wrap", style: "margin-top:14px" }, tb));
+    el.append(h("div", { class: "tbl-wrap", style: "margin-top:16px" }, tb));
     flaggedPanel(el);
   }
 
@@ -2727,9 +2727,9 @@
     const doing = h("input", { type: "checkbox", id: "exD", checked: true });
     const close = KT.modal([h("h3", {}, "Gia hạn bài kiểm tra"),
       h("p", {}, h("b", {}, a.title), h("br"), "Hiện đóng lúc ", h("b", {}, KT.dt(a.closes_at)), new Date(a.closes_at).getTime() <= now ? " (đã đóng — gia hạn sẽ mở lại bài)" : ""),
-      h("label", { for: "exT" }, "Đóng bài lúc"), inp, h("div", { style: "display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px" }, quick),
+      h("label", { for: "exT" }, "Đóng bài lúc"), inp, h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px" }, quick),
       h("label", { for: "exM" }, "Số lần mỗi em được làm"), max,
-      h("p", { class: "sub", style: "margin:4px 0 10px" }, "Tăng số lần nếu muốn các em đã nộp (hoặc bị thu bài khi hết giờ) được làm lại."),
+      h("p", { class: "sub", style: "margin:4px 0 12px" }, "Tăng số lần nếu muốn các em đã nộp (hoặc bị thu bài khi hết giờ) được làm lại."),
       h("label", { class: "chk" }, doing, "Các em đang làm dở được làm đủ " + (a.blueprint && a.blueprint.minutes || "") + " phút (nếu trước đó bị cắt vì sắp đóng bài)"),
       h("div", { class: "acts" }, h("button", { class: "btn ghost", onclick: () => close() }, "Huỷ"),
         h("button", { class: "btn", onclick: async (e) => {
@@ -2748,7 +2748,7 @@
     const close = KT.modal([h("h3", {}, "Cộng giờ cho " + r.name),
       h("p", {}, "Em đang làm, hết giờ lúc ", h("b", {}, KT.dt(r.ends_at)), ". Đồng hồ trên máy em sẽ tự cập nhật trong vòng 1 phút."),
       h("label", { for: "atM" }, "Cộng thêm (phút)"), mins,
-      h("div", { style: "display:flex;gap:6px;flex-wrap:wrap;margin:8px 0" }, [5, 10, 15, 30].map((m) => h("button", { type: "button", class: "btn ghost sm", onclick: () => (mins.value = m) }, "+" + m + " phút"))),
+      h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin:8px 0" }, [5, 10, 15, 30].map((m) => h("button", { type: "button", class: "btn ghost sm", onclick: () => (mins.value = m) }, "+" + m + " phút"))),
       h("div", { class: "acts" }, h("button", { class: "btn ghost", onclick: () => close() }, "Huỷ"),
         h("button", { class: "btn", onclick: async (e) => {
           e.target.disabled = true;
@@ -2779,8 +2779,8 @@
         h("button", { class: "btn ghost sm", onclick: () => { curAsg = null; load(); } }, "← Danh sách"),
         h("h2", { style: "margin:0;font-size:20px" }, a.title), h("span", { class: "sp" }),
         h("span", { class: "pill " + (open ? "ok" : "") }, open ? "Đang mở · đóng lúc " + KT.dt(a.closes_at) : now < cl ? "Mở lúc " + KT.dt(a.opens_at) : "Đã đóng")));
-      el.append(h("p", { class: "sub", style: "margin:6px 0 12px" }, "Lớp " + a.class + " · " + a.kind + " · " + (a.blueprint.minutes) + " phút · " + KT.bpScope(a.blueprint) + " · tự cập nhật mỗi 5 giây"));
-      el.append(h("div", { class: "row noprint", style: "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px" },
+      el.append(h("p", { class: "sub", style: "margin:8px 0 12px" }, "Lớp " + a.class + " · " + a.kind + " · " + (a.blueprint.minutes) + " phút · " + KT.bpScope(a.blueprint) + " · tự cập nhật mỗi 5 giây"));
+      el.append(h("div", { class: "row noprint", style: "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px" },
         open ? h("button", { class: "btn acc sm", onclick: () => KT.confirm("Đóng bài và thu bài?", "Các em đang làm sẽ được nộp ngay với những câu đã trả lời.", "Thu bài", async () => { await T("t_assignment_update", { p_id: id, p_closes: new Date().toISOString() }).catch(fail); refresh(true); }) }, "Thu bài ngay") : null,
         h("button", { class: "btn " + (open ? "ghost" : "") + " sm", onclick: () => extendDlg(a, now, refresh) }, open ? "Gia hạn…" : "Gia hạn / mở lại bài"),
         h("button", { class: "btn ghost sm", onclick: async () => { await T("t_assignment_update", { p_id: id, p_show: !a.show_answers }).catch(fail); refresh(); } }, a.show_answers ? "Ẩn đáp án với HS" : "Cho HS xem đáp án"),
@@ -2833,7 +2833,7 @@
         ["not_ok", "Chưa hoàn thành (" + incompCnt + ")"],
         ["none", "Chưa vào (" + none.length + ")"],
       ];
-      const filtBar = h("div", { class: "chips", style: "margin:8px 0 10px" });
+      const filtBar = h("div", { class: "chips", style: "margin:8px 0 12px" });
       const tblWrap = h("div", { class: "tbl-wrap" });
 
       const scoreCell = (att, row) => {
@@ -2886,7 +2886,7 @@
           ["Mã", "Họ tên", "Trạng thái", "Điểm lần 1", "Điểm lần 2", "Điểm bài bổ sung", "Đánh giá hoàn thành", "Cảnh báo", "Nộp lúc", ""].map((x) => h("th", {}, x)))));
         const tbody = h("tbody");
         if (!shown.length) {
-          tbody.append(h("tr", {}, h("td", { colspan: 10, class: "sub", style: "text-align:center;padding:18px" }, "Không có học sinh nào trong mục lọc này.")));
+          tbody.append(h("tr", {}, h("td", { colspan: 10, class: "sub", style: "text-align:center;padding:16px" }, "Không có học sinh nào trong mục lọc này.")));
         }
         shown.forEach((r) => {
           const ev = evMap.get(r.student_id || r.code);
@@ -3027,8 +3027,8 @@
     const tagGroups = {}; let tagMatch = null, tagTimer = null, tagSeq = 0;
     const tagWrap = h("div", { class: "full tagbox hidden" },
       L0("fTags", "ID câu hỏi cần kiểm tra"), f.tags,
-      h("p", { class: "sub", style: "margin:4px 0 10px" }, "Nhập một hoặc nhiều ID, cách nhau bằng dấu phẩy. Nhập phần đầu là lấy cả nhóm: “2D1” = mọi câu có ID bắt đầu bằng 2D1. Dấu * thay cho đoạn bất kỳ: “2D1*-2”. Hoặc tích chọn trong danh sách bên dưới."),
-      h("div", { style: "display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px" }, tagSearch,
+      h("p", { class: "sub", style: "margin:4px 0 12px" }, "Nhập một hoặc nhiều ID, cách nhau bằng dấu phẩy. Nhập phần đầu là lấy cả nhóm: “2D1” = mọi câu có ID bắt đầu bằng 2D1. Dấu * thay cho đoạn bất kỳ: “2D1*-2”. Hoặc tích chọn trong danh sách bên dưới."),
+      h("div", { style: "display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px" }, tagSearch,
         h("button", { type: "button", class: "btn ghost sm", onclick: () => previewTags() }, "Xem trước câu hỏi")),
       tagList, tagInfo);
     function L0(id, t) { return h("label", { for: id }, t); }
@@ -3041,7 +3041,7 @@
     const paperKind = h("select", { "aria-label": "Loại đề", style: "max-width:200px" });
     const paperList = h("div", { class: "paper-list", role: "radiogroup", "aria-label": "Chọn đề" });
     const paperWrap = h("div", { class: "full paperbox hidden" }, h("label", {}, "Chọn đề"),
-      h("div", { style: "display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px" }, paperKind, paperSearch), paperList);
+      h("div", { style: "display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:8px" }, paperKind, paperSearch), paperList);
     const pctx = (p) => [p.counts.MC ? p.counts.MC + " NPA" : "", p.counts.TF ? p.counts.TF + " Đ/S" : "", p.counts.SA ? p.counts.SA + " TLN" : ""].filter(Boolean).join(" · ");
     const drawPapers = () => {
       const g = +f.grade.value, all = papers[g] || [], qy = foldVi(paperSearch.value.trim()), kd = paperKind.value;
@@ -3058,7 +3058,7 @@
     };
     const loadPapers = async () => {
       const g = +f.grade.value;
-      if (!papers[g]) { paperList.innerHTML = ""; paperList.append(h("div", { class: "loading", style: "padding:14px" }, "Đang tải danh sách đề…")); try { papers[g] = await T("t_papers", { p_grade: g }); } catch (e) { fail(e); papers[g] = []; } }
+      if (!papers[g]) { paperList.innerHTML = ""; paperList.append(h("div", { class: "loading", style: "padding:16px" }, "Đang tải danh sách đề…")); try { papers[g] = await T("t_papers", { p_grade: g }); } catch (e) { fail(e); papers[g] = []; } }
       const ks = PORD.filter((k) => papers[g].some((p) => p.kind === k));
       paperKind.innerHTML = ""; paperKind.append(h("option", { value: "" }, "Mọi loại đề (" + papers[g].length + ")"), ...ks.map((k) => h("option", { value: k }, PK[k] + " (" + papers[g].filter((p) => p.kind === k).length + ")")));
       if (!papers[g].some((p) => p.id === paperSel)) paperSel = null;
@@ -3069,7 +3069,7 @@
       const g = +f.grade.value, rows = tagGroups[g] || [], cur = new Set(parseTags(f.tags.value)), qy = tagSearch.value.trim().toUpperCase();
       tagList.innerHTML = "";
       const shown = rows.filter((r) => !qy || r.tag.includes(qy));
-      if (!rows.length) { tagList.append(h("div", { class: "empty", style: "padding:10px" }, "Khối này chưa có câu nào gắn ID trong file .tex.")); return; }
+      if (!rows.length) { tagList.append(h("div", { class: "empty", style: "padding:12px" }, "Khối này chưa có câu nào gắn ID trong file .tex.")); return; }
       shown.slice(0, 400).forEach((r) => {
         const cb = h("input", { type: "checkbox", checked: cur.has(r.tag), onchange: () => {
           const now = parseTags(f.tags.value).filter((x) => x !== r.tag);
@@ -3083,7 +3083,7 @@
     };
     const loadTagGroups = async () => {
       const g = +f.grade.value;
-      if (!tagGroups[g]) { tagList.innerHTML = ""; tagList.append(h("div", { class: "loading", style: "padding:14px" }, "Đang tải danh sách ID…")); try { tagGroups[g] = await T("t_tag_groups", { p_g: g }); } catch (e) { fail(e); tagGroups[g] = []; } }
+      if (!tagGroups[g]) { tagList.innerHTML = ""; tagList.append(h("div", { class: "loading", style: "padding:16px" }, "Đang tải danh sách ID…")); try { tagGroups[g] = await T("t_tag_groups", { p_g: g }); } catch (e) { fail(e); tagGroups[g] = []; } }
       drawTagList();
     };
     const levelsSel = () => { const l = Object.entries(f.levels).filter(([, x]) => x.checked).map(([k]) => k); return l.length === 4 ? null : l; };
@@ -3260,13 +3260,13 @@
       const sel = sels[x.id] = h("select", { class: "mini" }, h("option", { value: "" }, "— chọn lớp —"), ov.classes.map((c) => h("option", { value: c.id, selected: cur0 && c.id === cur0.id }, c.name)));
       tbody.append(h("tr", {}, h("td", { class: "mono" }, x.code), h("td", {}, h("b", {}, x.name)), h("td", {}, sel),
         h("td", {}, x.phone ? h("a", { href: "tel:" + x.phone }, x.phone) : "–"), h("td", { style: "white-space:normal;max-width:240px" }, x.note || "–"), h("td", {}, KT.dt(x.at)),
-        h("td", {}, h("div", { style: "display:flex;gap:6px" },
+        h("td", {}, h("div", { style: "display:flex;gap:8px" },
           h("button", { class: "btn sm", onclick: () => { if (!sel.value) return KT.toast("Chọn lớp cho em này trước khi duyệt.", "bad"); act([x.id], true, +sel.value); } }, "Duyệt"),
           h("button", { class: "btn ghost sm", onclick: () => KT.confirm("Từ chối đăng ký?", "Xoá đăng ký của <b>" + esc(x.name) + "</b>. Em có thể đăng ký lại sau.", "Từ chối", () => act([x.id], false)) }, "Từ chối")))));
     });
     tb.append(tbody);
     box.append(h("div", { class: "tbl-wrap", style: "margin-top:12px" }, tb));
-    box.append(h("div", { style: "margin-top:10px;display:flex;gap:8px;flex-wrap:wrap" }, h("button", { class: "btn sm", onclick: async () => {
+    box.append(h("div", { style: "margin-top:12px;display:flex;gap:8px;flex-wrap:wrap" }, h("button", { class: "btn sm", onclick: async () => {
       const groups = {};
       d.items.forEach((x) => { const v = sels[x.id].value; if (v) (groups[v] = groups[v] || []).push(x.id); });
       if (!Object.keys(groups).length) return KT.toast("Chưa em nào được chọn lớp.", "bad");
@@ -3281,26 +3281,26 @@
     try { reqs = (await T("t_pin_requests")) || []; } catch (_) { return; }
     if (!reqs.length && compact) return;
     if (!reqs.length) {
-      el.append(h("div", { class: "panel", style: "margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap" },
+      el.append(h("div", { class: "panel", style: "margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap" },
         h("div", {}, h("b", {}, "Quản lí tài khoản & Chống tạo trùng"), h("div", { class: "sub", style: "margin-top:2px" }, "Không có yêu cầu đặt lại mã PIN nào đang chờ.")),
         h("button", { type: "button", class: "btn ghost sm", onclick: () => openDuplicatesModal() }, "Tìm & Gộp tài khoản trùng")));
       return;
     }
     const box = h("div", { class: "panel", style: "margin-bottom:16px;border:1.5px solid #fca5a5;background:linear-gradient(135deg,#fff5f5,var(--surface))" });
-    box.append(h("div", { class: "review-t", style: "margin-bottom:10px" },
+    box.append(h("div", { class: "review-t", style: "margin-bottom:12px" },
       h("h3", { style: "margin:0;color:#b91c1c" }, "🔔 Yêu cầu đặt lại mã PIN (" + reqs.length + ")"),
       h("span", { class: "sp" }),
       h("button", { type: "button", class: "btn ghost sm", onclick: () => openDuplicatesModal() }, "Tìm & Gộp tài khoản trùng")));
     const list = h("div", { style: "display:flex;flex-direction:column;gap:8px" });
     reqs.forEach((r) => {
-      const pinIn = h("input", { type: "text", inputmode: "numeric", maxlength: 6, placeholder: "PIN 6 số (trống = tự sinh)", style: "width:170px;padding:6px 9px;font-size:13px" });
-      const row = h("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:11px;background:var(--surface);border:1px solid var(--line)" },
+      const pinIn = h("input", { type: "text", inputmode: "numeric", maxlength: 6, placeholder: "PIN 6 số (trống = tự sinh)", style: "width:170px;padding:8px 12px;font-size:13px" });
+      const row = h("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;border-radius:11px;background:var(--surface);border:1px solid var(--line)" },
         h("div", { style: "min-width:200px;flex:1" },
           h("div", {}, h("b", {}, r.name), " · SBD ", h("code", { class: "mono", style: "font-weight:800;color:var(--brand)" }, r.code),
             r.class_name ? " · " + r.class_name : (r.grade ? " · Khối " + r.grade : "")),
           h("div", { class: "sub", style: "font-size:12.5px;margin-top:2px" },
             (r.phone ? "SĐT: " + r.phone + " · " : "") + (r.note ? "Ghi chú: " + r.note + " · " : "") + (r.created_at ? "Gửi lúc " + new Date(r.created_at).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : ""))),
-        h("div", { style: "display:flex;align-items:center;gap:6px;flex-wrap:wrap" },
+        h("div", { style: "display:flex;align-items:center;gap:8px;flex-wrap:wrap" },
           pinIn,
           h("button", { type: "button", class: "btn sm", onclick: async () => {
             const p = pinIn.value.trim();
@@ -3314,7 +3314,7 @@
                 h("h3", {}, "Đã đặt lại mã PIN cho " + res.name),
                 h("p", {}, "Số báo danh: ", h("b", { class: "mono" }, res.code), " · Mã PIN mới:"),
                 h("p", { class: "mono", style: "font-size:32px;font-weight:900;letter-spacing:.14em;text-align:center;color:var(--brand);margin:8px 0" }, res.pin),
-                h("pre", { style: "white-space:pre-wrap;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);font-size:13px" }, msgTxt),
+                h("pre", { style: "white-space:pre-wrap;padding:12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);font-size:13px" }, msgTxt),
                 h("div", { class: "acts" },
                   h("button", { type: "button", class: "btn acc", onclick: () => { navigator.clipboard.writeText(msgTxt).then(() => KT.toast("Đã sao chép tin nhắn!", "ok")).catch(() => {}); } }, "Sao chép tin nhắn"),
                   zalo ? h("a", { class: "btn ghost", href: zalo, target: "_blank", rel: "noopener" }, "Mở Zalo HS") : null,
@@ -3354,17 +3354,17 @@
         const items = g.items || [];
         if (items.length < 2) return;
         let keepId = items[0].id;
-        const card = h("div", { style: "padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);margin-bottom:10px" });
-        const rowsBox = h("div", { style: "display:flex;flex-direction:column;gap:6px;margin-top:8px" });
+        const card = h("div", { style: "padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);margin-bottom:12px" });
+        const rowsBox = h("div", { style: "display:flex;flex-direction:column;gap:8px;margin-top:8px" });
         const drawRows = () => {
           rowsBox.innerHTML = "";
           items.forEach((s) => {
             const isKeep = s.id === keepId;
-            rowsBox.append(h("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px;border-radius:9px;background:var(--surface);border:1.5px solid " + (isKeep ? "var(--brand)" : "var(--line)") },
+            rowsBox.append(h("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 12px;border-radius:9px;background:var(--surface);border:1.5px solid " + (isKeep ? "var(--brand)" : "var(--line)") },
               h("label", { style: "display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:220px;margin:0" },
                 h("input", { type: "radio", name: "keep_" + g.key, checked: isKeep, onchange: () => { keepId = s.id; drawRows(); } }),
                 h("div", {},
-                  h("div", {}, h("b", {}, s.name), " · SBD ", h("code", { class: "mono" }, s.code), isKeep ? h("span", { class: "pill ok", style: "margin-left:6px" }, "Tài khoản chính") : null),
+                  h("div", {}, h("b", {}, s.name), " · SBD ", h("code", { class: "mono" }, s.code), isKeep ? h("span", { class: "pill ok", style: "margin-left:8px" }, "Tài khoản chính") : null),
                   h("div", { class: "sub", style: "font-size:12px" }, (s.phone ? "SĐT " + s.phone + " · " : "") + (s.class_name || (s.grade ? "Khối " + s.grade : "Chưa xếp lớp")) + " · " + (s.attempts || 0) + " bài làm · " + (s.xp || 0) + " KN · " + (s.credits || 0) + " điểm"))),
               !isKeep ? h("button", { type: "button", class: "btn sm", onclick: () => {
                 const kp = items.find((x) => x.id === keepId);
@@ -3544,7 +3544,7 @@
     const q = h("input", { type: "search", placeholder: "Tìm tên, SBD, số điện thoại…", "aria-label": "Tìm trong danh sách" });
     const sortSel = h("select", {}, (hasSeen ? [["seen", "Vào học gần đây trước"], ["old", "Lâu chưa vào trước"], ["name", "Theo tên"]] : [["name", "Theo tên"], ["grade", "Theo khối"]]).map(([a, b]) => h("option", { value: a }, b)));
     const wrap = h("div", { class: "tbl-wrap" });
-    box.append(h("div", { class: "panel", style: "margin-top:14px" }, h("div", { class: "review-t", style: "margin:0 0 10px" }, h("h3", { style: "margin:0" }, "Danh sách học sinh"),
+    box.append(h("div", { class: "panel", style: "margin-top:16px" }, h("div", { class: "review-t", style: "margin:0 0 12px" }, h("h3", { style: "margin:0" }, "Danh sách học sinh"),
       h("span", { class: "sub", style: "margin-left:8px" }, "Bấm một dòng để mở hồ sơ học tập")), h("div", { class: "cls-list-tools" }, q, sortSel), wrap));
     const draw = () => {
       const kw = q.value.trim().toLowerCase();
@@ -3580,7 +3580,7 @@
         } catch (e) { fail(e); }
       } }, "Thêm vào lớp"))));
     if (!sts.length) { box.append(h("div", { class: "empty" }, "Lớp chưa có học sinh.")); return; }
-    box.append(h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 10px" },
+    box.append(h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 12px" },
       h("button", { class: "btn sm", onclick: () => printCards(cname, isAdm() ? sts : sts.map((s) => Object.assign({}, s, { pin: null }))) }, "In phiếu đăng nhập"),
       h("button", { class: "btn ghost sm", onclick: () => download("DanhSach_" + cname + ".csv", isAdm()
         ? [["Số báo danh (đăng nhập)", "Họ tên", "PIN"]].concat(sts.map((s) => ["'" + s.code, s.name, "'" + (s.pin || "")]))
@@ -3591,7 +3591,7 @@
     const others = ov.classes.filter((c) => c.id !== curClass);
     const moveDlg = (list) => {
       if (!others.length) return KT.toast("Chưa có lớp khác. Tạo lớp mới ở trên trước.", "bad");
-      const to = h("select", { id: "mvTo", style: "width:100%;margin-bottom:6px" }, others.map((c) => h("option", { value: c.id }, c.name + " (khối " + (c.grade || "?") + ", " + c.n + " HS)")));
+      const to = h("select", { id: "mvTo", style: "width:100%;margin-bottom:8px" }, others.map((c) => h("option", { value: c.id }, c.name + " (khối " + (c.grade || "?") + ", " + c.n + " HS)")));
       const close = KT.modal([h("h3", {}, list.length === 1 ? "Chuyển lớp cho " + list[0].name : "Chuyển " + list.length + " học sinh sang lớp khác"),
         h("p", {}, "Từ lớp ", h("b", {}, cname), ". Số báo danh, PIN, bài đã làm và điểm kinh nghiệm được giữ nguyên; em sẽ thấy các bài giao của lớp mới."),
         list.length > 1 ? h("p", { class: "sub" }, list.map((x) => x.name).join(", ")) : null,
@@ -3617,7 +3617,7 @@
       h("td", {}, h("span", { class: "lvcell" }, KT.levelBadge(KT.lvOf(s.xp), "xs"), KT.titleOf(KT.lvOf(s.xp)) + " · " + KT.num(s.xp) + " KN", s.hide_rank ? h("span", { class: "pill", title: "Không hiện trên bảng vinh danh" }, "Ẩn") : null)),
       isAdm() ? h("td", { class: "mono" }, pinCell(s)) : null,
       h("td", {}, (s.locked != null ? s.locked : s.failed >= 10) ? h("span", { class: "pill bad", title: "Nhập sai PIN nhiều lần, đang tạm khoá" }, "Bị khoá") : !s.active ? h("span", { class: "pill" }, "Ngừng") : h("span", { class: "pill ok" }, "Hoạt động")),
-      h("td", {}, h("div", { style: "display:flex;gap:6px;flex-wrap:wrap" },
+      h("td", {}, h("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
         h("button", { class: "btn ghost sm", onclick: () => editStudentCourses(s, () => render()) }, "Khoá học" + (Array.isArray(s.courses) && s.courses.length ? " (" + s.courses.length + ")" : "")),
         (s.locked != null ? s.locked : s.failed >= 10) ? h("button", { class: "btn ghost sm", onclick: () => act(s, { p_unlock: true }, "Đã mở khoá") }, "Mở khoá") : null,
         h("button", { class: "btn ghost sm", onclick: () => resetPin(Object.assign({ class: cname }, s), () => render()) }, "Đổi PIN"),
@@ -3659,7 +3659,7 @@
     const txt = h("span", {}, "••••••");
     if (!isAdm()) return txt;
     let pin = null, shown = false;
-    const btn = h("button", { class: "linkbtn", type: "button", style: "margin-left:6px;vertical-align:middle", title: "Hiện PIN", "aria-label": "Hiện PIN của " + s.name, html: EYE });
+    const btn = h("button", { class: "linkbtn", type: "button", style: "margin-left:8px;vertical-align:middle", title: "Hiện PIN", "aria-label": "Hiện PIN của " + s.name, html: EYE });
     btn.onclick = async () => {
       if (!shown && pin == null) {
         try {
@@ -3745,7 +3745,7 @@
     q.oninput = draw; gSel.onchange = draw;
     const close = KT.modal([
       h("h3", {}, singleMode ? "Chọn 1 đề thi đính kèm" : "Gắn đề thi từ kho đề vào khoá học"),
-      h("div", { style: "display:flex;gap:8px;margin-bottom:10px" }, q, gSel),
+      h("div", { style: "display:flex;gap:8px;margin-bottom:12px" }, q, gSel),
       list,
       h("div", { class: "acts" },
         h("button", { type: "button", class: "btn ghost", onclick: () => close() }, "Đóng"),
@@ -3764,12 +3764,12 @@
 
     const totalEnr = list.reduce((s, c) => s + (+c.enrolled_count || 0), 0);
     const totalMods = list.reduce((s, c) => s + ((c.modules || []).length), 0);
-    const subTabs = h("div", { class: "chips", role: "tablist", style: "margin-bottom:14px" },
+    const subTabs = h("div", { class: "chips", role: "tablist", style: "margin-bottom:16px" },
       h("button", { type: "button", class: crsSub === "manage" ? "on" : "", onclick: () => { crsSub = "manage"; tabCourses(el); } }, "Quản lí 20 khoá & bài giảng"),
       h("button", { type: "button", class: crsSub === "students" ? "on" : "", onclick: () => { crsSub = "students"; tabCourses(el); } }, "Học sinh theo khoá"));
 
     el.append(
-      h("div", { class: "panel", style: "margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap" },
+      h("div", { class: "panel", style: "margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap" },
         h("div", {}, h("h2", { style: "margin:0" }, "Quản lí Khoá học Online"),
           h("p", { class: "sub", style: "margin:4px 0 0" }, list.length + " khoá học · " + totalEnr + " lượt học sinh đăng ký · " + totalMods + " bài giảng chuyên đề.")),
         subTabs)
@@ -3781,7 +3781,7 @@
         list.map((c) => h("option", { value: c.id }, c.title + " (" + c.enrolled_count + " HS)")));
       const q = h("input", { type: "search", placeholder: "Tìm tên hoặc SBD học sinh…", style: "flex:1;min-width:200px" });
       const box = h("div", { class: "panel" },
-        h("div", { style: "display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px" }, fSel, q),
+        h("div", { style: "display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px" }, fSel, q),
         h("div", { class: "tc-st-wrap" }, h("p", { class: "sub" }, "Đang tải danh sách học sinh…")));
       el.append(box);
       const wrap = box.querySelector(".tc-st-wrap");
@@ -3857,7 +3857,7 @@
         h("label", {}, "Link tài liệu PDF / bài tập"), mDoc,
         h("div", { class: "two" },
           h("div", {}, h("label", {}, "Đề thi kèm theo"),
-            h("div", { style: "display:flex;gap:6px" }, mPid,
+            h("div", { style: "display:flex;gap:8px" }, mPid,
               h("button", { type: "button", class: "btn ghost sm", onclick: () => openPaperPicker(mPid.value.trim(), true, (ids) => { mPid.value = ids[0] || ""; }) }, "Chọn đề"))),
           h("div", {}, h("label", {}, "Thứ tự hiển thị"), mOrd)),
         h("label", {}, "Bài học luyện tập kèm (VD: 9-1, 9-2)"), mKeys,
@@ -3883,10 +3883,10 @@
     const mods = curC.modules || [];
     const main = h("div", { class: "tc-main" },
       h("div", { class: "panel" },
-        h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px" },
+        h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px" },
           h("div", {}, h("h3", { style: "margin:0" }, curC.title),
             h("p", { class: "sub", style: "margin:2px 0 0" }, "Mã khoá: " + curC.id + " · Đang có " + curC.enrolled_count + " học sinh đăng ký · Khớp tự động " + curC.matched_papers + " đề thi")),
-          h("label", { style: "display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:700" }, fAct, "Hiển thị khoá")),
+          h("label", { style: "display:inline-flex;align-items:center;gap:8px;margin:0;font-weight:700" }, fAct, "Hiển thị khoá")),
         h("div", { class: "two" },
           h("div", {}, h("label", {}, "Tên khoá học"), fTitle),
           h("div", {}, h("label", {}, "Nhãn hiển thị"), fBadge)),
@@ -3910,8 +3910,8 @@
             } catch (e) { fail(e); }
           } }, "Lưu cấu hình khoá"))),
 
-      h("div", { class: "panel", style: "margin-top:14px" },
-        h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px" },
+      h("div", { class: "panel", style: "margin-top:16px" },
+        h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px" },
           h("div", {}, h("h3", { style: "margin:0" }, "Bài giảng & Chuyên đề (" + mods.length + ")"),
             h("p", { class: "sub", style: "margin:2px 0 0" }, "Học sinh đăng ký khoá " + curC.title + " sẽ thấy ngay danh sách bài giảng này ở đầu trang.")),
           h("button", { type: "button", class: "btn acc sm", onclick: () => editMod(null) }, "+ Thêm bài giảng")),
@@ -3926,7 +3926,7 @@
                   m.doc_url ? h("span", { class: "pill info" }, "📄 Tài liệu") : null,
                   m.paper_id ? h("span", { class: "pill" }, "Đề: " + m.paper_id) : null,
                   (m.lesson_keys || []).length ? h("span", { class: "pill" }, "Bài: " + m.lesson_keys.join(", ")) : null)),
-              h("div", { style: "display:flex;gap:6px;flex:none" },
+              h("div", { style: "display:flex;gap:8px;flex:none" },
                 h("button", { type: "button", class: "btn ghost sm", onclick: () => editMod(m) }, "Sửa"),
                 h("button", { type: "button", class: "btn ghost sm", onclick: () => KT.confirm("Xoá bài giảng?", "Xoá bài giảng <b>" + esc(m.title) + "</b> khỏi khoá học?", "Xoá", async () => {
                   try { await T("t_course_module_del", { p_id: m.id }); KT.toast("Đã xoá bài giảng", "ok"); tabCourses(el); } catch (e) { fail(e); }

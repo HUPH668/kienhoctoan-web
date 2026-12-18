@@ -343,8 +343,8 @@
       h("div", { class: "or-k r" }, h("b", {}, String(sc.filter((x) => x < 5).length)), h("span", {}, "em dưới 5 điểm")),
       sc.length ? h("div", { class: "or-hwrap" }, h("span", { class: "or-ht" }, "Phổ điểm"), hist) : null));
     if (!rows.length) {
-      box.append(h("div", { class: "empty", style: "margin-top:14px" }, "Lớp này chưa có phiếu nào cho đề này. Bấm Quét bằng camera hoặc Tải ảnh phiếu ở trên."));
-      if (d.missing.length) box.append(h("p", { class: "sub", style: "margin-top:10px" }, "Lớp có " + d.missing.length + " học sinh."));
+      box.append(h("div", { class: "empty", style: "margin-top:16px" }, "Lớp này chưa có phiếu nào cho đề này. Bấm Quét bằng camera hoặc Tải ảnh phiếu ở trên."));
+      if (d.missing.length) box.append(h("p", { class: "sub", style: "margin-top:12px" }, "Lớp có " + d.missing.length + " học sinh."));
       return;
     }
     const seg = h("div", { class: "seg", role: "tablist" },
