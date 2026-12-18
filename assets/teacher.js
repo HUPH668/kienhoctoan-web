@@ -269,12 +269,16 @@
     KT.omrTab(el, { T, ov, curClass, fail, download, setClass: (c) => { curClass = c; store.set("kt_t_class", c); } });
   }
 
+  // cách gọi giáo viên trong lời chào: "Thầy" + tên (Lê Văn Hùng → Thầy Hùng); danh xưng đã đủ 2 chữ thì giữ nguyên
+  function callName(me) {
+    const t = (me.title || "").trim(), last = String(me.name || "").trim().split(/\s+/).pop();
+    return !t ? (me.name || "Thầy/cô") : t.split(/\s+/).length > 1 ? t : t + " " + last;
+  }
   // dải tổng quan đầu trang: lời chào + 4 con số chính của các lớp mình phụ trách
   function dashHead(navTo) {
     const me = ov.me || {}, hr = new Date().getHours();
     const part = hr < 11 ? "buổi sáng" : hr < 14 ? "buổi trưa" : hr < 18 ? "buổi chiều" : "buổi tối";
-    const t = (me.title || "").trim(), last = String(me.name || "").trim().split(/\s+/).pop();
-    const call = !t ? (me.name || "") : t.split(/\s+/).length > 1 ? t : t + " " + last;
+    const call = callName(me);
     const now = new Date(ov.server_now || Date.now()).getTime();
     const open = ov.assignments.filter((a) => new Date(a.opens_at).getTime() <= now && new Date(a.closes_at).getTime() > now);
     const nSt = ov.classes.reduce((s, c) => s + (+c.n || 0), 0), nDoing = ov.assignments.reduce((s, a) => s + (+a.n_doing || 0), 0);
@@ -298,11 +302,11 @@
     const cw = W - PL - PR, ch = H - PT - PB;
     const maxV = Math.max(4, ...rows.map((r) => Math.max(+r[opts.barKey] || 0, +r[opts.lineKey] || 0)));
     const nice = (v) => { const p = Math.pow(10, Math.floor(Math.log10(v || 1))); for (const m of [1, 2, 5, 10]) if (m * p >= v) return m * p; return v; };
-    const topV = nice(maxV);
+    const stepV = nice(maxV / 4), topV = Math.ceil(maxV / stepV) * stepV;   // vạch trục là bội số tròn (0, 20, 40, 60), không chia 4 phần lẻ
     const n = rows.length || 1, step = cw / n, bw = Math.max(6, Math.min(28, step * 0.56));
     const yOf = (v) => PT + ch - (v / topV) * ch;
     const xOf = (i) => PL + i * step + step / 2;
-    const grid = [0, 0.25, 0.5, 0.75, 1].map((f) => {
+    const grid = Array.from({ length: Math.round(topV / stepV) + 1 }, (_, k) => k * stepV / topV).map((f) => {
       const y = PT + ch * (1 - f), val = Math.round(topV * f);
       return `<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W - PR}" y2="${y.toFixed(1)}" class="adm-gline"/><text x="${PL - 6}" y="${(y + 4).toFixed(1)}" class="adm-axis" text-anchor="end">${val}</text>`;
     }).join("");
@@ -345,7 +349,7 @@
     ov.n_topups = +s.pending_topups || 0;
     const me = ov.me || {}, hr = new Date().getHours();
     const part = hr < 11 ? "buổi sáng" : hr < 14 ? "buổi trưa" : hr < 18 ? "buổi chiều" : "buổi tối";
-    const call = (me.title || me.name || "Thầy").trim();
+    const call = callName(me);
     const fmtAt = (iso) => {
       if (!iso) return "";
       const x = new Date(iso); if (isNaN(x)) return "";
@@ -3954,7 +3958,7 @@
     const prog = h("div", { class: "progress hidden" }, h("i", {})), msg = h("p", { class: "sub" });
     el.append(h("div", { class: "panel", style: "margin-top:16px" }, h("h3", {}, "Tải ngân hàng câu hỏi lên"),
       h("p", { class: "sub" }, "Chạy tools\\CAP_NHAT_DU_LIEU.bat trên máy để tạo data\\bank.js và data\\figs.js từ các file LaTeX, rồi chọn hai file đó ở đây. Câu đã có (cùng ID) sẽ được cập nhật, câu mới được thêm."),
-      h("div", { class: "form", style: "align-items:end" }, h("div", {}, h("label", { for: "fBank" }, "File bank.js"), fb), h("div", {}, h("label", { for: "fFigs" }, "File figs.js (hình vẽ)"), ff),
+      h("div", { class: "form", style: "align-items:end;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))" }, h("div", {}, h("label", { for: "fBank" }, "File bank.js"), fb), h("div", {}, h("label", { for: "fFigs" }, "File figs.js (hình vẽ)"), ff),
         h("label", { class: "chk full" }, deact, "Ẩn các câu đang có trên máy chủ nhưng không còn trong file bank.js (chỉ chọn khi file chứa đủ tất cả các khối)"),
         h("div", {}, h("button", { class: "btn", onclick: async (e) => {
           if (!fb.files[0] && !ff.files[0]) return KT.toast("Chọn ít nhất một file.", "bad");
@@ -3981,7 +3985,7 @@
       });
     }
     tbl.append(tbody);
-    el.append(h("div", { class: "section-t", style: "display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between" }, "Số câu theo bài (mục tiêu ~200 câu/bài)", bgSel), h("div", { class: "tbl-wrap" }, tbl));
+    el.append(h("div", { class: "section-t", style: "flex-wrap:wrap" }, h("span", { style: "flex:1;min-width:0" }, "Số câu theo bài (mục tiêu ~200 câu/bài)"), bgSel), h("div", { class: "tbl-wrap" }, tbl));
   }
   const readJsVar = (text, name) => {
     const i = text.indexOf("window." + name + "=");

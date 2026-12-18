@@ -2101,7 +2101,8 @@ body.gate-on{overflow:hidden}
 .fee-m{font-size:1.15rem;min-width:140px;text-align:center}
 .fee-sp{flex:1}
 .fee-kpis{margin-bottom:16px}
-.fee-kpis .kpi .n{font-size:1.25rem}
+.fee-kpis .kpi .n{font-size:1.25rem;white-space:nowrap}
+@media (max-width:560px){.fee-kpis .kpi .n{font-size:1.05rem}}
 .fee-kpis .kpi.ok .n{color:var(--ok)}
 .fee-kpis .kpi.warn .n{color:var(--bad)}
 .fee-filter{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
@@ -2144,8 +2145,9 @@ body.gate-on{overflow:hidden}
 .fee-list li b{display:block}.fee-list li small{color:var(--ink-3)}
 @media (max-width:700px){
   .fee-tbl thead{display:none}
-  .fee-tbl tr{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
-  .fee-tbl td{border:0;padding:2px 4px}
+  .fee-tbl,.fee-tbl tbody{display:block}
+  .fee-tbl tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .fee-tbl td{border:0;padding:2px 4px;white-space:normal;min-width:0}
   .fee-tbl td:nth-child(2){grid-column:2;grid-row:1;text-align:right}
   .fee-tbl td:nth-child(3)::before{content:"Học phí: ";color:var(--ink-3);font-size:12px}
   .fee-tbl td:nth-child(4)::before{content:"Đã đóng: ";color:var(--ink-3);font-size:12px}
@@ -2190,8 +2192,8 @@ body.gate-on{overflow:hidden}
 .cr-left.out{background:var(--bad-soft);color:var(--bad)}
 .cr-act{white-space:nowrap}
 .cr-act .btn{margin-right:4px}
-.cr-tools select,.cr-tools input{padding:10px 12px;border:1.5px solid var(--line-2);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px}
-.cr-tools select:focus,.cr-tools input:focus{outline:none;border-color:var(--brand);box-shadow:var(--ring)}
+.cr-tools select,.cr-tools input,.fee-filter select,.fee-filter input{padding:10px 12px;line-height:24px;border:1.5px solid var(--line-2);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px}
+.cr-tools select:focus,.cr-tools input:focus,.fee-filter select:focus,.fee-filter input:focus{outline:none;border-color:var(--brand);box-shadow:var(--ring)}
 .cr-tools .cr-amt input{min-width:0;width:84px;flex:none}
 @media (max-width:700px){.cr-act{white-space:normal}.cr-act .btn{margin:0 4px 4px 0}}
 .kt .kl-sm{font-size:8px;letter-spacing:-.02em}
@@ -3039,7 +3041,7 @@ body.bd-teach .top{visibility:hidden}
 .tp-qr dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;text-align:left;margin:12px 0}
 .tp-qr dt{color:var(--ink-3);font-size:13.5px}.tp-qr dd{margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tp-ref{font-size:18px;letter-spacing:.04em;color:var(--brand)}
-.shop{display:grid;gap:16px;margin-bottom:16px}
+.shop{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:16px}
 .shop-p h3{margin-top:0}
 .shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
 .shop-grid fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:4px;margin:0}
@@ -3300,8 +3302,8 @@ kbd.ckey{display:inline-block;padding:1px 8px;margin:0 2px;font-family:ui-monosp
 .tg-kpi{padding:16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
 .tg-kpi b{font-size:24px;font-weight:800;line-height:1.1;color:var(--brand)}
 .tg-kpi span{font-size:12.8px;color:var(--muted);font-weight:600}
-.tg-kpi.warn{border-color:#fca5a5;background:linear-gradient(135deg,#fff5f5,var(--surface))}
-.tg-kpi.warn b{color:#dc2626}
+.tg-kpi.warn{border-color:color-mix(in srgb,var(--bad) 40%,var(--line));background:linear-gradient(135deg,var(--bad-soft),var(--surface))}
+.tg-kpi.warn b{color:var(--bad)}
 .tg-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .tg-filt{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 320px;justify-content:flex-end}
 .tg-list{display:flex;flex-direction:column;gap:12px}
