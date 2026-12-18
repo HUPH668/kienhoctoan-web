@@ -61,6 +61,8 @@
   --key-blue-160:#cbd5e1; --key-gray-40:#f1f5f9; --key-indigo-800:#1e1b4b;
   /* chữ dùng màu khoá học / ghim (--ac, --pin là màu cố định): giao diện tối pha thêm --ink cho đủ tương phản */
   --accent-text-mix:100%;
+  /* riêng chữ màu khoá học (--ac) và ghim nhiệm vụ (--pin) trên nền nhạt: sáng pha 20% --ink cho đủ 4.5:1 */
+  --ac-text-mix:80%;
   /* gradient dùng nhiều chỗ (cố định) */
   --grad-acc:linear-gradient(135deg,#ffe170,#ffd23f 45%,#f4bd00);
   --grad-gold:linear-gradient(135deg,#ffe170,#f4b400);
@@ -78,7 +80,7 @@
     --pen:#ff6a62;
     --ok:#4cc985; --ok-soft:#14301f; --bad:#ff7b72; --bad-soft:#3a1a1c; --warn:#f0b54a; --warn-soft:#352812;
     --radar-1:#a894ff; --radar-2:#ffd23f; --chart-teal:#2aa5bd; --chart-blue:#4f8fd6; --chart-orange:#f08a5d; --chart-line:#ffdf6e; --grid:rgba(168,148,255,.08); --grid-strong:rgba(168,148,255,.14);
-    --on-brand:#14111f; --shadow:0 1px 0 rgba(0,0,0,.3),0 10px 28px -12px rgba(0,0,0,.6); --accent-text-mix:60%;
+    --on-brand:#14111f; --shadow:0 1px 0 rgba(0,0,0,.3),0 10px 28px -12px rgba(0,0,0,.6); --accent-text-mix:60%; --ac-text-mix:60%;
   }
 }
 :root[data-theme="dark"]{
@@ -88,7 +90,7 @@
   --pen:#ff6a62;
   --ok:#4cc985; --ok-soft:#14301f; --bad:#ff7b72; --bad-soft:#3a1a1c; --warn:#f0b54a; --warn-soft:#352812;
   --radar-1:#a894ff; --radar-2:#ffd23f; --chart-teal:#2aa5bd; --chart-blue:#4f8fd6; --chart-orange:#f08a5d; --chart-line:#ffdf6e; --grid:rgba(168,148,255,.08); --grid-strong:rgba(168,148,255,.14);
-  --on-brand:#14111f; --shadow:0 1px 0 rgba(0,0,0,.3),0 10px 28px -12px rgba(0,0,0,.6); --accent-text-mix:60%;
+  --on-brand:#14111f; --shadow:0 1px 0 rgba(0,0,0,.3),0 10px 28px -12px rgba(0,0,0,.6); --accent-text-mix:60%; --ac-text-mix:60%;
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
@@ -3176,7 +3178,7 @@ body.bd-teach .top{visibility:hidden}
 /* ================================================================
    HỆ THỐNG KHOÁ HỌC ONLINE & TRANG HỌC SINH TINH GỌN (LMS)
    ================================================================ */
-.ac-sky{--ac:#0284c7}.ac-indigo{--ac:#4f46e5}.ac-purple{--ac:#5b3fd0}.ac-amber{--ac:#d97706}.ac-rose{--ac:#e11d48}.ac-teal{--ac:#0d9488}.ac-emerald{--ac:#059669}
+.ac-sky{--ac:#0369a1}.ac-indigo{--ac:#4f46e5}.ac-purple{--ac:#5b3fd0}.ac-amber{--ac:#b45309}.ac-rose{--ac:#e11d48}.ac-teal{--ac:#0f766e}.ac-emerald{--ac:#047857}
 
 /* Bộ chọn nhiều khoá học (Đăng ký / Học sinh / Giáo viên) */
 .cpk{display:flex;flex-direction:column;gap:16px;margin:8px 0 4px}
@@ -3184,7 +3186,7 @@ body.bd-teach .top{visibility:hidden}
 .cpk-empty{font-size:13.5px;color:var(--muted)}
 .cpk-cnt{font-size:13px;font-weight:800;color:var(--brand);margin-right:2px}
 .cpk-tags{display:flex;flex-wrap:wrap;gap:8px}
-.cpk-tag{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:var(--r-pill);font-size:12.5px;font-weight:700;background:color-mix(in srgb,var(--ac,var(--brand-2)) 14%,var(--surface));color:color-mix(in srgb,var(--ac,var(--brand-2)) var(--accent-text-mix),var(--ink));border:1px solid color-mix(in srgb,var(--ac,var(--brand-2)) 32%,transparent)}
+.cpk-tag{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:var(--r-pill);font-size:12.5px;font-weight:700;background:color-mix(in srgb,var(--ac,var(--brand-2)) 14%,var(--surface));color:color-mix(in srgb,var(--ac,var(--brand-2)) var(--ac-text-mix),var(--ink));border:1px solid color-mix(in srgb,var(--ac,var(--brand-2)) 32%,transparent)}
 .cpk-tag button{border:0;background:none;color:inherit;cursor:pointer;font-size:15px;line-height:1;padding:0 1px;opacity:.75}
 .cpk-tag button:hover{opacity:1}
 .cpk-sec{display:flex;flex-direction:column;gap:8px}
@@ -3198,7 +3200,7 @@ body.bd-teach .top{visibility:hidden}
 .cpk-pill b{font-weight:700}
 .cpk-pill .cpk-ck{width:16px;height:16px;border-radius:var(--r-xs);border:1.5px solid var(--line-2,var(--line));display:grid;place-items:center;font-size:11px;color:transparent;flex:none;transition:all .15s}
 .cpk-pill:hover{border-color:var(--ac,var(--brand-2))}
-.cpk-pill.on{border-color:var(--ac,var(--brand-2));background:color-mix(in srgb,var(--ac,var(--brand-2)) 12%,var(--surface));color:color-mix(in srgb,var(--ac,var(--brand-2)) var(--accent-text-mix),var(--ink))}
+.cpk-pill.on{border-color:var(--ac,var(--brand-2));background:color-mix(in srgb,var(--ac,var(--brand-2)) 12%,var(--surface));color:color-mix(in srgb,var(--ac,var(--brand-2)) var(--ac-text-mix),var(--ink))}
 .cpk-pill.on .cpk-ck{background:var(--ac,var(--brand-2));border-color:var(--ac,var(--brand-2));color:var(--on-strong)}
 .cpk-grid-e{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .cpk-card{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--r-md);border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:all .15s}
@@ -3238,7 +3240,7 @@ body.bd-teach .top{visibility:hidden}
 /* Thanh chuyển nhanh các khoá đã đăng ký */
 .crs-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0}
 .crs-tab{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:var(--r-pill);border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:all .16s}
-.crs-tab:hover{border-color:var(--ac,var(--brand));color:color-mix(in srgb,var(--ac,var(--brand)) var(--accent-text-mix),var(--ink))}
+.crs-tab:hover{border-color:var(--ac,var(--brand));color:color-mix(in srgb,var(--ac,var(--brand)) var(--ac-text-mix),var(--ink))}
 .crs-tab.on{background:var(--ac,var(--brand));border-color:var(--ac,var(--brand));color:var(--on-strong);box-shadow:0 8px 18px -10px var(--ac,var(--brand))}
 .crs-tab.crs-add{border-style:dashed;color:var(--muted);font-weight:600}
 .crs-tab.crs-add:hover{border-color:var(--brand);color:var(--brand);background:var(--brand-soft)}
@@ -3247,7 +3249,7 @@ body.bd-teach .top{visibility:hidden}
 /* Banner khoá đang chọn */
 .cl-hero{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:24px;border-radius:var(--r-xl);background:linear-gradient(135deg,color-mix(in srgb,var(--ac,var(--brand-2)) 14%,var(--surface)),var(--surface));border:1.5px solid color-mix(in srgb,var(--ac,var(--brand-2)) 30%,var(--line))}
 .cl-hero-l{flex:1 1 320px;min-width:0}
-.cl-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:var(--r-pill);font-size:12.5px;font-weight:800;background:color-mix(in srgb,var(--ac,var(--brand-2)) 16%,var(--surface));color:color-mix(in srgb,var(--ac,var(--brand-2)) var(--accent-text-mix),var(--ink));margin-bottom:8px}
+.cl-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:var(--r-pill);font-size:12.5px;font-weight:800;background:color-mix(in srgb,var(--ac,var(--brand-2)) 16%,var(--surface));color:color-mix(in srgb,var(--ac,var(--brand-2)) var(--ac-text-mix),var(--ink));margin-bottom:8px}
 .cl-hero h2{margin:0 0 4px;font-size:clamp(20px,2.3vw,26px);font-weight:800;color:var(--ink)}
 .cl-hero p{margin:0;font-size:14.8px;color:var(--muted);line-height:1.55;max-width:60ch}
 .cl-hero-a{display:flex;gap:8px;flex-wrap:wrap}
@@ -3413,7 +3415,7 @@ button.tg-st:hover{border-color:var(--brand)}
   background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   box-shadow:0 8px 22px -12px rgba(29,25,52,.45);font:inherit;font-size:13.5px;font-weight:650;color:var(--ink);cursor:pointer;transition:opacity .25s,box-shadow .2s,border-color .2s}
 .tg-l:hover,.tg-l:focus-visible{border-color:var(--pin);box-shadow:0 0 0 3px color-mix(in srgb,var(--pin) 22%,transparent),0 10px 26px -12px rgba(29,25,52,.5)}
-.tg-ic{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font-size:12.5px;flex:none;background:color-mix(in srgb,var(--pin) 18%,transparent);color:color-mix(in srgb,var(--pin) var(--accent-text-mix),var(--ink))}
+.tg-ic{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font-size:12.5px;flex:none;background:color-mix(in srgb,var(--pin) 18%,transparent);color:color-mix(in srgb,var(--pin) var(--ac-text-mix),var(--ink))}
 .tg-ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tg-l.teacher .tg-ic{background:var(--pin);color:var(--on-strong)}
 .tg-l.top{font-size:15px;padding:8px 16px 8px 8px;border:2px solid var(--accent-2);background:var(--surface);max-width:280px;
@@ -3429,7 +3431,7 @@ button.tg-st:hover{border-color:var(--brand)}
 .tg-done p{margin:0 0 8px;color:var(--ink-2);font-size:13.5px}
 .tg-hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);margin:0;padding:4px 12px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--surface) 85%,transparent);border:1px solid var(--line);font-size:12px;color:var(--ink-3);white-space:nowrap;transition:opacity .4s;pointer-events:none}
 .tg-hint.off{opacity:0}
-.tg-md .tg-badge{display:inline-block;padding:2px 10px;border-radius:var(--r-pill);font-size:12px;font-weight:800;background:color-mix(in srgb,var(--pin) 16%,transparent);color:color-mix(in srgb,var(--pin) var(--accent-text-mix),var(--ink))}
+.tg-md .tg-badge{display:inline-block;padding:2px 10px;border-radius:var(--r-pill);font-size:12px;font-weight:800;background:color-mix(in srgb,var(--pin) 16%,transparent);color:color-mix(in srgb,var(--pin) var(--ac-text-mix),var(--ink))}
 .tg-md h3{margin:8px 0 6px}
 .tg-why{font-size:13.5px;color:var(--ink-2);background:var(--surface-2);border-radius:var(--r-md);padding:8px 10px}
 .tg-dock{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}

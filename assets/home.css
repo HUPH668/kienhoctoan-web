@@ -51,7 +51,7 @@
   --s1:0 2px 14px rgba(0,0,0,.35); --s2:0 16px 40px -10px rgba(0,0,0,.54); --s3:0 28px 64px -12px rgba(0,0,0,.72);
   /* biến của pub.css ở nền tối: viền rê chuột theo màu chính, chữ màu thương hiệu pha --ink, bàn phiếu rèn chữ tối */
   --live-ink:var(--live); --live-amber-ink:#D97706;
-  --accent-text-mix:60%; --blue-bd:color-mix(in srgb,var(--primary) 55%,transparent); --blue-bd-strong:color-mix(in srgb,var(--primary) 70%,transparent);
+  --accent-text-mix:60%; --ac-text-mix:60%; --blue-bd:color-mix(in srgb,var(--primary) 55%,transparent); --blue-bd-strong:color-mix(in srgb,var(--primary) 70%,transparent);
   --blue-bd-soft:color-mix(in srgb,var(--primary) 35%,transparent); --blue-bd-ic:color-mix(in srgb,var(--primary) 35%,transparent); --blue-hover:var(--glass-soft);
   --line-hover:var(--bd-strong); --line-hover-2:var(--bd-strong); --chip-hover:var(--glass-soft);
   --lw-desk:var(--glass-soft); --lw-desk-dot:var(--bd-strong); --lw-dot:#a3acbd; --ab-founder-2:var(--glass-soft); --callout-1:var(--card); --callout-2:var(--card);
@@ -68,7 +68,7 @@
   --s1:0 2px 14px rgba(0,0,0,.44); --s2:0 16px 40px -10px rgba(0,0,0,.64); --s3:0 28px 64px -12px rgba(0,0,0,.82);
   /* biến của pub.css ở nền tối: viền rê chuột theo màu chính, chữ màu thương hiệu pha --ink, bàn phiếu rèn chữ tối */
   --live-ink:var(--live); --live-amber-ink:#D97706;
-  --accent-text-mix:60%; --blue-bd:color-mix(in srgb,var(--primary) 55%,transparent); --blue-bd-strong:color-mix(in srgb,var(--primary) 70%,transparent);
+  --accent-text-mix:60%; --ac-text-mix:60%; --blue-bd:color-mix(in srgb,var(--primary) 55%,transparent); --blue-bd-strong:color-mix(in srgb,var(--primary) 70%,transparent);
   --blue-bd-soft:color-mix(in srgb,var(--primary) 35%,transparent); --blue-bd-ic:color-mix(in srgb,var(--primary) 35%,transparent); --blue-hover:var(--glass-soft);
   --line-hover:var(--bd-strong); --line-hover-2:var(--bd-strong); --chip-hover:var(--glass-soft);
   --lw-desk:var(--glass-soft); --lw-desk-dot:var(--bd-strong); --lw-dot:#a3acbd; --ab-founder-2:var(--glass-soft); --callout-1:var(--card); --callout-2:var(--card);

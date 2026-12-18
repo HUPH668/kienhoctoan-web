@@ -1333,8 +1333,8 @@
   }
 
   /* ----- Quả cầu nhiệm vụ: việc thầy giao trước, rồi nhiệm vụ hôm nay, sổ câu sai, rồi kế hoạch tuần do hệ thống tự đề xuất ----- */
-  const GC = { asg: ["Thầy giao", "📘", "#4f46e5"], rem: ["Bắt buộc", "🔥", "#d97706"], essay: ["Thầy giao", "✍", "#4f46e5"], doing: ["Đang làm dở", "↻", "#0284c7"],
-    mis: ["Nhiệm vụ hôm nay", "★", "#5b3fd0"], rev: ["Sổ câu sai", "📌", "#e11d48"], weak: ["Kế hoạch tuần", "⚡", "#ea580c"], next: ["Kế hoạch tuần", "📗", "#0d9488"],
+  const GC = { asg: ["Thầy giao", "📘", "#4f46e5"], rem: ["Bắt buộc", "🔥", "#b45309"], essay: ["Thầy giao", "✍", "#4f46e5"], doing: ["Đang làm dở", "↻", "#0369a1"],
+    mis: ["Nhiệm vụ hôm nay", "★", "#5b3fd0"], rev: ["Sổ câu sai", "📌", "#e11d48"], weak: ["Kế hoạch tuần", "⚡", "#c2410c"], next: ["Kế hoạch tuần", "📗", "#0f766e"],
     wk: ["Kế hoạch tuần", "🏁", "#2563eb"] };
   const WHY = { asg: "Thầy giao cho lớp, có hạn nộp. Việc thầy giao luôn đứng đầu.", essay: "Bài tự luận thầy giao, nộp ảnh bài làm trước hạn.", doing: "Bài em đang làm dở, đồng hồ vẫn chạy.",
     mis: "Khoảng 15 phút: câu em từng sai, bài em đang yếu và vài câu khó hơn một chút.", rev: "Ôn lại đúng lúc sắp quên giúp nhớ lâu, không mất điểm lặp lại." };

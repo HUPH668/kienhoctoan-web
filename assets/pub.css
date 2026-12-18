@@ -18,7 +18,8 @@ body.pub, body:not(.in){
   --brand:#4527a0; --brand-2:#5b3fd0; --brand-soft:#ebe6fb; --brand-deep:#2f1a73; --on-brand:#fff;
   --accent:#ffd23f; --accent-2:#f4bd00; --accent-soft:#fff5cc; --on-accent:#1d1934;
   --ok:#1d7a47; --ok-soft:#e1f3e8; --bad:#c62828; --bad-soft:#fbe5e4; --warn:#9c5d00; --warn-soft:#fdf0d8;
-  --accent-text-mix:100%; /* phần công khai luôn sáng: chữ màu khoá học không pha (xem style.css) */
+  --accent-text-mix:100%; /* phần công khai luôn sáng: chữ màu cố định không pha (xem style.css) */
+  --ac-text-mix:80%;
   --grad-brand:linear-gradient(135deg,#6a4be0 0%,#4527a0 52%,#2f1a73 100%);
   --grad-night:radial-gradient(120% 90% at 0% 0%,#5b3fd0 0%,rgba(91,63,208,0) 55%),radial-gradient(90% 80% at 100% 100%,#7a2fb8 0%,rgba(122,47,184,0) 60%),#23125e;
   --sh-1:var(--s1); --sh-2:var(--s2); --sh-3:var(--s3); --shadow:var(--s2);
