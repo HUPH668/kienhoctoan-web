@@ -1158,7 +1158,7 @@
 
     const COLORS = [
       ["purple", "Tím chàm", "#5b3fd0"],
-      ["gold", "Vàng nổi bật", "#d99800"],
+      ["gold", "Vàng nổi bật", "#a16207"],
       ["rose", "Hồng ruby", "#be185d"],
       ["teal", "Xanh ngọc", "#0f766e"],
       ["indigo", "Xanh chàm", "#1d4ed8"],

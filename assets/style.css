@@ -61,7 +61,7 @@
   --key-blue-160:#cbd5e1; --key-gray-40:#f1f5f9; --key-indigo-800:#1e1b4b;
   /* chữ dùng màu khoá học / ghim (--ac, --pin là màu cố định): giao diện tối pha thêm --ink cho đủ tương phản */
   --accent-text-mix:100%;
-  /* riêng chữ màu khoá học (--ac) và ghim nhiệm vụ (--pin) trên nền nhạt: sáng pha 20% --ink cho đủ 4.5:1 */
+  /* riêng chữ màu khoá học (--ac), ghim nhiệm vụ (--pin), bộ đề (--hcc) trên nền nhạt: sáng pha 20% --ink cho đủ 4.5:1 */
   --ac-text-mix:80%;
   /* gradient dùng nhiều chỗ (cố định) */
   --grad-acc:linear-gradient(135deg,#ffe170,#ffd23f 45%,#f4bd00);
@@ -3167,9 +3167,9 @@ body.bd-teach .top{visibility:hidden}
 .hc-adm-card{position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 16px 16px 20px;display:flex;flex-direction:column;gap:8px}
 .hc-adm-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--hcc,var(--brand-2))}
 .hc-adm-card.off{opacity:.6}
-.hc-c-purple{--hcc:#5b3fd0}.hc-c-gold{--hcc:#d99800}.hc-c-rose{--hcc:#be185d}.hc-c-teal{--hcc:#0f766e}.hc-c-indigo{--hcc:#1d4ed8}.hc-c-emerald{--hcc:#047857}
+.hc-c-purple{--hcc:#5b3fd0}.hc-c-gold{--hcc:#a16207}.hc-c-rose{--hcc:#be185d}.hc-c-teal{--hcc:#0f766e}.hc-c-indigo{--hcc:#1d4ed8}.hc-c-emerald{--hcc:#047857}
 .hc-adm-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.hc-adm-bd{font-size:12px;font-weight:800;padding:4px 12px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--hcc,var(--brand-2)) 14%,transparent);color:color-mix(in srgb,var(--hcc,var(--brand-2)) var(--accent-text-mix),var(--ink))}
+.hc-adm-bd{font-size:12px;font-weight:800;padding:4px 12px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--hcc,var(--brand-2)) 14%,transparent);color:color-mix(in srgb,var(--hcc,var(--brand-2)) var(--ac-text-mix),var(--ink))}
 .hc-adm-t{font-size:16px;color:var(--ink);line-height:1.3}
 .hc-adm-s{margin:0;font-size:13.5px;color:var(--muted);line-height:1.45}
 .hc-adm-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);padding-top:4px;border-top:1px dashed var(--line)}
