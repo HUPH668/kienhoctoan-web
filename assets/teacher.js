@@ -893,9 +893,9 @@
           const missing = p.n_src > 0 && p.n < p.n_src;
           const isLive = p.active && !/^LocCauHoiID/i.test(p.title || "");
           const badges = [];
-          if (p.province) badges.push(h("span", { class: "pill", style: "background:#e0f2fe;color:#0369a1;font-size:11.5px" }, p.province));
+          if (p.province) badges.push(h("span", { class: "pill", style: "background:color-mix(in srgb,var(--chart-blue) 14%,var(--surface));color:color-mix(in srgb,var(--chart-blue) var(--ac-text-mix),var(--ink));font-size:11.5px" }, p.province));
           if (p.scope === "PROVINCE") badges.push(h("span", { class: "pill warn", style: "font-size:11.5px" }, "Đề chung Sở GD"));
-          else if (p.scope === "STRUCT") badges.push(h("span", { class: "pill", style: "background:#fef3c7;color:#92400e;font-size:11.5px" }, "Cấu trúc Sở GD"));
+          else if (p.scope === "STRUCT") badges.push(h("span", { class: "pill", style: "background:var(--warn-soft);color:var(--warn);font-size:11.5px" }, "Cấu trúc Sở GD"));
           (p.tags || []).forEach((tg) => badges.push(h("span", { class: "pm-tag" }, tg)));
           const tagsEl = badges.length ? h("div", { class: "pm-tags" }, ...badges) : null;
 
@@ -3290,15 +3290,15 @@
         h("button", { type: "button", class: "btn ghost sm", onclick: () => openDuplicatesModal() }, "Tìm & Gộp tài khoản trùng")));
       return;
     }
-    const box = h("div", { class: "panel", style: "margin-bottom:16px;border:1.5px solid #fca5a5;background:linear-gradient(135deg,#fff5f5,var(--surface))" });
+    const box = h("div", { class: "panel", style: "margin-bottom:16px;border:1.5px solid color-mix(in srgb,var(--bad) 45%,var(--line));background:linear-gradient(135deg,var(--bad-soft),var(--surface))" });
     box.append(h("div", { class: "review-t", style: "margin-bottom:12px" },
-      h("h3", { style: "margin:0;color:#b91c1c" }, "🔔 Yêu cầu đặt lại mã PIN (" + reqs.length + ")"),
+      h("h3", { style: "margin:0;color:var(--bad)" }, "🔔 Yêu cầu đặt lại mã PIN (" + reqs.length + ")"),
       h("span", { class: "sp" }),
       h("button", { type: "button", class: "btn ghost sm", onclick: () => openDuplicatesModal() }, "Tìm & Gộp tài khoản trùng")));
     const list = h("div", { style: "display:flex;flex-direction:column;gap:8px" });
     reqs.forEach((r) => {
-      const pinIn = h("input", { type: "text", inputmode: "numeric", maxlength: 6, placeholder: "PIN 6 số (trống = tự sinh)", style: "width:170px;padding:8px 12px;font-size:13px" });
-      const row = h("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;border-radius:11px;background:var(--surface);border:1px solid var(--line)" },
+      const pinIn = h("input", { type: "text", inputmode: "numeric", maxlength: 6, class: "mini", placeholder: "PIN 6 số (trống = tự sinh)", style: "width:200px;font-size:13px" });
+      const row = h("div", { style: "display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;border-radius:var(--r-md);background:var(--surface);border:1px solid var(--line)" },
         h("div", { style: "min-width:200px;flex:1" },
           h("div", {}, h("b", {}, r.name), " · SBD ", h("code", { class: "mono", style: "font-weight:800;color:var(--brand)" }, r.code),
             r.class_name ? " · " + r.class_name : (r.grade ? " · Khối " + r.grade : "")),
