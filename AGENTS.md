@@ -160,7 +160,7 @@ Biến dùng chung giữa các file trong `assets/` (`KT`, `OMR`, `KT_CONFIG`) �
 Có thư mục `graphify-out/` (không commit, mỗi máy tự dựng) thì tra graph trước khi đọc mò từng file. Máy chưa cài graphify thì bỏ qua mục này.
 - Đọc `graphify-out/GRAPH_REPORT.md` để biết các cụm chức năng và hàm trung tâm.
 - Tìm nhanh: `graphify def <hàm>`, `graphify callers <hàm>`, `graphify outline <file>`, `graphify explain "<hàm>()"`.
-- Trước khi sửa hàm dùng chung (nhất là trong `student.js`, `teacher.js`, `functions/_lib.js`): `graphify affected "<hàm>()"` để xem chỗ nào bị ảnh hưởng.
+- Trước khi sửa hàm dùng chung (nhất là trong `student.js`, `teacher.js`, `functions/_lib.js`): `graphify affected "<hàm>()"` để xem chỗ nào bị ảnh hưởng. Hàm được gọi từ hàm trung tâm (`render`, `fail`, `renderLogin`…) thì thêm `--depth 1`, vì mặc định 2 tầng sẽ kéo ra gần cả trang. Rồi chạy `graphify callers <hàm>` để có số dòng và đối chiếu bằng ripgrep (`affected` không đối chiếu).
 - Graph chỉ là bản đồ. Vẫn đọc code thật trước khi sửa.
 - Sau khi sửa code mà chưa commit: `graphify update .` (không tốn phí). Graph chỉ tự cập nhật sau commit khi máy đã chạy `graphify hook install`.
 - Thư viện bên thứ ba (`assets/vendor/`, `assets/katex/`, `*.min.js`) bị loại trong `.graphifyignore`. Thêm thư viện mới thì đặt vào `assets/vendor/`.
