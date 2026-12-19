@@ -3,7 +3,7 @@
 // Mọi số liệu lấy từ dữ liệu thật (pub_papers / bộ đề quản trị); không có lượt xem vì hệ thống chưa ghi nhận.
 // Phần chuyển động nằm ở assets/home.js; không có JS thì trang vẫn đọc được và mọi liên kết vẫn bấm được.
 import { BRAND, GRADES, KIND, esc, kindPath, newest, papersInCollection, paperPath, fmtDate, SEASONS } from "./_lib.js";
-import { KIND_SHORT, I, LOGO, shortTitle } from "./_ui.js";
+import { KIND_SHORT, I, LOGO, shortTitle } from "./_ui-base.js";
 
 const GRADE_META = {
   1: ["#0D9488", "Số học phạm vi 100", "Hình phẳng cơ bản"],
