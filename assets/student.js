@@ -2274,7 +2274,7 @@
     const c = p.counts || {};
     KT.confirm(p.title, "Đề gồm <b>" + p.n + " câu</b>" + (c.TF || c.SA ? " (" + [c.MC ? c.MC + " trắc nghiệm" : "", c.TF ? c.TF + " đúng/sai" : "", c.SA ? c.SA + " trả lời ngắn" : ""].filter(Boolean).join(", ") + ")" : "")
       + ", làm trong <b>" + p.minutes + " phút</b>. Câu hỏi và phương án giữ đúng thứ tự như đề gốc. Đồng hồ vẫn chạy nếu em thoát ra giữa chừng."
-      + (cost > 1 ? " Đây là <b>đề đặc biệt</b>: lần đầu dùng <b>" + cost + " điểm làm bài</b> (em còn " + (credit ? credit.credits : "?") + " điểm), làm lại chỉ 1 điểm." : creditLine()), "Bắt đầu", go);
+      + (cost > 1 ? " Đây là <b>đề đặc biệt</b>: lần đầu dùng <b>" + cost + " điểm làm bài</b> (em còn " + (credit ? credit.credits : "?") + " điểm), làm lại chỉ 1 điểm." : creditLine()), "Bắt đầu", go, "Huỷ", { wait: true });
   }
 
   /* ----- Sổ câu sai ----- */
@@ -2683,7 +2683,7 @@
     };
     if (noCredit()) return creditOut();
     KT.confirm(bp.title, "Đề gồm <b>" + bp.counts.MC + " câu trắc nghiệm</b> (" + esc(KT.bpScope(bp)) + "), làm trong <b>" + bp.minutes + " phút</b>. "
-      + "Mỗi lần thi em nhận một đề khác nhau. Đồng hồ vẫn chạy nếu em thoát ra giữa chừng." + creditLine(), "Bắt đầu", go);
+      + "Mỗi lần thi em nhận một đề khác nhau. Đồng hồ vẫn chạy nếu em thoát ra giữa chừng." + creditLine(), "Bắt đầu", go, "Huỷ", { wait: true });
   }
   function improveBp(keys, extra) {
     const g = +keys[0].split("-")[0], one = keys.length === 1;
@@ -2739,7 +2739,7 @@
       try { const p = await rpc("start_attempt", { p_assignment: a.id }); lastCtx = null; startExam(p); } catch (e) { remErr(e); }
     };
     if (a.doing) return go();
-    KT.confirm(a.title, "Bài gồm <b>" + a.n_q + " câu</b>, làm trong <b>" + a.minutes + " phút</b>. Đồng hồ bắt đầu chạy khi em bấm Bắt đầu và vẫn chạy nếu em thoát ra.", "Bắt đầu", go);
+    KT.confirm(a.title, "Bài gồm <b>" + a.n_q + " câu</b>, làm trong <b>" + a.minutes + " phút</b>. Đồng hồ bắt đầu chạy khi em bấm Bắt đầu và vẫn chạy nếu em thoát ra.", "Bắt đầu", go, "Huỷ", { wait: true });
   }
   async function viewAttempt(id, kind) {
     try {
@@ -2813,7 +2813,7 @@
   function remErr(e) {
     const rid = e && e.data && e.data.remedial;
     if (!rid) return fail(e);
-    KT.confirm("Cần làm bài bổ sung trước", "Ở lần kiểm tra trước, em còn yếu một số bài học. Em hãy làm <b>bài bổ sung khoảng 10 câu</b> mức nhận biết – thông hiểu (20 phút) để củng cố, sau đó mới làm lại được bài kiểm tra.", "Làm bài bổ sung", () => startRemedial(rid));
+    KT.confirm("Cần làm bài bổ sung trước", "Ở lần kiểm tra trước, em còn yếu một số bài học. Em hãy làm <b>bài bổ sung khoảng 10 câu</b> mức nhận biết – thông hiểu (20 phút) để củng cố, sau đó mới làm lại được bài kiểm tra.", "Làm bài bổ sung", () => startRemedial(rid), "Huỷ", { wait: true });
   }
   function remedialBlock() {
     const box = h("div", { class: "remblock" }, h("div", { class: "rb-head" }, h("h2", {}, "Bài bổ sung cần làm"),

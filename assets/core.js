@@ -6,18 +6,27 @@
   const KT = (window.KT = {});
 
   /* ---------- DOM ---------- */
-  // nút đang xử lí: khi hàm bấm nút / gửi form trả về Promise, nút hiện vòng xoay và tạm khoá cho tới khi xong
+  // nút .btn đang xử lí: khi hàm bấm nút / gửi form trả về Promise, nút hiện vòng xoay và bị khoá (disabled) ngay,
+  // không bấm được nữa (kể cả bằng phím) cho tới khi xong. Xong thì mở lại, trừ khi chính hàm đã tự đặt disabled
+  // (ví dụ "✓ Đã báo lỗi" khoá luôn, hoặc tự mở lại khi lỗi): khi đó giữ đúng như hàm để lại.
   const busyWrap = (el, k, fn) => function (e) {
-    const r = fn.call(this, e);
-    if (r && typeof r.then === "function") {
-      const b = k === "onsubmit" ? el.querySelector("button[type=submit], button:not([type])") : el;
-      if (b && !b.classList.contains("is-loading")) {
-        const t = setTimeout(() => b.classList.add("is-loading"), 120);   // việc nhanh thì không nháy vòng xoay
-        b.setAttribute("aria-busy", "true");
-        const done = () => { clearTimeout(t); b.classList.remove("is-loading"); b.removeAttribute("aria-busy"); };
-        r.then(done, done);
-      }
-    }
+    const b = k === "onsubmit" ? el.querySelector("button[type=submit], button:not([type])") : el;
+    if (!b || !b.classList.contains("btn")) return fn.call(this, e);
+    if (b.getAttribute("aria-busy") === "true") { if (k === "onsubmit") e.preventDefault(); return; }
+    const was = b.disabled;
+    b.disabled = true; b.setAttribute("aria-busy", "true"); b.classList.add("is-loading");
+    let touched = false;   // hàm tự đổi disabled trong lúc chạy
+    const mo = new MutationObserver(() => { touched = true; });
+    mo.observe(b, { attributes: true, attributeFilter: ["disabled"] });
+    const done = () => {
+      touched = touched || mo.takeRecords().length > 0; mo.disconnect();
+      b.classList.remove("is-loading"); b.removeAttribute("aria-busy");
+      if (!touched) b.disabled = was;
+      if (document.activeElement === document.body && document.contains(b) && !b.disabled) try { b.focus({ preventScroll: true }); } catch (x) { }
+    };
+    let r;
+    try { r = fn.call(this, e); } catch (x) { done(); throw x; }
+    if (r && typeof r.then === "function") r.then(done, done); else done();
     return r;
   };
   const h = (tag, attrs = {}, ...kids) => {
@@ -438,10 +447,18 @@
       h("p", { class: "omr-res-sum" }, nWrong ? "Cần xem lại " + nWrong + " trên " + n + " câu (số câu theo đề mã " + (p.made || "") + ")." : "Làm đúng tất cả " + n + " câu trắc nghiệm."),
       grid, p.essay && KT.essay ? KT.essay.essayBlock(p.essay) : null);
   };
-  KT.confirm = (title, html, okLabel, onOk, cancel = "Huỷ") => {
-    const close = KT.modal([h("h3", {}, title), h("p", { html }), h("div", { class: "acts" },
-      h("button", { class: "btn ghost", onclick: () => close() }, cancel),
-      h("button", { class: "btn", onclick: () => { close(); onOk(); } }, okLabel))]);
+  // opts.wait: nếu onOk trả về Promise thì giữ hộp thoại, nút xác nhận hiện vòng xoay, khoá nút Huỷ / Esc / bấm nền cho tới khi xong rồi mới đóng
+  KT.confirm = (title, html, okLabel, onOk, cancel = "Huỷ", opts = {}) => {
+    const mo = {};
+    const no = h("button", { class: "btn ghost", onclick: () => close() }, cancel);
+    const close = KT.modal([h("h3", {}, title), h("p", { html }), h("div", { class: "acts" }, no,
+      h("button", { class: "btn", onclick: () => {
+        if (!opts.wait) { close(); onOk(); return; }
+        const r = onOk();
+        if (!r || typeof r.then !== "function") { close(); return; }
+        mo.sticky = true; no.disabled = true;
+        return r.finally(close);
+      } }, okLabel))], mo);
   };
   KT.toast = (msg, kind = "") => {
     let root = document.getElementById("toastRoot");

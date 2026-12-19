@@ -224,6 +224,8 @@ a{color:var(--brand)}
 .btn.is-loading::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2.5px solid currentColor;border-color:var(--on-brand) var(--on-brand) transparent transparent;animation:spin .7s linear infinite}
 .btn.ghost.is-loading::after{border-color:var(--brand) var(--brand) transparent transparent}
 .btn.acc.is-loading::after{border-color:var(--on-accent) var(--on-accent) transparent transparent}
+.btn.is-loading[disabled],.btn.is-loading[disabled]:hover{opacity:1;cursor:progress}   /* đang xử lí: khoá nhưng không mờ như nút tắt */
+.btn.acc.is-loading[disabled]{background:var(--grad-acc)}
 @keyframes spin{to{transform:rotate(360deg)}}
 .terms{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .terms .btn{width:100%}
