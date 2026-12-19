@@ -1391,7 +1391,7 @@
   function planMarks() {
     const M = store.get(PKEY(), {}), hist = home.history || [];
     let ch = false;
-    for (const [id, m] of Object.entries(M)) {
+    for (const m of Object.values(M)) {
       if (m.done) continue;
       if (hist.some((r) => new Date(r.submitted_at).getTime() > m.at && ymd(new Date(r.submitted_at)) === ymd(new Date(m.at)))) { m.done = ymd(new Date()); ch = true; }
     }
@@ -1531,49 +1531,6 @@
     // 7. Đề thi tiêu biểu của khoá
     w.append(coursePaperSection(c, true));
   }
-  // số câu đã làm mỗi ngày (từ các bài đã nộp)
-  function activity(n) {
-    const t = new Date(), days = [];
-    for (let i = n - 1; i >= 0; i--) { const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() - i); days.push({ d, k: d.toDateString(), q: 0, b: 0 }); }
-    const by = Object.fromEntries(days.map((x) => [x.k, x]));
-    (home.history || []).forEach((r) => { const x = by[new Date(r.submitted_at).toDateString()]; if (x) { x.q += +r.n || 0; x.b++; } });
-    const WD2 = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
-    return { total: days.reduce((s, x) => s + x.q, 0), nb: days.reduce((s, x) => s + x.b, 0),
-      pts: days.map((x) => ({ lab: n <= 7 ? WD2[x.d.getDay()] : x.d.getDate() + "/" + (x.d.getMonth() + 1), v: x.q,
-        tip: x.d.toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit" }) + "<br><b>" + x.q + " câu</b>, " + x.b + " bài" })) };
-  }
-  // biểu đồ đường cong mượt, tô chuyển màu, vẽ dần khi hiện
-  function smoothChart(pts) {
-    const W = 640, H = 240, L = 36, Rr = 14, T = 16, Bb = 30, n = pts.length;
-    const mx = Math.max(4, ...pts.map((p) => p.v)), step = Math.ceil(mx / 4), top = step * 4;
-    const x = (i) => L + (W - L - Rr) * (n <= 1 ? 0.5 : i / (n - 1)), y = (v) => T + (H - T - Bb) * (1 - v / top);
-    const P = pts.map((p, i) => [x(i), y(p.v)]);
-    let d = "M" + P[0][0].toFixed(1) + "," + P[0][1].toFixed(1);
-    for (let i = 0; i < P.length - 1; i++) {   // Catmull–Rom → Bézier, kẹp để không vượt dưới trục
-      const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2;
-      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, Math.min(y(0), p1[1] + (p2[1] - p0[1]) / 6)], c2 = [p2[0] - (p3[0] - p1[0]) / 6, Math.min(y(0), p2[1] - (p3[1] - p1[1]) / 6)];
-      d += "C" + c1.map((v) => v.toFixed(1)).join(",") + " " + c2.map((v) => v.toFixed(1)).join(",") + " " + p2[0].toFixed(1) + "," + p2[1].toFixed(1);
-    }
-    let g = "";
-    for (let v = 0; v <= top; v += step) g += '<line class="gl" x1="' + L + '" x2="' + (W - Rr) + '" y1="' + y(v) + '" y2="' + y(v) + '"/><text class="ax" x="' + (L - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + v + "</text>";
-    const every = n > 10 ? Math.ceil(n / 8) : 1;
-    pts.forEach((p, i) => { if (i % every === 0 || i === n - 1) g += '<text class="ax" x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle">' + KT.esc(p.lab) + "</text>"; });
-    let hits = "";
-    pts.forEach((p, i) => { hits += '<g class="hit" data-tip="' + KT.esc(p.tip).replace(/&lt;(\/?b|br)&gt;/g, "<$1>") + '"><rect x="' + (x(i) - (W - L) / n / 2) + '" y="' + T + '" width="' + ((W - L) / n) + '" height="' + (H - T - Bb) + '" fill="transparent"/><line class="xh" x1="' + x(i) + '" x2="' + x(i) + '" y1="' + y(p.v) + '" y2="' + y(0) + '"/>'
-      + (p.v ? '<circle class="dot" cx="' + x(i) + '" cy="' + y(p.v) + '" r="4.5"/>' : "") + "</g>"; });
-    const el = h("div", { class: "schart", html: '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Số câu em làm mỗi ngày"><defs>'
-      + '<linearGradient id="scL" x1="0" x2="1"><stop offset="0" stop-color="#4527a0"/><stop offset=".55" stop-color="#8b4fe0"/><stop offset="1" stop-color="#e44fb4"/></linearGradient>'
-      + '<linearGradient id="scA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b4fe0" stop-opacity=".28"/><stop offset="1" stop-color="#8b4fe0" stop-opacity="0"/></linearGradient></defs>'
-      + g + '<path class="sc-area" d="' + d + "L" + x(n - 1) + "," + y(0) + "L" + x(0) + "," + y(0) + 'Z" fill="url(#scA)"/><path class="sc-ln" d="' + d + '" stroke="url(#scL)" pathLength="1"/>' + hits + "</svg>" });
-    return KT.tipify(el);
-  }
-  // tiến độ từng chương: gom mức nắm vững các bài theo chương, chương làm nhiều gần đây đứng trước
-  function chapterProgress() {
-    const agg = KT.aggMastery(home.mastery), M = {};
-    agg.lessons.forEach((x) => { const L = LESSON[x.key]; if (!L) return; const k = L.g + "-" + L.c; const o = (M[k] = M[k] || { g: L.g, c: L.c, name: L.cname, m: 0, w: 0, nl: 0 }); o.m += x.m * x.w; o.w += x.w; o.nl++; });
-    const recent = {}; (home.history || []).forEach((r, i) => { if (r.grade) recent[r.grade] = Math.max(recent[r.grade] || 0, 60 - i); });
-    return Object.values(M).map((o) => Object.assign(o, { m: o.w ? o.m / o.w : 0 })).sort((a, b) => ((recent[b.g] || 0) - (recent[a.g] || 0)) || b.w - a.w);
-  }
   // các việc cần làm (dùng cho thẻ nhiệm vụ và chuông thông báo), tính từ dữ liệu thật
   /* học phí: học sinh chỉ xem trạng thái */
   const FEE_ST = { paid: "Đã đóng", partial: "Đóng thiếu", late: "Quá hạn", unpaid: "Chưa đóng", free: "Được miễn", nofee: "Chưa có" };
@@ -1649,26 +1606,6 @@
     return items.sort((a, b) => a.pri - b.pri);
   }
   const MIC = { rem: "!", asg: "✎", doing: "↻", mis: "★", rev: "⟲", live: "●", fee: "₫", essay: "✍" };
-  function missionGrid(items) {
-    const grid = h("div", { class: "mgrid" });
-    const card = (it, done) => h("article", { class: "mcard m-" + it.k + (done ? " done" : "") + (it.urgent ? " urgent" : "") },
-      h("div", { class: "mc-top" }, h("span", { class: "mc-ic", "aria-hidden": "true" }, MIC[it.k] || "•"), h("span", { class: "mc-st" }, done ? "Đã hoàn thành" : it.st)),
-      h("h3", {}, it.t), h("p", {}, it.s),
-      it.prog != null ? h("div", { class: "mc-prog", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(it.prog * 100)) }, h("i", { style: "--w:" + Math.round(it.prog * 100) + "%" })) : null,
-      h("div", { class: "mc-foot" }, it.xp ? h("span", { class: "mc-xp" }, it.xp) : h("span", {}),
-        done ? h("span", { class: "mc-end" }, h("span", { class: "mc-done" }, svg("check"), "Xong"), it.go ? h("button", { class: "btn ghost sm", onclick: it.go }, "Xem kết quả") : null)
-          : h("button", { class: "btn sm" + (it.pri <= 1 ? " acc" : ""), onclick: it.go }, it.cta)));
-    items.forEach((it) => grid.append(card(it)));
-    const ms = home.mission, rv = home.review || {};
-    if (ms && ms.status === "done") grid.append(card({ k: "mis", t: "Nhiệm vụ hôm nay", s: "Hoàn thành với " + fmt(ms.score) + " điểm. Hẹn em ngày mai để giữ chuỗi " + (home.streak || 0) + " ngày học.", xp: "Đã nhận thưởng", prog: 1,
-      go: () => viewAttempt(ms.id) }, true));
-    if (!rv.due && (rv.total || rv.mastered)) grid.append(card({ k: "rev", t: "Ôn câu sai", s: "Chưa có câu nào đến hạn. Lần ôn tiếp theo: " + (rv.next ? hm(rv.next) : "–") + ".", xp: "Đã thuộc " + (rv.mastered || 0) + " câu",
-      prog: (rv.mastered || 0) / Math.max(1, (rv.total || 0) + (rv.mastered || 0)) }, true));
-    if (!grid.children.length) grid.append(h("div", { class: "empty-state" }, h("h3", {}, "Hôm nay chưa có việc nào"), h("p", {}, "Chọn một đề trong mục Học tập để bắt đầu."), linkBtn("Vào Học tập", "learn")));
-    (liveProm || Promise.resolve([])).then((ls) => (ls || []).filter((x) => x.status === "live").forEach((x) =>
-      grid.prepend(card({ k: "live", pri: -1, t: "Đang dạy live: " + x.title, s: "Lớp đã bắt đầu, vào ngay để không lỡ bài.", go: () => renderLive(x.id), cta: "Vào lớp", st: "Đang diễn ra", xp: "Có điểm danh" }))));
-    return grid;
-  }
   // số liệu tóm tắt từ bài đã làm (không có dữ liệu thì hiện gạch ngang)
   function learnStats() {
     const hist = home.history || [];
@@ -1966,7 +1903,6 @@
     nbView = nbIsGrade(book) ? "v" + nbGradeOf(book) : "main"; store.set("kt_nb_view", nbView); go("notes");
   }
   let nbView = store.get("kt_nb_view", "main");
-  function openVid(g) { nbView = "v" + g; store.set("kt_nb_view", nbView); go("notes"); }
   async function viewNotes(w) {
     const mainB = nbMain();
     if (!mainB && nbView === "main") nbView = "v" + (grade >= 10 ? grade : 10);
@@ -2122,23 +2058,6 @@
     nbFocus = null;
   }
 
-  /* ----- Dải kiến thức chạy ngang: các khung kiến thức của sổ tay, chạm để mở ----- */
-  let tickPaused = false;
-  function nbTicker() {
-    const items = nbTick.filter((t) => !nbIsGrade(t.book) || t.book === NB_GID(grade)).slice(0, 36);
-    if (!items.length) return null;
-    const chip = (t) => h("button", { class: "tk-chip" + (t.done ? " done" : ""), onclick: () => openNote(t.key, t.i, t.book), title: "Mở sổ tay: " + t.sec.replace(/<[^>]+>/g, "") },
-      h("span", { class: "tk-no" }, t.no), h("span", { class: "tk-t" }, h("b", { html: t.box }), h("small", { html: t.sec })), t.done ? h("span", { class: "tk-ok", "aria-label": "đã thuộc" }, "✓") : null);
-    const run = h("div", { class: "tk-run" }, items.map(chip), items.map((t) => { const c = chip(t); c.setAttribute("aria-hidden", "true"); c.tabIndex = -1; return c; }));
-    run.style.setProperty("--tk-dur", Math.max(40, items.length * 5) + "s");
-    const pause = h("button", { class: "tk-pause", "aria-label": "Tạm dừng dải kiến thức", "aria-pressed": "false", onclick: () => { tickPaused = !tickPaused; set(); } });
-    const el = h("section", { class: "tk", "aria-label": "Kiến thức trong sổ tay — chạm để xem" },
-      h("button", { class: "tk-lab", onclick: () => openNote(null) }, h("span", { class: "tk-ic", "aria-hidden": "true" }, "Σ"), h("span", {}, "Sổ tay")),
-      h("div", { class: "tk-view" }, run), pause);
-    const set = () => { el.classList.toggle("paused", tickPaused); pause.setAttribute("aria-pressed", String(tickPaused)); pause.setAttribute("aria-label", tickPaused ? "Chạy tiếp dải kiến thức" : "Tạm dừng dải kiến thức"); pause.textContent = tickPaused ? "▶" : "❚❚"; };
-    set();
-    return el;
-  }
 
   /* ----- Nút Sổ tay nổi ở góc màn hình: bấm để hiện mục lục, chọn mục để mở ----- */
   let fabEl = null;
@@ -2214,40 +2133,6 @@
   const paperCache = {};
   let pKind = "all", pQuery = "", pShow = 9;
   const foldVi = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
-  function paperSection(g) {
-    const box = h("section", { class: "papers", "aria-labelledby": "papH" });
-    const chips = h("div", { class: "chips", role: "tablist", "aria-label": "Loại đề" });
-    const q = h("input", { type: "search", class: "search", placeholder: "Tìm theo tên trường, sở, bài", value: pQuery, "aria-label": "Tìm đề" });
-    const bar = h("div", { class: "toolbar" }, chips, q);
-    const list = h("div", { class: "pp-list", "aria-live": "polite" });
-    box.append(secHead("Luyện theo đề có sẵn", "Đề thật của các trường và sở, giữ nguyên câu hỏi và thứ tự như đề gốc. Em chọn đề nào thì làm đề đó, làm lại bao nhiêu lần cũng được."), bar, list);
-    const draw = () => {
-      const all = paperCache[g] || [];
-      chips.innerHTML = ""; list.innerHTML = "";
-      if (!all.length) {
-        bar.hidden = true;
-        list.append(h("div", { class: "empty-state" }, h("h3", {}, "Chưa có đề Toán " + g), h("p", {}, "Thầy cô đang cập nhật thêm đề. Trong lúc chờ, em làm các đề luyện tập ở phía trên nhé.")));
-        return;
-      }
-      bar.hidden = false;
-      const kinds = PAPER_ORDER.filter((k) => all.some((p) => p.kind === k));
-      if (pKind !== "all" && !kinds.includes(pKind)) pKind = "all";
-      [["all", "Tất cả", all.length]].concat(kinds.map((k) => [k, PAPER_KIND[k], all.filter((p) => p.kind === k).length])).forEach(([k, l, n]) =>
-        chips.append(h("button", { class: pKind === k ? "on" : "", role: "tab", "aria-selected": String(pKind === k), onclick: () => { pKind = k; pShow = 9; draw(); } }, l, h("b", {}, String(n)))));
-      const s = foldVi(pQuery.trim());
-      const rows = all.filter((p) => (pKind === "all" || p.kind === pKind) && (!s || foldVi(p.title).includes(s)))
-        .sort((a, b) => (b.doing ? 1 : 0) - (a.doing ? 1 : 0) || PAPER_ORDER.indexOf(a.kind) - PAPER_ORDER.indexOf(b.kind) || a.title.localeCompare(b.title, "vi"));
-      if (!rows.length) { list.append(h("div", { class: "empty-state" }, h("h3", {}, "Không có đề nào khớp"), h("p", {}, "Thử chọn loại đề khác hoặc xoá từ khoá tìm kiếm."))); return; }
-      list.append(h("div", { class: "tgrid" }, rows.slice(0, pShow).map(paperCard)));
-      if (rows.length > pShow) list.append(h("div", { class: "pp-more" }, h("button", { class: "btn ghost", onclick: () => { pShow += 12; draw(); } }, "Xem thêm " + Math.min(12, rows.length - pShow) + " đề (còn " + (rows.length - pShow) + ")")));
-      if (KT.ui) KT.ui.reveal(list);
-    };
-    q.addEventListener("input", () => { pQuery = q.value; pShow = 9; draw(); });
-    if (paperCache[g]) draw(); else list.append(h("p", { class: "muted pp-wait" }, "Đang tải danh sách đề…"));
-    rpc("papers_list", { p_grade: g }).then((r) => { paperCache[g] = r || []; if (box.isConnected) draw(); })
-      .catch((e) => { if (/SESSION_EXPIRED/.test(e.message)) return fail(e); if (!paperCache[g]) { list.innerHTML = ""; list.append(h("p", { class: "muted" }, "Chưa tải được danh sách đề. Em thử tải lại trang nhé.")); } });
-    return box;
-  }
   function paperCard(p) {
     const c = p.counts || {};
     const parts = [c.MC ? c.MC + " trắc nghiệm" : "", c.TF ? c.TF + " đúng/sai" : "", c.SA ? c.SA + " trả lời ngắn" : ""].filter(Boolean).join(", ");
@@ -2462,50 +2347,6 @@
 
   /* ---------------- thăng cấp + vinh danh ---------------- */
   const greet = () => { const hr = new Date().getHours(); return hr < 11 ? "Chào buổi sáng," : hr < 14 ? "Chào buổi trưa," : hr < 18 ? "Chào buổi chiều," : "Chào buổi tối,"; };
-  // việc cần làm: tính từ dữ liệu thật, làm xong việc nào thì việc đó tự biến mất
-  function todoBox(liveProm) {
-    const box = h("div", { class: "todo" });
-    const now = Date.now() + clockSkew, items = [];
-    const add = (o) => items.push(o);
-    (home.remedials || []).forEach((r) => add({ k: "rem", ic: "!", pri: 0, t: "Làm bài bổ sung bắt buộc", s: remNames(r).join("; "), go: () => startRemedial(r.id), cta: r.doing ? "Làm tiếp" : "Làm ngay" }));
-    (home.assignments || []).forEach((a) => {
-      const op = new Date(a.opens_at).getTime(), cl = new Date(a.closes_at).getTime();
-      if (a.remedial || now < op || now > cl) return;
-      if (!a.doing && a.done > 0) return;                  // đã nộp: xong việc
-      const left = cl - now, urgent = left < 864e5;
-      add({ k: "asg", ic: "✎", pri: urgent ? 1 : 2, urgent, t: (a.doing ? "Làm tiếp bài: " : "Bài thầy giao: ") + a.title,
-        s: a.n_q + " câu, " + a.minutes + " phút. Hạn nộp " + KT.dt(a.closes_at) + (urgent ? ", sắp hết hạn" : ""), go: () => openAssignment(a), cta: a.doing ? "Làm tiếp" : "Làm bài" });
-    });
-    (home.doing || []).forEach((d) => add({ k: "doing", ic: "↻", pri: 2, t: "Làm tiếp: " + d.title, s: "Hết giờ lúc " + KT.dt(d.ends_at), go: () => viewAttempt(d.id), cta: "Làm tiếp" }));
-    const ms = home.mission;
-    if (!ms || ms.status === "doing") add({ k: "mis", ic: "★", pri: 3, t: "Nhiệm vụ hôm nay", s: ms ? "Em đang làm dở — làm tiếp cho xong nhé" : "Khoảng 12 câu trong 15 phút, giữ chuỗi " + (home.streak || 0) + " ngày học liên tiếp", go: startMission, cta: ms ? "Làm tiếp" : "Bắt đầu" });
-    const due = (home.review || {}).due || 0;
-    if (due) add({ k: "rev", ic: "⟲", pri: 4, t: "Ôn lại " + Math.min(due, 10) + " câu từng làm sai", s: due + " câu trong sổ câu sai đã đến hạn ôn", go: startReview, cta: "Ôn ngay" });
-    const list = h("ul", { class: "todo-l" });
-    const head = h("p", { class: "todo-h" });
-    const draw = () => {
-      items.sort((a, b) => a.pri - b.pri);
-      list.innerHTML = ""; head.innerHTML = "";
-      if (!items.length) {
-        box.classList.add("clear");
-        head.append(h("span", { class: "todo-done", html: '<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M4 22 L17 34 L44 5"/></svg>' }),
-          h("span", {}, h("b", {}, "Hôm nay em đã xong hết việc."), h("span", {}, "Muốn học thêm thì chọn một đề tự luyện hoặc xem video ôn tập bên dưới.")));
-        return;
-      }
-      box.classList.remove("clear");
-      head.append("Hôm nay em có ", h("b", {}, items.length + " việc"), " cần làm. Làm xong việc nào, việc đó tự biến khỏi danh sách.");
-      items.forEach((it, i) => list.append(h("li", { class: "todo-i " + it.k + (it.urgent ? " urgent" : ""), style: "--i:" + i, role: "button", tabindex: "0",
-          onclick: it.go, onkeydown: (e) => { if (e.key === "Enter") it.go(); } },
-        h("span", { class: "todo-box", "aria-hidden": "true" }),
-        h("span", { class: "todo-tx" }, h("b", {}, it.t), h("small", {}, it.s)),
-        h("span", { class: "todo-go" }, it.cta))));
-    };
-    draw();
-    box.append(head, list);
-    liveProm.then((ls) => { (ls || []).filter((x) => x.status === "live").forEach((x) => items.push({ k: "live", ic: "●", pri: -1, t: "Thầy đang dạy live: " + x.title, s: "Lớp đã bắt đầu, vào ngay để không lỡ bài", go: () => renderLive(x.id), cta: "Vào lớp" }));
-      if (items.some((x) => x.k === "live")) { box.classList.remove("clear"); draw(); } });
-    return box;
-  }
   // đếm số chạy dần lên (hiệu ứng)
   function countUp(el, to, ms = 900) {
     to = +to || 0;
@@ -2814,16 +2655,6 @@
     const rid = e && e.data && e.data.remedial;
     if (!rid) return fail(e);
     KT.confirm("Cần làm bài bổ sung trước", "Ở lần kiểm tra trước, em còn yếu một số bài học. Em hãy làm <b>bài bổ sung khoảng 10 câu</b> mức nhận biết – thông hiểu (20 phút) để củng cố, sau đó mới làm lại được bài kiểm tra.", "Làm bài bổ sung", () => startRemedial(rid), "Huỷ", { wait: true });
-  }
-  function remedialBlock() {
-    const box = h("div", { class: "remblock" }, h("div", { class: "rb-head" }, h("h2", {}, "Bài bổ sung cần làm"),
-      h("p", {}, "Làm xong bài bổ sung thì em mới làm lại được bài kiểm tra tương ứng.")));
-    home.remedials.forEach((r) => box.append(h("div", { class: "rb-item" },
-      h("div", { class: "tx" }, h("b", {}, "Củng cố: " + remNames(r).join("; ")),
-        h("span", {}, "Từ bài: " + (r.src_title || "") + (r.src_score != null ? " · " + fmt(r.src_score) + " điểm" : "") + " · " + KT.dt(r.created_at))),
-      h("div", { class: "rb-acts" }, vSlot(r.lessons || [], "Video ôn trước khi làm bài bổ sung"),
-        h("button", { class: "btn acc sm", onclick: () => startRemedial(r.id) }, r.doing ? "Làm tiếp" : "Làm bài bổ sung")))));
-    return box;
   }
   function remedialCard(r, p) {
     const names = remNames(r);
@@ -3246,7 +3077,7 @@
   // phòng học
   function renderLive(id) {
     stopTimers(); stopLive(); cur = null; window.scrollTo(0, 0); app.innerHTML = ""; setWho();
-    let st = null, lastChat = 0, mode = null, pollShown = null, picked = null, sending = false; const tabNow = "chat", unread = 0;
+    let st = null, lastChat = 0, mode = null, pollShown = null, picked = null, sending = false;
     const figs = {};
     const titleEl = h("h1", {}, "Đang vào lớp…");
     const statusEl = h("span", { class: "lv-badge off" }, "…");

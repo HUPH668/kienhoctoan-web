@@ -1,7 +1,7 @@
 /* Trang giáo viên */
 (() => {
   "use strict";
-  const { h, esc, fmt, pct, store, api, LV, TYPES, TYPE_SHORT, CUR, LESSON, romans } = KT;
+  const { h, esc, fmt, pct, store, api, TYPES, TYPE_SHORT, CUR, romans } = KT;
   const app = document.getElementById("app");
   const who = document.getElementById("who");
   KT.initTheme(document.getElementById("themeBtn"));

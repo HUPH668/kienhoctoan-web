@@ -159,7 +159,6 @@
     let extras = { points: [], segs: [], lines: [] }; // đối tượng học sinh tự dựng
     let pendingPt = null;
     let drag = null; // { kind: "vertex"|"extra", idx }
-    let lastEventAt = 0;
 
     function viewSize() {
       const rect = canvas.getBoundingClientRect();
@@ -624,7 +623,6 @@
     function onUp() {
       if (!drag) return;
       // Ghi lại MỖI lần thả chuột kèm tóm tắt hình dạng lúc thả (phục vụ phân tích chiến lược khám phá).
-      lastEventAt = Date.now();
       if (opts.onEvent) {
         const mm = getMeasurements();
         opts.onEvent("drag", {

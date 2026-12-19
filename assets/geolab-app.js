@@ -202,7 +202,6 @@
     let engine = null;
     let videoPlayer = null;
     let lastMeas = null;
-    let draggedInStep = false;
     let syncStatus = isTeacher ? "Chế độ Giáo viên" : "Đã đồng bộ GV ✓";
 
     // Trạng thái tương tác trong phiên cho từng bài (chạm chọn thẻ, thứ tự chứng minh, từ điền, câu hỏi quiz hiện tại)
@@ -272,7 +271,6 @@
     }
 
     function logEvent(type, payload) {
-      if (type === "drag") draggedInStep = true;
       if (isTeacher) return;
       apiData("log_event", {
         topic_id: curTopicId, step_no: curStep, step_key: stepKeyOf(curStep), phase: phaseOf(curStep),
@@ -449,7 +447,6 @@
       stepEnteredAt = Date.now();
       logEvent("lesson_open", { step: curStep, key: stepKeyOf(curStep) });
       activeTab = "lesson";
-      draggedInStep = false;
       render();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }

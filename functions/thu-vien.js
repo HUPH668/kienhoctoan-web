@@ -1,5 +1,5 @@
 // /thu-vien : thư viện đề, có tìm kiếm, bộ lọc, sắp xếp, phân trang (dữ liệu thật)
-import { siteOrigin, oldHost, html, esc, allPapers, allCollections, provincePath, breadcrumbLd, BRAND, GRADES, KIND } from "./_lib.js";
+import { siteOrigin, oldHost, html, esc, allPapers, allCollections, provincePath, breadcrumbLd, BRAND, GRADES } from "./_lib.js";
 import { page, library, readFilters, I } from "./_ui.js";
 
 export async function onRequestGet(context) {

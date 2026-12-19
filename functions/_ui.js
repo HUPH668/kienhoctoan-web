@@ -68,7 +68,7 @@ ${i.year ? `<span class="cv-y">${esc(i.year)}</span>` : ""}
 
 /* ---------------- thẻ sách ---------------- */
 export function bookCard(p) {
-  const i = paperInfo(p), c = p.counts || {};
+  const i = paperInfo(p);
   const head = (i.seo.split(" – ")[0] || i.seo).replace(/ năm học .*/, "");
   return `<li class="bk"><a href="${paperPath(p)}" aria-label="${esc(i.seo)}">
 <span class="bk-c">${cover(p)}<span class="bk-go">Xem đề ${I.arrow}</span></span>

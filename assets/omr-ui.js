@@ -168,7 +168,7 @@
       h("div", { class: "omr-top" }, h("b", {}, ex.title), count, h("label", { class: "chk" }, autoCb, "Tự lưu phiếu rõ ràng"), torchBtn, h("button", { class: "btn sm", onclick: stop }, "Xong")),
       h("div", { class: "omr-view" }, video, ovl), status, card);
     document.body.append(wrap); document.body.style.overflow = "hidden";
-    const small = document.createElement("canvas"), big = document.createElement("canvas");
+    const small = document.createElement("canvas");
     function stop() { clearInterval(timer); if (stream) stream.getTracks().forEach((t) => t.stop()); wrap.remove(); document.body.style.overflow = ""; onSaved && onSaved(n, true); }
     function drawQuad(q, sc, col) {
       const x = ovl.getContext("2d"); ovl.width = ovl.clientWidth; ovl.height = ovl.clientHeight; x.clearRect(0, 0, ovl.width, ovl.height);
@@ -255,7 +255,7 @@
 
   /* ---------- tải nhiều ảnh ---------- */
   async function upload(ctx, ex, cls, files, box, onSaved) {
-    const { T, fail } = ctx;
+    const { T } = ctx;
     const items = [];
     box.innerHTML = "";
     const tb = h("tbody"), saveAll = h("button", { class: "btn sm", disabled: true }, "Lưu các phiếu hợp lệ");

@@ -10,7 +10,6 @@
   const FONT_EVEN = '"TieuHocNetDeu", "Playwrite VN", serif';
   const FONT_CAL  = '"TieuHocThanhDam", "TieuHocNetDeu", serif';
   const FONT_DOT  = '"TieuHocTapDo", "TieuHocNetDeu", serif';
-  const FONT_FAM  = FONT_CAL;
 
   const GRID_COLS_U = 40;   // 10 ô ly lớn (4x4 ly nhỏ) theo chiều ngang
   const GRID_ROWS_U = 60;   // 15 ô ly lớn theo chiều dọc
