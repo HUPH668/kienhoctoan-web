@@ -1,0 +1,12 @@
+# Thư viện bên thứ ba (minified/vendored) — không phải code của dự án
+assets/vendor/
+assets/katex/
+*.min.js
+*.min.css
+# Font, ảnh
+assets/fonts/
+*.woff
+*.woff2
+*.png
+*.jpg
+*.webp
