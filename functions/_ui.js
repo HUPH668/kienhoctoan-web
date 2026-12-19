@@ -5,7 +5,7 @@ import { BRAND, GRADES, gradeLevel, KIND, KIND_ORDER, SCOPE_LABEL, esc, paperInf
 import { LOGO, I, KIND_SHORT, shortTitle } from "./_ui-base.js";
 export { LOGO, I, KIND_SHORT, shortTitle }; // các trang khác vẫn import từ _ui.js
 
-/* ---------------- biểu tượng ---------------- */
+/* ---------------- dấu trên bìa (logo, bộ icon dùng chung nằm ở _ui-base.js) ---------------- */
 const MARK = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M11 8v24M11 22.5L28 8M18 17l11 15" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 /* ---------------- bìa tài liệu ----------------
