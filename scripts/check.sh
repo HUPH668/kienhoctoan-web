@@ -140,7 +140,7 @@ else
   fail "Chưa cài ESLint. Chạy: npm ci"
 fi
 
-step "11. CSS không thêm màu hex / bo góc px viết thẳng (so với scripts/css-baseline.json)"
+step "11. CSS không thêm giá trị viết thẳng: màu hex, bo góc, cỡ chữ, độ đậm, spacing lệch thang, shadow, z-index, mốc @media (so với scripts/css-baseline.json)"
 # Chỗ cũ vẫn được giữ, chỉ chặn khi số đếm của một file TĂNG. Chi tiết: đầu file scripts/css-count.mjs.
 node scripts/css-count.mjs || FAIL=1
 

@@ -691,13 +691,14 @@
     const btn = h("button", { class: "btn", type: "submit" }, "Tạo tài khoản và vào học");
     const form = h("form", { class: "login panel reg-courses-form reg-form", onsubmit: async (e) => {
       e.preventDefault(); err.classList.add("hidden");
-      const bad = (m) => { err.textContent = m; err.classList.remove("hidden"); err.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
+      form.querySelectorAll("[aria-invalid]").forEach((x) => x.removeAttribute("aria-invalid"));
+      const bad = (m, el) => { err.textContent = m; err.classList.remove("hidden"); if (el) { el.setAttribute("aria-invalid", "true"); el.focus(); } else err.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
       const ph = normPhoneClient(phone.value);
-      if (!/^0[0-9]{8,10}$/.test(ph)) return bad("Em cần nhập đúng số điện thoại (của em hoặc phụ huynh, 9–11 chữ số) để đăng nhập và lấy lại mã PIN khi quên.");
+      if (!/^0[0-9]{8,10}$/.test(ph)) return bad("Em cần nhập đúng số điện thoại (của em hoặc phụ huynh, 9–11 chữ số) để đăng nhập và lấy lại mã PIN khi quên.", phone);
       const picked = picker ? picker.getSelected() : [];
       if (!picked.length) return bad("Em chọn ít nhất 1 khoá học muốn theo học nhé.");
-      if (!/^[0-9]{6}$/.test(pin.value)) return bad("Mã PIN phải gồm đúng 6 chữ số.");
-      if (pin.value !== pin2.value) return bad("Hai lần nhập mã PIN chưa giống nhau.");
+      if (!/^[0-9]{6}$/.test(pin.value)) return bad("Mã PIN phải gồm đúng 6 chữ số.", pin);
+      if (pin.value !== pin2.value) return bad("Hai lần nhập mã PIN chưa giống nhau.", pin2);
       const firstG = catalog.find((c) => picked.includes(c.id) && c.category === "grade" && c.grade)
         || catalog.find((c) => picked.includes(c.id) && c.grade);
       const inferredG = (firstG && firstG.grade) || 9;
@@ -788,7 +789,7 @@
     const extraPicker = KT.courses ? KT.courses.picker({ catalog, selected: [], compact: true }) : null;
     const name = h("input", { id: "rName", autocomplete: "name", placeholder: "VD: Nguyễn Văn An", required: true, maxlength: 60 });
     const cls = h("select", { id: "rClass", required: true },
-      h("option", { value: "", disabled: true, selected: true }, "— Chọn lớp em đang học ở trung tâm —"),
+      h("option", { value: "", disabled: true, selected: true }, "— Chọn lớp —"),
       info.classes.map((c) => h("option", { value: c.id }, c.name + (c.teacher && c.teacher !== "Thầy" ? " (" + c.teacher + ")" : ""))),
       h("option", { value: "none" }, "Chưa có lớp – thầy sẽ xếp lớp"));
     const pin = h("input", { id: "rPin", type: "password", inputmode: "numeric", autocomplete: "new-password", placeholder: "6 chữ số", required: true, maxlength: 6, pattern: "[0-9]{6}" });
@@ -800,12 +801,13 @@
     const btn = h("button", { class: "btn", type: "submit" }, "Gửi đăng ký");
     const form = h("form", { class: "login panel reg-form", onsubmit: async (e) => {
       e.preventDefault(); err.classList.add("hidden");
-      const bad = (m) => { err.textContent = m; err.classList.remove("hidden"); err.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
+      form.querySelectorAll("[aria-invalid]").forEach((x) => x.removeAttribute("aria-invalid"));
+      const bad = (m, el) => { err.textContent = m; err.classList.remove("hidden"); if (el) { el.setAttribute("aria-invalid", "true"); el.focus(); } else err.scrollIntoView({ behavior: "smooth", block: "nearest" }); };
       const ph = normPhoneClient(phone.value);
-      if (!/^0[0-9]{8,10}$/.test(ph)) return bad("Em cần nhập đúng số điện thoại (của em hoặc phụ huynh, 9–11 chữ số) để đăng nhập và lấy lại mã PIN khi quên.");
-      if (!cls.value) return bad("Em chọn lớp nhé.");
-      if (!/^[0-9]{6}$/.test(pin.value)) return bad("Mã PIN phải gồm đúng 6 chữ số.");
-      if (pin.value !== pin2.value) return bad("Hai lần nhập mã PIN chưa giống nhau.");
+      if (!/^0[0-9]{8,10}$/.test(ph)) return bad("Em cần nhập đúng số điện thoại (của em hoặc phụ huynh, 9–11 chữ số) để đăng nhập và lấy lại mã PIN khi quên.", phone);
+      if (!cls.value) return bad("Em chọn lớp nhé.", cls);
+      if (!/^[0-9]{6}$/.test(pin.value)) return bad("Mã PIN phải gồm đúng 6 chữ số.", pin);
+      if (pin.value !== pin2.value) return bad("Hai lần nhập mã PIN chưa giống nhau.", pin2);
       if (!ts.token()) return bad("Em đợi ô xác minh hiện dấu tích ✓ rồi bấm lại nhé.");
       btn.disabled = true;
       try {

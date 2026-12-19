@@ -3861,7 +3861,7 @@
         h("label", {}, "Link tài liệu PDF / bài tập"), mDoc,
         h("div", { class: "two" },
           h("div", {}, h("label", {}, "Đề thi kèm theo"),
-            h("div", { style: "display:flex;gap:8px" }, mPid,
+            h("div", { class: "tc-row" }, mPid,
               h("button", { type: "button", class: "btn ghost sm", onclick: () => openPaperPicker(mPid.value.trim(), true, (ids) => { mPid.value = ids[0] || ""; }) }, "Chọn đề"))),
           h("div", {}, h("label", {}, "Thứ tự hiển thị"), mOrd)),
         h("label", {}, "Bài học luyện tập kèm (VD: 9-1, 9-2)"), mKeys,
@@ -3880,14 +3880,14 @@
               close(); KT.toast(isNew ? "Đã thêm bài giảng!" : "Đã lưu bài giảng!", "ok"); tabCourses(el);
             } catch (e) { fail(e); }
           } }, isNew ? "Thêm bài giảng" : "Lưu bài giảng")),
-      ], { wide: true });
+      ], { wide: true, cls: "tc-form" });
       mTitle.focus();
     };
 
     const mods = curC.modules || [];
     const main = h("div", { class: "tc-main" },
-      h("div", { class: "panel" },
-        h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px" },
+      h("div", { class: "panel tc-form" },
+        h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap" },
           h("div", {}, h("h3", { style: "margin:0" }, curC.title),
             h("p", { class: "sub", style: "margin:2px 0 0" }, "Mã khoá: " + curC.id + " · Đang có " + curC.enrolled_count + " học sinh đăng ký · Khớp tự động " + curC.matched_papers + " đề thi")),
           h("label", { style: "display:inline-flex;align-items:center;gap:8px;margin:0;font-weight:700" }, fAct, "Hiển thị khoá")),
@@ -3897,10 +3897,10 @@
         h("label", {}, "Mô tả khoá học"), fDesc,
         h("label", {}, "Từ khoá tự động gom đề (cách nhau dấu phẩy)"), fKws,
         h("label", {}, "Đề thi gắn trực tiếp vào khoá (" + (curC.paper_ids || []).length + " đề)"),
-        h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" },
+        h("div", { class: "tc-row" },
           fPids,
           h("button", { type: "button", class: "btn ghost sm", onclick: () => openPaperPicker(fPids.value.split(/[,;\s]+/).filter(Boolean), false, (ids) => { fPids.value = ids.join(", "); }) }, "🔍 Chọn từ kho đề")),
-        h("div", { style: "margin-top:12px" },
+        h("div", { style: "margin-top:16px" },
           h("button", { type: "button", class: "btn", onclick: async () => {
             const pids = fPids.value.split(/[,;\s]+/).map((x) => x.trim()).filter(Boolean);
             const kws = fKws.value.split(/[,;]+/).map((x) => x.trim()).filter(Boolean);

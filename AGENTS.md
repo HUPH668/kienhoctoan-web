@@ -55,9 +55,9 @@ Trả lời và viết chữ trên giao diện bằng **tiếng Việt**, giọn
 - Kiểm tra giao diện ở các khổ 1440, 768, 390 và 360 px: không được tràn ngang.
 
 ## Spacing (khuyến nghị)
-Chuẩn khoảng cách lấy từ popup đăng nhập/đăng ký (`.auth-dlg` trong `assets/pub.css`). Đây là khuyến nghị, không bắt buộc, và `scripts/check.sh` không kiểm tra. App đang được chuyển dần sang chuẩn này theo từng màn; nhiều chỗ cũ vẫn dùng 6, 10, 14, 18px.
+Chuẩn khoảng cách lấy từ popup đăng nhập/đăng ký (`.auth-dlg` trong `assets/pub.css`). Chỗ cũ lệch thang vẫn được giữ; `scripts/check.sh` chỉ chặn thêm chỗ lệch mới. App đang được chuyển dần sang chuẩn này theo từng màn; nhiều chỗ cũ vẫn dùng 6, 10, 14, 18px.
 
-- **Thang:** chỉ dùng 4, 8, 12, 16, 24, 32px cho `gap`, `padding`, `margin`.
+- **Thang:** chỉ dùng 4, 8, 12, 16, 24, 32px cho `gap`, `padding`, `margin`; khoảng cách lớn (hero, giữa các khu) được dùng thêm 40, 48, 64px. `scripts/check.sh` bước 11 (loại `space`) chặn thêm giá trị lệch thang.
 - **Lề trong hộp, thẻ, popup:** 24px trên máy tính, 16px trên điện thoại (popup dùng mốc `@media (max-width:640px)`; màn khác dùng mốc điện thoại sẵn có của file đang sửa).
 - **Thẻ trong lưới** (`.card`, `.tcard`): padding 16px, các thẻ cách nhau 16px. `.panel`: 24px (điện thoại 16px). Lề ngang trang `.wrap`: 24px (điện thoại 16px).
 - **Thẻ dạng dòng trong danh sách** (chương, đề, bài tập trên dashboard): padding 12px 16px, các dòng cách nhau 12px. Tiêu đề mục (`.sec-h`) cách mục trên 32px.
@@ -77,7 +77,7 @@ Chuẩn khoảng cách lấy từ popup đăng nhập/đăng ký (`.auth-dlg` tr
   | Nút đóng (×) | 32×32px, cách góc trên phải đúng bằng lề của hộp |
   | Hộp ghi chú, báo lỗi trong form | padding 8px 12px, cách trên dưới 8px |
 
-- **Ngoài phạm vi chuẩn:** viền (1px, 1.5px), bo góc (xem mục "Design tokens" bên dưới), cỡ chữ, cỡ icon, và các chỉnh lệch 1–2px để thẳng hàng. Mấy giá trị này giữ như cũ.
+- **Ngoài phạm vi chuẩn:** cỡ icon và các chỉnh lệch 1–2px để thẳng hàng. Viền, bo góc, cỡ chữ, shadow, z-index có chuẩn riêng ở mục "Design tokens" và "Chuẩn thành phần" bên dưới.
 - **Khi sửa một màn:**
   - Phần CSS mới hoặc phần đang sửa thì theo thang này.
   - Không đổi spacing ở phần không liên quan tới việc đang làm, để tránh vỡ giao diện chỗ không ai kiểm tra.
@@ -87,7 +87,7 @@ Chuẩn khoảng cách lấy từ popup đăng nhập/đăng ký (`.auth-dlg` tr
   2. Dashboard học sinh (`#home`: `.lms`, `.tg-*` quả cầu nhiệm vụ, `.crs-*`, `.cl-hero`, `.sec-h`): đã chuyển. Màn làm bài (`.exam-*`, `.one-*`, `.q`, `.opt`, `.tf`, `.sa`, `.navbox`, `.navgrid`, `.confrow`): đã chuyển. Màn kết quả / xem lại bài (`.res-top`, `.score`, `.xpgain`, `.remcard`, `.hbars`, `.bars`, `.sw-list`, `.confgrid`, `.recs`, `.filters`, `.verdict`, `.keyline`, `.sol`…): đã chuyển. Luyện đề / Bài thầy giao (`.toolbar`, `.chips`, `.cr-bar`, `.tcard` ngoài `.crs-sec`), khối buổi học trực tiếp (`.lv-*`) và `.grow-note`: đã chuyển.
   3. Thành phần dùng chung toàn app (`.btn`, `.tag`, `.pill`, `.panel`, `.section-t`, `.kpi`, `.review-t`, `.foot`, `.card`, `.tcard`, các ô chọn, lề `.wrap`): đã chuyển.
   4. Trang giáo viên (`.adm-*`, `.bd-*`, `.cls-*`, `.fee-*`, `.omr-*`, `.or-*`, `.pm-*`, `.hc-*`, `.tc-*`, `.tg-*` bảng theo dõi lớp, `.lv-t*`, phần chấm tự luận `.es-g*`/`.es-ai*`, `.shop*` của giáo viên, `style:` viết thẳng trong `teacher.js`, khoảng cách giữa các `.panel`): đã chuyển. Các khối dùng chung với app học sinh (`.chips`, `.empty`, `.note`, `.cpk-*`, `.es-*`, `.omr-res-*`, `.tp-*`, `.cr-*`, `.fee-badge`, `.gate-*`): đã chuyển.
-  5. Tiện ích, GeoLab.
+  5. Tiện ích (`.ut-*`, `.lw-*`, `.sheet` trong `pub.css`) và GeoLab (`geolab.css`): đã chuyển bằng quy đổi tự động (2026-12-19; cách đều thì ≤14px lấy bậc lớn, >14px lấy bậc nhỏ), chưa soát bằng mắt từng màn. Còn lại ngoài thang: `geolab.css` 2 chỗ 76px.
 
 ## Design tokens (khuyến nghị)
 Bo góc và màu khai báo một lần trong `:root` của `assets/style.css`; CSS khác chỉ dùng tên biến. `scripts/check.sh` bước 11 chặn thêm màu hex hoặc bo góc px viết thẳng (xem bước 11). Màu và bo góc của mọi file `assets/*.css` đã chuyển sang token (2026-12-18); chỉ còn các ngoại lệ ghi ở cuối mục này.
@@ -135,6 +135,29 @@ Bo góc và màu khai báo một lần trong `:root` của `assets/style.css`; C
   Tổng: `style.css` 5 hex + 1 bo góc, `pub.css` 2, `home.css` 5, file khác 0. Ngoài các chỗ này, màu mới luôn thêm vào biến hoặc bảng màu, không viết hex trong quy tắc.
 - **`bangphu.html`** chỉ nạp `assets/bangphu.css` (không có `style.css`), nên không có các biến màu lõi ở trên; thang bo góc `--r-*` được khai báo lại trong file.
 
+## Chuẩn thành phần (chữ, ô nhập, card, shadow, z-index, breakpoint, viền)
+Token khai báo ở `:root` của `assets/style.css` (trang công khai cũng nạp file này). `scripts/check.sh` bước 11 chặn thêm giá trị viết thẳng (xem bảng loại đếm ở mục "Kiểm tra trước khi commit"). `game.css`, `geolab.css`, `bangphu.css` chưa chuyển cỡ chữ, shadow, z-index sang token (bảng riêng, ưu tiên thấp); `bangphu.css` không nạp `style.css` nên không có các token này.
+
+Lưu ý khi thêm token: biến khai báo ở `:root` mà trỏ tới biến màu (ví dụ `--x:var(--surface-2)`) được tính một lần ở `:root`, nên **không đổi theo** `body.pub`, `.homex` (khung giờ) hay vùng nào khai báo lại màu. Token chỉ chứa giá trị cố định (px, rem, url, màu cố định); màu theo theme thì viết thẳng `var(--surface-2)`, `var(--line-2)`… trong quy tắc.
+
+- **Chữ:** cỡ `--fs-2xs` 11px (chỉ số trong badge, chấm đếm, nhãn trục biểu đồ; không dùng cho câu), `--fs-xs` 12px (tag, `.pill`, chú thích), `--fs-sm` 13px (meta, nhãn form, chip, bảng dày), `--fs-md` 14px (chữ trong card, danh sách, bảng), `--fs-base` 16px (chữ thân, nút, ô nhập), `--fs-lg` 18px (tiêu đề card, câu hỏi và đáp án đề thi), `--fs-xl` 20px (tiêu đề mục), `--fs-2xl` 24px (tiêu đề màn, popup), `--fs-3xl` 30px (điểm, KPI), `--fs-4xl` 36, `--fs-5xl` 48, `--fs-6xl` 72px (số rất lớn, icon chữ). Tiêu đề hero co giãn: `--fs-display-sm` (22→28px), `--fs-display-md` (24→36px), `--fs-display-lg` (28→44px).
+  - Token viết bằng rem (1rem = cỡ chữ trình duyệt, mặc định 16px): người đặt chữ trình duyệt to hơn thì chữ to theo. Không đặt `font-size` cho `html`.
+  - Độ đậm chỉ 400, 500, 600, 700, 800 (đúng 5 file Be Vietnam Pro đang nạp; 650/750/850/900 không có file riêng). Vai trò: 400 đoạn văn; 500 chữ thân cần nổi nhẹ; 600 nhãn form, tab, menu; 700 nút, tiêu đề card; 800 tiêu đề màn, số lớn. Có biến `--fw-*` nếu muốn đặt tên.
+  - Line-height: `--lh-none` 1 (chỉ số, icon, một dòng không dấu), `--lh-tight` 1.25 (tiêu đề ≥20px), `--lh-snug` 1.4 (chữ UI 12–14px), `--lh-body` 1.6 (đoạn văn, đề thi). Ô nhập và nút dùng px (24px / 20px). Tiếng Việt có dấu chồng: line-height dưới 1.2 đi cùng `overflow:hidden` sẽ cắt dấu.
+  - `em`, `%`, `cqw` (cỡ theo khung) không bị đếm. Ngoại lệ giữ px: phím máy tính cầm tay (`.khc*`, `.kt`, `.kr-l`, `.kl-sm`).
+- **Ô nhập (input, select, textarea):** token `--ctl-bw` (viền 1.5px), `--ctl-r` (= `--r-md`), `--ctl-pad` (10px 12px), `--ctl-pad-sm` (8px 12px), `--ctl-lh` (24px), `--ctl-lh-sm` (20px). Nền `var(--surface-2)` (đặt trên nền `--surface-2` thì dùng `var(--surface)`), viền `var(--line-2)`, chữ 16px với ô thường (dưới 16px iPhone tự phóng to).
+  - Focus: viền `var(--brand)` + `box-shadow:var(--ring)`; trang công khai và màn đăng nhập `/giaovien` dùng viền `var(--blue-2)`.
+  - Select trong app có mũi tên chung `var(--sel-arrow)` (đổi theo theme tối và khung giờ tối của trang công khai), `appearance:none`, `padding-right:40px` (cỡ nhỏ 36px). Thêm select mới thì thêm selector vào khối "Ô nhập dùng chung" của `style.css`.
+  - Chữ gợi ý của select bắt buộc: `<option value="" disabled selected>` + `required` → chữ `--ink-3` (`select:required:invalid`).
+  - Lỗi: JS đặt `aria-invalid="true"` lên ô sai và focus vào ô đó (xem `bad(msg, ô)` trong form đăng ký ở `student.js`); CSS tô viền `--bad` và vòng `var(--ring-bad)`. Khoá: `:disabled` mờ 60%.
+  - Ngoại lệ được giữ: `.omr-row input`, `.dh-cen select` (bảng dày, nền tối), `.lv-send input` (ô chat bo pill), `.es-score input` (ô điểm chữ lớn), `.sa input` (ô trả lời chữ 18px).
+- **Card:** `.card` nền `--surface`, viền 1px `--line`, bo `--r-lg`, padding 16px, `box-shadow:var(--sh-1)`, hover nhấc 3px với `--sh-3` (khối `.card,.lv-card` cuối `style.css`). Tiêu đề `--fs-lg` 700, mô tả `--fs-md` `--ink-2`, meta `--fs-sm` `--ink-3`. `.panel` padding 24px (điện thoại 16px). Card mới không tự đặt bóng hay hover riêng.
+- **Shadow:** nổi `--sh-1` (card, panel), `--sh-2`, `--sh-3` (hover, popup); vòng focus `--ring`, `--ring-bad`; bóng màu thương hiệu dưới nút gradient, chip, nhãn nổi `--sh-brand-sm|brand|brand-lg|brand-xl`, vàng `--sh-gold`; nút `.btn` `--sh-btn`, `--sh-btn-hover`, `.btn.acc` `--sh-btn-acc`, `--sh-btn-acc-hover`. Trang công khai có thang riêng `--s1`, `--s2`, `--s3` (`pub.css`, đổi theo khung giờ trong `home.css`). Bóng trang trí (hero, sân khấu, máy tính cầm tay, bìa sách) còn viết thẳng; thêm mới thì đặt biến.
+- **z-index:** 0…10 trong nội bộ một khối thì viết thẳng. Lớp toàn trang dùng biến: `--z-sticky` 20 (thanh trên, đầu bài thi), `--z-nav` 30 (thanh dưới điện thoại), `--z-header` 40 (header công khai, nút nổi, menu thả), `--z-drawer` 50 (menu trượt, nền mờ modal), `--z-pop` 60 (mega menu, thanh lọc nổi), `--z-toast` 80, `--z-overlay` 100 (popup đăng nhập, tooltip), `--z-room` 150 (bảng phụ), `--z-fullscreen` 200 (camera chấm phiếu, lớp phủ bảng phụ), `--z-top` 300 (phóng ảnh bài tự luận), `--z-gate` 2000 (màn chờ video). Cần nằm sát trên/dưới một lớp thì viết `calc(var(--z-header) + 1)`, không đặt số mới.
+- **Breakpoint:** mốc chuẩn `max-width` 1100 (máy tính nhỏ), 900 (tablet), 640 (điện thoại, trùng popup), 380px (điện thoại nhỏ); `min-width` dùng 1101 / 901 / 641 / 381. CSS không dùng được biến trong `@media`, nên chuẩn này chỉ ghi ở đây và đếm bằng loại `mq`. Mốc cũ (600, 760, 820, 560…) giữ nguyên; chỉ chuyển khi sửa cả màn đó và kiểm đủ bốn khổ 1440, 768, 390, 360px.
+- **Viền:** 1px cho khung, card, đường kẻ bảng; `--ctl-bw` (1.5px) cho ô nhập, `.opt`, chip chọn; 2px cho trạng thái chọn / nhấn mạnh; dày hơn chỉ dùng trang trí (vạch tab, gáy sách). Vòng focus `.btn` 2.5px (mục "Nút").
+- **CSS viết trong chuỗi JS** (`style:` trong `teacher.js`, `student.js`, `bangphu.js`, `geolab-*.js`): `scripts/css-count.mjs` không đọc. Khi sửa màn nào thì chuyển `style:` của màn đó sang lớp CSS dùng token. `exam-pdf.js` (bản in PDF) giữ px.
+
 ## Kiểm tra trước khi commit
 Cài một lần trên mỗi máy (cần Node, có sẵn npm):
 ```
@@ -152,7 +175,20 @@ Script kiểm tra:
 7. Không có script viết thẳng trong trang: `<script>` không có `src` (trừ `type="application/ld+json"` / `"application/json"` là dữ liệu), thuộc tính `onclick=` / `onload=`… trong HTML (kể cả HTML viết trong chuỗi JS), `href="javascript:"`. Lý do: để bật CSP không có `'unsafe-inline'`. Cách làm đúng: code để trong file `assets/*.js` và gắn bằng `addEventListener`; dữ liệu cho JS dùng `<script type="application/json" id="…">` rồi `JSON.parse`; cửa sổ in (`window.open("")` / iframe) thì gọi `w.print()` và gắn nút từ trang mẹ. Thư viện ngoài để trong `assets/vendor/` (không tải từ CDN).
 8. Header bảo mật giống hệt nhau ở `functions/_lib.js` (`SEC_HEADERS`, gồm cả `CSP`) và khối `/*` của `_headers`. Thêm hay sửa header thì sửa cả hai chỗ.
 9. ESLint theo `eslint.config.mjs`: chỉ các rule bắt lỗi thật (biến chưa khai báo, key trùng, code không chạy tới, `eval`…) cộng `no-var`, `prefer-const`, `eqeqeq` (smart), `no-empty` (cho phép `catch {}`). Cảnh báo (`warning`) không chặn commit, lỗi (`error`) thì chặn.
-10. (Bước 11 trong script) CSS không thêm màu hex hoặc bo góc px viết thẳng: `scripts/css-count.mjs` đếm từng file `assets/*.css` (bỏ khai báo biến và chú thích) và so với `scripts/css-baseline.json`. Hex trong `mask-image` không bị đếm (chỉ dùng độ trong). Số đếm tăng thì báo lỗi kèm cách sửa; xem chỗ bị đếm bằng `node scripts/css-count.mjs --list assets/<file>.css`. Số đếm giảm thì chạy `node scripts/css-count.mjs --write` để hạ baseline. **Không tăng baseline** để cho qua, trừ khi thầy đồng ý.
+10. (Bước 11 trong script) CSS không thêm giá trị viết thẳng: `scripts/css-count.mjs` đếm từng file `assets/*.css` (bỏ khai báo biến, chú thích, `mask-image`, khối `@font-face`) và so với `scripts/css-baseline.json`. Tám loại đếm:
+
+    | Loại | Bị đếm | Cách đúng |
+    |---|---|---|
+    | `hex` | màu `#…` | biến màu, `color-mix()` (mục "Design tokens") |
+    | `radius` | bo góc px khác 0 | `var(--r-*)`, `50%` |
+    | `fs` | `font-size` bằng px/rem | `var(--fs-*)`; `em`, `%`, `cqw` không bị đếm |
+    | `fw` | `font-weight` ngoài 400/500/600/700/800 | một trong 5 mức đó |
+    | `space` | `padding`/`margin`/`gap` lệch thang (1–2px không tính) | 0, 4, 8, 12, 16, 24, 32, 40, 48, 64px |
+    | `shadow` | `box-shadow` viết thẳng | `var(--sh-*)`, `var(--ring)` |
+    | `z` | `z-index` > 5 hoặc < −1 | `var(--z-*)` |
+    | `mq` | `@media` mốc khác 380/640/900/1100 (min 381/641/901/1101) | mốc chuẩn (mục "Breakpoint") |
+
+    Số đếm tăng thì báo lỗi kèm cách sửa; xem chỗ bị đếm bằng `node scripts/css-count.mjs --list assets/<file>.css [loại]`. Số đếm giảm thì chạy `node scripts/css-count.mjs --write` để hạ baseline. **Không tăng baseline** để cho qua, trừ khi thầy đồng ý. Script không đọc CSS viết trong chuỗi JS và thuộc tính gộp `font:`.
 
 Biến dùng chung giữa các file trong `assets/` (`KT`, `OMR`, `KT_CONFIG`) đã khai báo trong `eslint.config.mjs`. Thêm biến toàn cục dùng chung mới thì khai báo ở đó, đừng tắt `no-undef`.
 `package.json` chỉ để cài ESLint (dùng **npm**, không dùng yarn/pnpm, không tạo thêm lockfile khác). Web vẫn không có bước build.
