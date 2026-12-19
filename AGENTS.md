@@ -160,9 +160,11 @@ Biến dùng chung giữa các file trong `assets/` (`KT`, `OMR`, `KT_CONFIG`) �
 ## Tra cứu code bằng graphify (nếu máy có)
 Có thư mục `graphify-out/` (không commit, mỗi máy tự dựng) thì tra graph trước khi đọc mò từng file. Máy chưa cài graphify thì bỏ qua mục này.
 - Đọc `graphify-out/GRAPH_REPORT.md` để biết các cụm chức năng và hàm trung tâm.
-- Tìm nhanh: `graphify def <hàm>`, `graphify callers <hàm>`, `graphify outline <file>`, `graphify explain "<hàm>()"`.
+- Tìm nhanh: `graphify def <hàm>`, `graphify callers <hàm>`, `graphify outline <file>`, `graphify explain "<hàm>()"`, `graphify chain <từ> <đến>` (đường gọi từ hàm này tới hàm kia, kèm dòng code).
 - Trước khi sửa hàm dùng chung (nhất là trong `student.js`, `teacher.js`, `functions/_lib.js`): `graphify affected "<hàm>()"` để xem chỗ nào bị ảnh hưởng. Hàm được gọi từ hàm trung tâm (`render`, `fail`, `renderLogin`…) thì thêm `--depth 1`, vì mặc định 2 tầng sẽ kéo ra gần cả trang. Rồi chạy `graphify callers <hàm>` để có số dòng và đối chiếu bằng ripgrep (`affected` không đối chiếu).
 - Graph chỉ thấy lời gọi hàm, không thấy chuỗi ghép tay. Sửa hàm tạo URL hay tên khoá (ví dụ `paperPath()` tạo `/de/...`) thì `rg` thêm chính chuỗi đó (`rg -n '"/de/"' assets functions`): `student.js`, `teacher.js` tự ghép `"/de/" + id`.
+- **Graph không thấy hàm gắn vào `KT`** (`KT.toast = …`, `KT.omrTab = async function …`, khoảng 60 hàm trong `core.js`, `ui.js`, `omr-ui.js`…). Các file trong `assets/` gọi nhau chủ yếu qua `KT.*`, nên sửa hàm loại này thì dùng `rg -n 'KT\.toast\(' assets`, đừng tin `graphify callers` (sẽ báo "not found").
+- Cạnh `INFERRED` (`indirect_call`) giữa hai file khác nhau thường sai: graph nối theo tên trùng (`grade`, `view`, `el`). Mục "Surprising Connections" trong `GRAPH_REPORT.md` phần lớn là loại này. Cạnh `INFERRED` trong cùng một file (truyền hàm làm callback, `onclick: hàm`) thì đúng.
 - Graph chỉ là bản đồ. Vẫn đọc code thật trước khi sửa.
 - Sau khi sửa code mà chưa commit: `graphify update .` (không tốn phí). Graph chỉ tự cập nhật sau commit khi máy đã chạy `graphify hook install`.
 - Thư viện bên thứ ba (`assets/vendor/`, `assets/katex/`, `*.min.js`) bị loại trong `.graphifyignore`. Thêm thư viện mới thì đặt vào `assets/vendor/`.
