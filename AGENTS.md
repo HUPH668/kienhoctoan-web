@@ -161,6 +161,7 @@ Có thư mục `graphify-out/` (không commit, mỗi máy tự dựng) thì tra 
 - Đọc `graphify-out/GRAPH_REPORT.md` để biết các cụm chức năng và hàm trung tâm.
 - Tìm nhanh: `graphify def <hàm>`, `graphify callers <hàm>`, `graphify outline <file>`, `graphify explain "<hàm>()"`.
 - Trước khi sửa hàm dùng chung (nhất là trong `student.js`, `teacher.js`, `functions/_lib.js`): `graphify affected "<hàm>()"` để xem chỗ nào bị ảnh hưởng. Hàm được gọi từ hàm trung tâm (`render`, `fail`, `renderLogin`…) thì thêm `--depth 1`, vì mặc định 2 tầng sẽ kéo ra gần cả trang. Rồi chạy `graphify callers <hàm>` để có số dòng và đối chiếu bằng ripgrep (`affected` không đối chiếu).
+- Graph chỉ thấy lời gọi hàm, không thấy chuỗi ghép tay. Sửa hàm tạo URL hay tên khoá (ví dụ `paperPath()` tạo `/de/...`) thì `rg` thêm chính chuỗi đó (`rg -n '"/de/"' assets functions`): `student.js`, `teacher.js` tự ghép `"/de/" + id`.
 - Graph chỉ là bản đồ. Vẫn đọc code thật trước khi sửa.
 - Sau khi sửa code mà chưa commit: `graphify update .` (không tốn phí). Graph chỉ tự cập nhật sau commit khi máy đã chạy `graphify hook install`.
 - Thư viện bên thứ ba (`assets/vendor/`, `assets/katex/`, `*.min.js`) bị loại trong `.graphifyignore`. Thêm thư viện mới thì đặt vào `assets/vendor/`.
