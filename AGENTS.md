@@ -156,6 +156,15 @@ Script kiểm tra:
 Biến dùng chung giữa các file trong `assets/` (`KT`, `OMR`, `KT_CONFIG`) đã khai báo trong `eslint.config.mjs`. Thêm biến toàn cục dùng chung mới thì khai báo ở đó, đừng tắt `no-undef`.
 `package.json` chỉ để cài ESLint (dùng **npm**, không dùng yarn/pnpm, không tạo thêm lockfile khác). Web vẫn không có bước build.
 
+## Tra cứu code bằng graphify (nếu máy có)
+Có thư mục `graphify-out/` (không commit, mỗi máy tự dựng) thì tra graph trước khi đọc mò từng file. Máy chưa cài graphify thì bỏ qua mục này.
+- Đọc `graphify-out/GRAPH_REPORT.md` để biết các cụm chức năng và hàm trung tâm.
+- Tìm nhanh: `graphify def <hàm>`, `graphify callers <hàm>`, `graphify outline <file>`, `graphify explain "<hàm>()"`.
+- Trước khi sửa hàm dùng chung (nhất là trong `student.js`, `teacher.js`, `functions/_lib.js`): `graphify affected "<hàm>()"` để xem chỗ nào bị ảnh hưởng.
+- Graph chỉ là bản đồ. Vẫn đọc code thật trước khi sửa.
+- Sau khi sửa code mà chưa commit: `graphify update .` (không tốn phí). Graph chỉ tự cập nhật sau commit khi máy đã chạy `graphify hook install`.
+- Thư viện bên thứ ba (`assets/vendor/`, `assets/katex/`, `*.min.js`) bị loại trong `.graphifyignore`. Thêm thư viện mới thì đặt vào `assets/vendor/`.
+
 ## Chạy thử trên máy
 ```
 npx wrangler pages dev . --port 8788
